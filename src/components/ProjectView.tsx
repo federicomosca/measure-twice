@@ -10,7 +10,8 @@ type Props = {
   onCreateTema: () => void
   onCreateItem: (temaId: string | null) => void
   onExport: () => void
-  onSummaryChange: (summary: string) => void
+  onNotesChange: (summary: string) => void
+  onStartDateChange: (startDate: string) => void
 }
 
 function statusLabel(status: string): string {
@@ -29,7 +30,8 @@ export function ProjectView({
   onCreateTema,
   onCreateItem,
   onExport,
-  onSummaryChange,
+  onNotesChange,
+  onStartDateChange,
 }: Props) {
   const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
     (i) => i.status === 'todo',
@@ -46,14 +48,18 @@ export function ProjectView({
           <button type="button" className="ghost" onClick={onExport}>
             Esporta Markdown
           </button>
-          <button type="button" onClick={onCreateTema}>
-            + Tema
-          </button>
         </div>
       </header>
 
-      <div className="meta-row">
-        {project.start_date && <span>inizio {project.start_date}</span>}
+      <div className="meta-row meta-row-edit">
+        <label className="inline-field">
+          <span>Inizio</span>
+          <input
+            type="date"
+            value={project.start_date ?? ''}
+            onChange={(e) => onStartDateChange(e.target.value)}
+          />
+        </label>
         {project.gitlab_url && (
           <a href={project.gitlab_url} target="_blank" rel="noreferrer">
             GitLab
@@ -63,19 +69,21 @@ export function ProjectView({
       </div>
 
       <label className="summary-field">
-        <span>Riassunto</span>
+        <span>Note</span>
         <textarea
           value={project.summary}
           rows={3}
-          onChange={(e) => onSummaryChange(e.target.value)}
-          placeholder="Breve descrizione del progetto…"
+          onChange={(e) => onNotesChange(e.target.value)}
+          placeholder="Note del progetto…"
         />
       </label>
 
       <section className="moc-section">
         <div className="section-head">
           <h2>Temi</h2>
-          <span className="muted">ordinati per data · sopra gli item</span>
+          <button type="button" onClick={onCreateTema}>
+            + Tema
+          </button>
         </div>
 
         {temi.length === 0 && (
@@ -104,7 +112,11 @@ export function ProjectView({
                     </li>
                   ))}
                   <li>
-                    <button type="button" className="add-inline" onClick={() => onCreateItem(tema.id)}>
+                    <button
+                      type="button"
+                      className="add-inline"
+                      onClick={() => onCreateItem(tema.id)}
+                    >
                       + item in questo tema
                     </button>
                   </li>
@@ -117,19 +129,20 @@ export function ProjectView({
 
       <section className="moc-section">
         <div className="section-head">
-          <h2>Item a radice</h2>
+          <h2>Quick Item</h2>
           <button type="button" className="ghost" onClick={() => onCreateItem(null)}>
-            + Item
+            + Quick Item
           </button>
         </div>
         {looseItems.length === 0 ? (
-          <p className="empty-hint">Nessun item fuori dai temi.</p>
+          <p className="empty-hint">Nessun Quick Item fuori dai temi.</p>
         ) : (
           <ul className="moc-items flat">
             {looseItems.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <span className={`badge ${item.status}`}>{statusLabel(item.status)}</span>
+                  {item.top_priority ? '★ ' : ''}
                   {item.title}
                 </button>
               </li>

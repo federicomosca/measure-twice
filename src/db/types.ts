@@ -27,6 +27,7 @@ export type Tema = {
   id: string
   project_id: string
   title: string
+  notes: string
   created_at: string
 }
 
@@ -37,7 +38,7 @@ export type Item = {
   title: string
   body: string
   status: ItemStatus
-  /** null = non assegnato; un solo stadio (più chiaro dei flag multipli). */
+  /** null = non assegnato; un solo stadio. */
   stage: ItemStage | null
   top_priority: boolean
   start_at: string | null

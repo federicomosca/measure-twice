@@ -77,6 +77,9 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
     parts.push(`created_at: ${tema.created_at}`)
     parts.push('---')
     parts.push('')
+    parts.push('# Note')
+    parts.push(tema.notes || '')
+    parts.push('')
     parts.push('# attività')
     const temaItems = items.filter((it) => it.tema_id === tema.id)
     for (const [i, item] of temaItems.entries()) {

@@ -4,7 +4,7 @@ import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
 /** Bump when schema breaks older localStorage dumps (user data stays local). */
-const STORAGE_KEY = 'mtco.sqlite.v3'
+const STORAGE_KEY = 'mtco.sqlite.v4'
 
 let SQL: SqlJsStatic | null = null
 let db: Database | null = null

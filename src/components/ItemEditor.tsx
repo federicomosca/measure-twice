@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/formatDate'
 import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
 
 type Props = {
@@ -14,8 +15,7 @@ const STATUSES: { value: ItemStatus; label: string }[] = [
   { value: 'suspended', label: 'Sospeso' },
 ]
 
-const STAGES: { value: '' | ItemStage; label: string }[] = [
-  { value: '', label: '— nessuno —' },
+const STAGES: { value: ItemStage; label: string }[] = [
   { value: 'sviluppo', label: 'Sviluppo' },
   { value: 'collaudo', label: 'Collaudo' },
   { value: 'produzione', label: 'Produzione' },
@@ -29,48 +29,58 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
           <button type="button" className="linkish" onClick={onBackToProject}>
             ← {project?.name ?? 'Progetto'}
           </button>
-          <input
-            className="title-input"
-            value={item.title}
-            onChange={(e) => onChange({ title: e.target.value })}
-            aria-label="Titolo item"
-          />
+          <div className="title-row">
+            <button
+              type="button"
+              className={`star-btn ${item.top_priority ? 'on' : ''}`}
+              title="Priorità"
+              aria-pressed={item.top_priority}
+              onClick={() => onChange({ top_priority: !item.top_priority })}
+            >
+              ★
+            </button>
+            <input
+              className="title-input"
+              value={item.title}
+              onChange={(e) => onChange({ title: e.target.value })}
+              aria-label="Titolo item"
+            />
+          </div>
         </div>
       </header>
 
       <div className="editor-toolbar">
-        <label>
-          Stato
-          <select
-            value={item.status}
-            onChange={(e) => onChange({ status: e.target.value as ItemStatus })}
-          >
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="check-group">
+          <legend>Stato</legend>
+          {STATUSES.map((s) => (
+            <label key={s.value} className="check">
+              <input
+                type="checkbox"
+                checked={item.status === s.value}
+                onChange={() => onChange({ status: s.value })}
+              />
+              {s.label}
+            </label>
+          ))}
+        </fieldset>
 
-        <label>
-          Stadio
-          <select
-            value={item.stage ?? ''}
-            onChange={(e) => {
-              const v = e.target.value
-              onChange({
-                stage: v === '' ? null : (v as ItemStage),
-              })
-            }}
-          >
-            {STAGES.map((s) => (
-              <option key={s.label} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="check-group">
+          <legend>Stadio</legend>
+          {STAGES.map((s) => (
+            <label key={s.value} className="check">
+              <input
+                type="checkbox"
+                checked={item.stage === s.value}
+                onChange={() =>
+                  onChange({
+                    stage: item.stage === s.value ? null : s.value,
+                  })
+                }
+              />
+              {s.label}
+            </label>
+          ))}
+        </fieldset>
 
         <label>
           Tema
@@ -80,22 +90,13 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
               onChange({ tema_id: e.target.value ? e.target.value : null })
             }
           >
-            <option value="">— radice progetto —</option>
+            <option value="">— Quick Item —</option>
             {temi.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
               </option>
             ))}
           </select>
-        </label>
-
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={item.top_priority}
-            onChange={(e) => onChange({ top_priority: e.target.checked })}
-          />
-          Priorità
         </label>
       </div>
 
@@ -110,10 +111,10 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
       </label>
 
       <footer className="editor-meta">
-        <span>creato {item.created_at}</span>
-        <span>aggiornato {item.updated_at}</span>
-        {item.start_at && <span>inizio {item.start_at}</span>}
-        {item.end_at && <span>fine {item.end_at}</span>}
+        <span>creato {formatDateTime(item.created_at)}</span>
+        <span>aggiornato {formatDateTime(item.updated_at)}</span>
+        {item.start_at && <span>inizio {formatDateTime(item.start_at)}</span>}
+        {item.end_at && <span>fine {formatDateTime(item.end_at)}</span>}
       </footer>
     </div>
   )

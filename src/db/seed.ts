@@ -32,12 +32,16 @@ export function seedDatabase(db: Database): void {
   )
 
   db.run(
-    `INSERT INTO temi (id, project_id, title, created_at) VALUES
-      ('tem-sess1', 'prj-crm', 'prima sessione', :c1),
-      ('tem-uat', 'prj-caa', 'preparazione UAT', :c2),
-      ('tem-mig', 'prj-caa', 'migrazione 365', :c3),
-      ('tem-sync', 'prj-tim', 'sprint sync anagrafiche', :c4),
-      ('tem-audit', 'prj-iso', 'preparazione audit', :c5)`,
+    `INSERT INTO temi (id, project_id, title, notes, created_at) VALUES
+      ('tem-sess1', 'prj-crm', 'prima sessione',
+        'Kickoff e primi task verso demo.', :c1),
+      ('tem-uat', 'prj-caa', 'preparazione UAT',
+        'Checklist ambiente e script di collaudo.', :c2),
+      ('tem-mig', 'prj-caa', 'migrazione 365', '', :c3),
+      ('tem-sync', 'prj-tim', 'sprint sync anagrafiche',
+        'Mapping campi e retry API.', :c4),
+      ('tem-audit', 'prj-iso', 'preparazione audit',
+        'Note interne per audit — seed fittizio.', :c5)`,
     {
       ':c1': day('2026-12-03', '16:21:00'),
       ':c2': day('2026-11-20', '11:00:00'),

@@ -18,12 +18,14 @@ import {
   listTree,
   updateItem,
   updateProject,
+  updateTema,
 } from './db/queries'
 import type { NavSelection, TreeAccount } from './db/types'
 import {
   useAppShortcuts,
   type ShortcutCreate,
 } from './hooks/useAppShortcuts'
+import { formatDateTime } from './lib/formatDate'
 
 type DialogState = ShortcutCreate | null
 
@@ -301,8 +303,14 @@ export default function App() {
               const file = exportProjectAsMarkdown(projectBundle.project.id)
               downloadTextFile(file.filename, file.content)
             }}
-            onSummaryChange={(summary) => {
+            onNotesChange={(summary) => {
               updateProject(projectBundle.project.id, { summary })
+              refresh()
+            }}
+            onStartDateChange={(start_date) => {
+              updateProject(projectBundle.project.id, {
+                start_date: start_date || null,
+              })
               refresh()
             }}
           />
@@ -321,7 +329,15 @@ export default function App() {
                 >
                   ← {projectBundle.project.name}
                 </button>
-                <h1>{selectedTema.title}</h1>
+                <input
+                  className="title-input"
+                  value={selectedTema.title}
+                  aria-label="Titolo tema"
+                  onChange={(e) => {
+                    updateTema(selectedTema.id, { title: e.target.value })
+                    refresh()
+                  }}
+                />
               </div>
               <button
                 type="button"
@@ -336,7 +352,19 @@ export default function App() {
                 + Item
               </button>
             </header>
-            <p className="muted">creato {selectedTema.created_at}</p>
+            <p className="muted">creato {formatDateTime(selectedTema.created_at)}</p>
+            <label className="body-field">
+              <span>Note</span>
+              <textarea
+                value={selectedTema.notes}
+                rows={8}
+                placeholder="Note del tema…"
+                onChange={(e) => {
+                  updateTema(selectedTema.id, { notes: e.target.value })
+                  refresh()
+                }}
+              />
+            </label>
             <ul className="moc-items flat">
               {projectBundle.temi
                 .find((t) => t.id === selectedTema.id)
@@ -353,6 +381,7 @@ export default function App() {
                             ? 'sospeso'
                             : 'da fare'}
                       </span>
+                      {item.top_priority ? '★ ' : ''}
                       {item.title}
                     </button>
                   </li>

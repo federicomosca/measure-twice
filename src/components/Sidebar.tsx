@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 
 type Props = {
@@ -16,6 +17,10 @@ function statusDot(status: string): string {
   return 'dot todo'
 }
 
+function Chevron({ open }: { open: boolean }) {
+  return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
+}
+
 export function Sidebar({
   tree,
   selection,
@@ -25,6 +30,66 @@ export function Sidebar({
   onCreateTema,
   onCreateItem,
 }: Props) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+
+  // collapsed[id] === true means closed; undefined/false means open
+  const expanded = (id: string) => collapsed[id] !== true
+
+  const toggle = (id: string) => {
+    setCollapsed((prev) => ({ ...prev, [id]: prev[id] !== true }))
+  }
+
+  // Auto-expand ancestors of selection
+  const autoExpandIds = useMemo(() => {
+    const ids: string[] = []
+    if (selection.kind === 'home') return ids
+    for (const account of tree) {
+      if (selection.kind === 'account' && selection.id === account.id) {
+        ids.push(account.id)
+      }
+      for (const project of account.projects) {
+        const underProject =
+          (selection.kind === 'project' && selection.id === project.id) ||
+          project.temi.some(
+            (t) =>
+              (selection.kind === 'tema' && selection.id === t.id) ||
+              t.items.some((i) => selection.kind === 'item' && selection.id === i.id),
+          ) ||
+          project.looseItems.some(
+            (i) => selection.kind === 'item' && selection.id === i.id,
+          )
+        if (underProject || (selection.kind === 'account' && selection.id === account.id)) {
+          ids.push(account.id)
+        }
+        if (underProject) ids.push(project.id)
+        for (const tema of project.temi) {
+          if (
+            (selection.kind === 'tema' && selection.id === tema.id) ||
+            tema.items.some((i) => selection.kind === 'item' && selection.id === i.id)
+          ) {
+            ids.push(tema.id)
+          }
+        }
+      }
+    }
+    return ids
+  }, [selection, tree])
+
+  useEffect(() => {
+    if (!autoExpandIds.length) return
+    setCollapsed((prev) => {
+      const next = { ...prev }
+      let changed = false
+      for (const id of autoExpandIds) {
+        if (next[id] === true) {
+          next[id] = false
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [autoExpandIds])
+
   const isSel = (kind: NavSelection['kind'], id?: string) => {
     if (selection.kind !== kind) return false
     if (kind === 'home') return true
@@ -53,119 +118,161 @@ export function Sidebar({
         {tree.length === 0 && (
           <p className="empty-hint">Nessun account. Creane uno per iniziare.</p>
         )}
-        {tree.map((account) => (
-          <div key={account.id} className="tree-account">
-            <div className="tree-row">
-              <button
-                type="button"
-                className={`tree-btn account ${isSel('account', account.id) ? 'active' : ''}`}
-                onClick={() => onSelect({ kind: 'account', id: account.id })}
-              >
-                {account.name}
-              </button>
-              <button
-                type="button"
-                className="ghost tiny"
-                title="Nuovo progetto"
-                onClick={() => onCreateProject(account.id)}
-              >
-                +
-              </button>
-            </div>
-
-            {account.projects.map((project) => (
-              <div key={project.id} className="tree-project">
-                <div className="tree-row">
-                  <button
-                    type="button"
-                    className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
-                    onClick={() => onSelect({ kind: 'project', id: project.id })}
-                  >
-                    {project.name}
-                  </button>
-                  <button
-                    type="button"
-                    className="ghost tiny"
-                    title="Nuovo tema"
-                    onClick={() => onCreateTema(project.id)}
-                  >
-                    +
-                  </button>
-                </div>
-
-                {project.temi.map((tema) => (
-                  <div key={tema.id} className="tree-cluster">
-                    <div className="tree-row">
-                      <button
-                        type="button"
-                        className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
-                        onClick={() => onSelect({ kind: 'tema', id: tema.id })}
-                      >
-                        {tema.title}
-                      </button>
-                      <button
-                        type="button"
-                        className="ghost tiny"
-                        title="Nuovo item"
-                        onClick={() => onCreateItem(project.id, tema.id)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    {tema.items.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                        onClick={() => onSelect({ kind: 'item', id: item.id })}
-                      >
-                        <span className={statusDot(item.status)} />
-                        <span className="item-title">
-                          {item.top_priority ? '★ ' : ''}
-                          {item.title}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-
-                {project.looseItems.length > 0 && (
-                  <div className="tree-cluster">
-                    <div className="tree-loose-label">senza tema</div>
-                    {project.looseItems.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                        onClick={() => onSelect({ kind: 'item', id: item.id })}
-                      >
-                        <span className={statusDot(item.status)} />
-                        <span className="item-title">{item.title}</span>
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      className="tree-btn add-inline"
-                      onClick={() => onCreateItem(project.id, null)}
-                    >
-                      + item
-                    </button>
-                  </div>
-                )}
-
-                {project.temi.length === 0 && project.looseItems.length === 0 && (
-                  <button
-                    type="button"
-                    className="tree-btn add-inline nested"
-                    onClick={() => onCreateItem(project.id, null)}
-                  >
-                    + primo item
-                  </button>
-                )}
+        {tree.map((account) => {
+          const accountOpen = expanded(account.id)
+          return (
+            <div key={account.id} className="tree-account">
+              <div className="tree-row">
+                <button
+                  type="button"
+                  className="ghost tiny twisty"
+                  title={accountOpen ? 'Comprimi' : 'Espandi'}
+                  onClick={() => toggle(account.id)}
+                >
+                  <Chevron open={accountOpen} />
+                </button>
+                <button
+                  type="button"
+                  className={`tree-btn account ${isSel('account', account.id) ? 'active' : ''}`}
+                  onClick={() => onSelect({ kind: 'account', id: account.id })}
+                >
+                  {account.name}
+                </button>
+                <button
+                  type="button"
+                  className="ghost tiny"
+                  title="Nuovo progetto"
+                  onClick={() => onCreateProject(account.id)}
+                >
+                  +
+                </button>
               </div>
-            ))}
-          </div>
-        ))}
+
+              {accountOpen &&
+                account.projects.map((project) => {
+                  const projectOpen = expanded(project.id)
+                  return (
+                    <div key={project.id} className="tree-project">
+                      <div className="tree-row">
+                        <button
+                          type="button"
+                          className="ghost tiny twisty"
+                          title={projectOpen ? 'Comprimi' : 'Espandi'}
+                          onClick={() => toggle(project.id)}
+                        >
+                          <Chevron open={projectOpen} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
+                          onClick={() => onSelect({ kind: 'project', id: project.id })}
+                        >
+                          {project.name}
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost tiny"
+                          title="Nuovo tema"
+                          onClick={() => onCreateTema(project.id)}
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {projectOpen && (
+                        <>
+                          {project.temi.map((tema) => {
+                            const temaOpen = expanded(tema.id)
+                            return (
+                              <div key={tema.id} className="tree-cluster">
+                                <div className="tree-row">
+                                  <button
+                                    type="button"
+                                    className="ghost tiny twisty"
+                                    title={temaOpen ? 'Comprimi' : 'Espandi'}
+                                    onClick={() => toggle(tema.id)}
+                                  >
+                                    <Chevron open={temaOpen} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
+                                    onClick={() => onSelect({ kind: 'tema', id: tema.id })}
+                                  >
+                                    {tema.title}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="ghost tiny"
+                                    title="Nuovo item"
+                                    onClick={() => onCreateItem(project.id, tema.id)}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                                {temaOpen &&
+                                  tema.items.map((item) => (
+                                    <button
+                                      key={item.id}
+                                      type="button"
+                                      className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                      onClick={() => onSelect({ kind: 'item', id: item.id })}
+                                    >
+                                      <span className={statusDot(item.status)} />
+                                      <span className="item-title">
+                                        {item.top_priority ? '★ ' : ''}
+                                        {item.title}
+                                      </span>
+                                    </button>
+                                  ))}
+                              </div>
+                            )
+                          })}
+
+                          {project.looseItems.length > 0 && (
+                            <div className="tree-cluster">
+                              <div className="tree-loose-label">Quick Item</div>
+                              {project.looseItems.map((item) => (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                  onClick={() => onSelect({ kind: 'item', id: item.id })}
+                                >
+                                  <span className={statusDot(item.status)} />
+                                  <span className="item-title">
+                                    {item.top_priority ? '★ ' : ''}
+                                    {item.title}
+                                  </span>
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                className="tree-btn add-inline"
+                                onClick={() => onCreateItem(project.id, null)}
+                              >
+                                + Quick Item
+                              </button>
+                            </div>
+                          )}
+
+                          {project.temi.length === 0 && project.looseItems.length === 0 && (
+                            <button
+                              type="button"
+                              className="tree-btn add-inline nested"
+                              onClick={() => onCreateItem(project.id, null)}
+                            >
+                              + Quick Item
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )
+                })}
+            </div>
+          )
+        })}
       </nav>
     </aside>
   )
