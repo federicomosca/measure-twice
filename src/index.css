@@ -359,6 +359,11 @@ a {
 
 .schematic-items {
   padding-left: 0.25rem;
+  overflow: visible;
+}
+
+.schematic-items button {
+  overflow: visible;
 }
 
 .sal-day-title {
@@ -1217,6 +1222,7 @@ textarea {
   background: transparent;
   border-radius: var(--radius);
   padding: 0.4rem 0.45rem;
+  overflow: visible;
 }
 
 .moc-items button:hover {
@@ -1228,44 +1234,12 @@ textarea {
   font-size: 0.8rem;
 }
 
-/* Status icons: always a circle; priority = outer ring */
-.status-mark {
-  position: relative;
-  width: 0.85rem;
-  height: 0.85rem;
+/* Status icons in lists — SVG (same as sidebar IconItem) */
+.status-mark-icon {
   flex: 0 0 auto;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  background: transparent;
-  margin: 0.12rem;
-}
-
-.status-mark.todo {
-  color: var(--priority);
-  border-color: var(--priority);
-}
-
-.status-mark.done {
-  color: var(--done);
-  border-color: var(--done);
-  background: var(--done);
-}
-
-.status-mark.suspended {
-  color: var(--suspended);
-  border-color: var(--suspended);
-  background: transparent;
-}
-
-/* Priority = second ring around the status circle */
-.status-mark.priority::before {
-  content: '';
-  position: absolute;
-  inset: -3.5px;
-  border-radius: 50%;
-  border: 1.35px solid currentColor;
-  pointer-events: none;
+  width: 1rem;
+  height: 1rem;
+  display: block;
 }
 
 /* Keep .badge for any residual uses outside item lists */

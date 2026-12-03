@@ -1,3 +1,5 @@
+import { IconItem } from './KindIcons'
+
 const LABELS: Record<string, string> = {
   todo: 'to do',
   done: 'done',
@@ -12,25 +14,26 @@ type Props = {
 }
 
 /**
- * Item status mark: always a circle.
- * todo = red, done = grey filled, suspended = amber outline.
+ * Item status mark — same SVG as sidebar (always a circle).
+ * todo = red, done = grey filled, suspended = amber.
  * Priority adds a second outer ring.
  */
 export function StatusMark({ status, priority = false, className }: Props) {
   const key = status in LABELS ? status : 'todo'
   const label = priority ? `${LABELS[key]}, priority` : LABELS[key]
   return (
-    <span
+    <IconItem
+      status={key}
+      priority={priority}
       className={[
-        'status-mark',
+        'kind-icon',
+        'item-icon',
         key,
-        priority ? 'priority' : '',
+        'status-mark-icon',
         className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}
-      role="img"
-      aria-label={label}
       title={label}
     />
   )
