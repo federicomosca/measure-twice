@@ -797,6 +797,7 @@ export function GraphView({
 
   const onPointerDownBg = (e: ReactPointerEvent) => {
     if (e.button !== 0) return
+    e.preventDefault()
     dragMode.current = 'pan'
     movedRef.current = false
     lastPointer.current = { x: e.clientX, y: e.clientY }
@@ -805,6 +806,7 @@ export function GraphView({
   const onPointerDownNode = (e: ReactPointerEvent, id: string) => {
     e.stopPropagation()
     if (e.button !== 0) return
+    e.preventDefault()
     dragMode.current = 'node'
     dragNodeId.current = id
     pinnedRef.current = id
