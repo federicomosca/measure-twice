@@ -366,6 +366,13 @@ a {
   min-height: 0;
   overflow: auto;
   background: var(--paper);
+  display: flex;
+  flex-direction: column;
+}
+
+.main > .pane {
+  flex: 1;
+  min-height: 0;
 }
 
 .pane {
@@ -891,16 +898,54 @@ kbd {
   font-size: 0.7rem;
 }
 
-.graph-scroll {
-  overflow: auto;
+.graph-pane {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 0.5rem);
+  max-width: none;
+  padding-bottom: 1rem;
+}
+
+.graph-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.graph-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  justify-content: flex-end;
+}
+
+.graph-hint {
+  margin: 0 0 0.55rem;
+}
+
+.graph-viewport {
+  flex: 1;
+  min-height: 420px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background:
+    radial-gradient(circle at center, color-mix(in srgb, var(--line) 55%, transparent) 0.6px, transparent 0.7px),
+    var(--paper-2);
+  background-size: 18px 18px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.graph-viewport:active {
+  cursor: grabbing;
 }
 
 .graph-svg {
   display: block;
-  min-width: 100%;
+  width: 100%;
+  height: 100%;
 }
 
 .graph-node text {
@@ -909,7 +954,7 @@ kbd {
 }
 
 .graph-node.dim {
-  opacity: 0.28;
+  opacity: 0.18;
 }
 
 .graph-legend {
@@ -917,6 +962,20 @@ kbd {
   flex-wrap: wrap;
   gap: 0.25rem;
   justify-content: flex-end;
+}
+
+.graph-kind-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.55rem;
+  align-items: center;
+}
+
+.graph-kind-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 .legend-chip {
@@ -956,18 +1015,12 @@ kbd {
   background: var(--suspended);
 }
 
-.graph-cols {
-  position: relative;
-  height: 1.1rem;
-  margin: 0.15rem 0 0.35rem;
+.swatch.project {
+  background: var(--accent);
 }
 
-.graph-cols span {
-  position: absolute;
-  top: 0;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.swatch.tema {
+  background: var(--prop-label);
 }
 
 @media (max-width: 860px) {
