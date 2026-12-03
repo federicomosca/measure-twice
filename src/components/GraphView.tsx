@@ -12,7 +12,6 @@ import {
   persistGraphPositions,
   type GraphTransform,
 } from '../lib/graphLayout'
-import { PriorityMarkGlyph } from './PriorityMark'
 
 type Props = {
   tree: TreeAccount[]
@@ -73,7 +72,8 @@ const LABEL_PRIORITY: Record<Kind, number> = {
 function statusColor(status?: string): string {
   if (status === 'done') return 'var(--done)'
   if (status === 'suspended') return 'var(--suspended)'
-  if (status === 'todo') return 'var(--todo)'
+  // Graph todo nodes are red (lists keep green checkbox icons).
+  if (status === 'todo') return 'var(--priority)'
   return 'var(--muted)'
 }
 
@@ -1012,6 +1012,15 @@ export function GraphView({
                     {n.kind === 'org' ? 'Organization' : n.kind}
                     {n.status ? ` · ${n.status}` : ''} — {n.label}
                   </title>
+                  {n.priority ? (
+                    <circle
+                      className="graph-priority-ring"
+                      r={(active ? r + 1.4 : r) + 3.4 / Math.max(transform.k, 0.75)}
+                      fill="none"
+                      stroke="var(--priority)"
+                      strokeWidth={2.1 / Math.max(transform.k, 0.75)}
+                    />
+                  ) : null}
                   <circle
                     r={active ? r + 1.4 : r}
                     fill={kindFill(n.kind, n.status)}
@@ -1024,12 +1033,6 @@ export function GraphView({
                     }
                     strokeWidth={(n.kind === 'org' ? 2 : active ? 1.4 : 0.8) / transform.k}
                   />
-                  {n.priority ? (
-                    <PriorityMarkGlyph
-                      y={-r - 5 / transform.k}
-                      scale={1 / Math.sqrt(Math.max(transform.k, 0.85))}
-                    />
-                  ) : null}
                   {drawLabel ? (
                     <text
                       x={r + 6 + n.lx}

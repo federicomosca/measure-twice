@@ -1404,7 +1404,7 @@ kbd {
 }
 
 .swatch.todo {
-  background: var(--todo);
+  background: var(--priority);
 }
 
 .swatch.done {
