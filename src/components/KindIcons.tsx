@@ -213,17 +213,24 @@ export function IconMoon(props: IconProps) {
   )
 }
 
-/** Settings — gear */
+/** Settings — classic gear/cog */
 export function IconSettings(props: IconProps) {
   return (
     <Svg {...props}>
-      <circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.25" />
       <path
-        d="M8 1.7v1.5M8 12.8v1.5M1.7 8h1.5M12.8 8h1.5M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M12.7 3.3l-1.1 1.1M4.4 11.6l-1.1 1.1"
+        d="M6.55 1.85h2.9l.35 1.35a4.9 4.9 0 0 1 1.15.66l1.35-.45 1.45 1.45-.45 1.35c.27.35.49.74.66 1.15l1.35.35v2.9l-1.35.35a4.9 4.9 0 0 1-.66 1.15l.45 1.35-1.45 1.45-1.35-.45a4.9 4.9 0 0 1-1.15.66l-.35 1.35h-2.9l-.35-1.35a4.9 4.9 0 0 1-1.15-.66l-1.35.45-1.45-1.45.45-1.35a4.9 4.9 0 0 1-.66-1.15L1.85 9.45v-2.9l1.35-.35c.17-.41.39-.8.66-1.15l-.45-1.35L4.4 2.25l1.35.45c.35-.27.74-.49 1.15-.66L6.55 1.85Z"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.2"
-        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="8"
+        cy="8"
+        r="2.15"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
       />
     </Svg>
   )

@@ -10,8 +10,12 @@ function readTheme(): ThemeMode {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-export function useTheme(): { theme: ThemeMode; toggle: () => void } {
-  const [theme, setTheme] = useState<ThemeMode>(() =>
+export function useTheme(): {
+  theme: ThemeMode
+  setTheme: (mode: ThemeMode) => void
+  toggle: () => void
+} {
+  const [theme, setThemeState] = useState<ThemeMode>(() =>
     typeof window === 'undefined' ? 'light' : readTheme(),
   )
 
@@ -22,6 +26,7 @@ export function useTheme(): { theme: ThemeMode; toggle: () => void } {
 
   return {
     theme,
-    toggle: () => setTheme((t) => (t === 'light' ? 'dark' : 'light')),
+    setTheme: setThemeState,
+    toggle: () => setThemeState((t) => (t === 'light' ? 'dark' : 'light')),
   }
 }

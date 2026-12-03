@@ -4,12 +4,15 @@ import {
   saveUatFollowUpPref,
   type UatFollowUpPref,
 } from '../lib/uatFollowUpPref'
+import type { ThemeMode } from '../hooks/useTheme'
 
 type Props = {
   onBack: () => void
+  theme: ThemeMode
+  onThemeChange: (mode: ThemeMode) => void
 }
 
-export function SettingsView({ onBack }: Props) {
+export function SettingsView({ onBack, theme, onThemeChange }: Props) {
   const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
 
   const setPref = (pref: UatFollowUpPref) => {
@@ -29,6 +32,35 @@ export function SettingsView({ onBack }: Props) {
       </header>
 
       <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
+        <h2>Appearance</h2>
+        <p className="muted small">Light or dark theme for this browser.</p>
+        <div className="settings-options">
+          {(
+            [
+              { value: 'light' as ThemeMode, label: 'Light', hint: 'Bright workspace' },
+              { value: 'dark' as ThemeMode, label: 'Dark', hint: 'Low-light workspace' },
+            ] as const
+          ).map((opt) => (
+            <label
+              key={opt.value}
+              className={`settings-option ${theme === opt.value ? 'on' : ''}`}
+            >
+              <input
+                type="radio"
+                name="theme-pref"
+                checked={theme === opt.value}
+                onChange={() => onThemeChange(opt.value)}
+              />
+              <span>
+                <strong>{opt.label}</strong>
+                <span className="muted small">{opt.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="moc-section">
         <h2>Lifecycle follow-up</h2>
         <p className="muted small">
           When you mark a Development item Done, MTCO can create “portare in ambiente

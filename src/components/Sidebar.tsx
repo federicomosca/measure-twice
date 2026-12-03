@@ -3,16 +3,15 @@ import type { NavSelection, TreeAccount } from '../db/types'
 import {
   IconAccount,
   IconItem,
-  IconMoon,
   IconPipeline,
   IconProject,
   IconSal,
   IconSchematic,
   IconSettings,
-  IconSun,
   IconTema,
   IconTimeline,
 } from './KindIcons'
+
 type Props = {
   tree: TreeAccount[]
   selection: NavSelection
@@ -21,8 +20,6 @@ type Props = {
   onCreateProject: (accountId: string) => void
   onCreateTema: (projectId: string) => void
   onCreateItem: (projectId: string, temaId: string | null) => void
-  theme: 'light' | 'dark'
-  onToggleTheme: () => void
   notesCount?: number
   lessonsCount?: number
 }
@@ -100,8 +97,6 @@ export function Sidebar({
   onCreateProject,
   onCreateTema,
   onCreateItem,
-  theme,
-  onToggleTheme,
   notesCount = 0,
   lessonsCount = 0,
 }: Props) {
@@ -273,15 +268,6 @@ export function Sidebar({
             aria-label="Settings"
           >
             <IconSettings />
-          </button>
-          <button
-            type="button"
-            className="nav-icon-btn"
-            onClick={onToggleTheme}
-            title={theme === 'light' ? 'Dark theme' : 'Light theme'}
-            aria-label={theme === 'light' ? 'Dark theme' : 'Light theme'}
-          >
-            {theme === 'light' ? <IconMoon /> : <IconSun />}
           </button>
         </div>
       </div>

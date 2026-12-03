@@ -79,7 +79,7 @@ export default function App() {
   )
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
-  const { theme, toggle: toggleTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(() => {
     setTree(listTree())
@@ -215,8 +215,6 @@ export default function App() {
         onCreateItem={(projectId, temaId) =>
           setDialog({ type: 'item', projectId, temaId })
         }
-        theme={theme}
-        onToggleTheme={toggleTheme}
         notesCount={notes.length}
         lessonsCount={lessons.length}
       />
@@ -418,7 +416,11 @@ export default function App() {
         )}
 
         {selection.kind === 'settings' && (
-          <SettingsView onBack={() => setSelection({ kind: 'home' })} />
+          <SettingsView
+            theme={theme}
+            onThemeChange={setTheme}
+            onBack={() => setSelection({ kind: 'home' })}
+          />
         )}
 
         {selection.kind === 'notes' && (
