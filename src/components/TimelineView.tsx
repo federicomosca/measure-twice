@@ -1,65 +1,141 @@
 import { useMemo } from 'react'
-import { formatDateTime } from '../lib/formatDate'
 import type { TreeAccount } from '../db/types'
 import {
-  listActivityLastDays,
   listTimeEntriesLastDays,
-  type ActivityEvent,
   type TimeEntry,
 } from '../db/timeAndActivity'
 
 type Props = {
   tree: TreeAccount[]
-  onOpenItem: (id: string) => void
+  onOpenProject: (projectId: string) => void
   onBack: () => void
 }
 
-function itemTitle(tree: TreeAccount[], id: string | null): string {
-  if (!id) return '—'
-  for (const a of tree) {
-    for (const p of a.projects) {
-      for (const t of p.temi) {
-        const hit = t.items.find((i) => i.id === id)
-        if (hit) return hit.title
+type ItemLoc = {
+  projectId: string
+  projectName: string
+  accountName: string
+  temaId: string | null
+  temaTitle: string
+}
+
+type Bucket = {
+  key: string
+  projectId: string
+  projectName: string
+  accountName: string
+  temaTitle: string
+  ms: number
+}
+
+function buildItemIndex(tree: TreeAccount[]): Map<string, ItemLoc> {
+  const map = new Map<string, ItemLoc>()
+  for (const account of tree) {
+    for (const project of account.projects) {
+      for (const tema of project.temi) {
+        for (const item of tema.items) {
+          map.set(item.id, {
+            projectId: project.id,
+            projectName: project.name,
+            accountName: account.name,
+            temaId: tema.id,
+            temaTitle: tema.title,
+          })
+        }
       }
-      const loose = p.looseItems.find((i) => i.id === id)
-      if (loose) return loose.title
+      for (const item of project.looseItems) {
+        map.set(item.id, {
+          projectId: project.id,
+          projectName: project.name,
+          accountName: account.name,
+          temaId: null,
+          temaTitle: 'Quick Items',
+        })
+      }
     }
   }
-  return id.slice(0, 8)
+  return map
 }
 
-function durationLabel(entry: TimeEntry): string {
-  if (!entry.ended_at) return 'running'
-  const ms = new Date(entry.ended_at).getTime() - new Date(entry.started_at).getTime()
-  if (!Number.isFinite(ms) || ms < 0) return '—'
+function entryMs(entry: TimeEntry, now = Date.now()): number {
+  const startRaw = /Z$|[+-]\d{2}:\d{2}$/.test(entry.started_at)
+    ? entry.started_at
+    : `${entry.started_at}Z`
+  const start = Date.parse(startRaw)
+  if (!Number.isFinite(start)) return 0
+  if (!entry.ended_at) return Math.max(0, now - start)
+  const endRaw = /Z$|[+-]\d{2}:\d{2}$/.test(entry.ended_at)
+    ? entry.ended_at
+    : `${entry.ended_at}Z`
+  const end = Date.parse(endRaw)
+  if (!Number.isFinite(end) || end < start) return 0
+  return end - start
+}
+
+function formatDuration(ms: number): string {
   const mins = Math.round(ms / 60000)
+  if (mins < 1) return '<1m'
   if (mins < 60) return `${mins}m`
   const h = Math.floor(mins / 60)
-  return `${h}h ${mins % 60}m`
+  const m = mins % 60
+  return m === 0 ? `${h}h` : `${h}h ${m}m`
 }
 
-function kindLabel(kind: string): string {
-  if (kind === 'timer_start') return 'Timer started'
-  if (kind === 'timer_stop') return 'Timer stopped'
-  if (kind === 'status_changed') return 'Status changed'
-  if (kind === 'item_created') return 'Item created'
-  return kind
+function dayKey(iso: string): string {
+  return iso.slice(0, 10)
 }
 
-export function TimelineView({ tree, onOpenItem, onBack }: Props) {
-  const activity = useMemo(() => listActivityLastDays(7), [tree])
+function aggregate(
+  entries: TimeEntry[],
+  index: Map<string, ItemLoc>,
+): Bucket[] {
+  const map = new Map<string, Bucket>()
+  const now = Date.now()
+  for (const entry of entries) {
+    const loc = index.get(entry.item_id)
+    if (!loc) continue
+    const key = `${loc.projectId}::${loc.temaId ?? 'loose'}`
+    const prev = map.get(key)
+    const ms = entryMs(entry, now)
+    if (prev) {
+      prev.ms += ms
+    } else {
+      map.set(key, {
+        key,
+        projectId: loc.projectId,
+        projectName: loc.projectName,
+        accountName: loc.accountName,
+        temaTitle: loc.temaTitle,
+        ms,
+      })
+    }
+  }
+  return [...map.values()]
+    .filter((b) => b.ms > 0)
+    .sort((a, b) => b.ms - a.ms || a.projectName.localeCompare(b.projectName))
+}
+
+export function TimelineView({ tree, onOpenProject, onBack }: Props) {
+  const index = useMemo(() => buildItemIndex(tree), [tree])
   const timers = useMemo(() => listTimeEntriesLastDays(7), [tree])
 
+  const totals = useMemo(() => aggregate(timers, index), [timers, index])
+
   const byDay = useMemo(() => {
-    const map = new Map<string, ActivityEvent[]>()
-    for (const ev of activity) {
-      const day = ev.at.slice(0, 10)
-      if (!map.has(day)) map.set(day, [])
-      map.get(day)!.push(ev)
+    const days = new Map<string, TimeEntry[]>()
+    for (const entry of timers) {
+      const day = dayKey(entry.started_at)
+      if (!days.has(day)) days.set(day, [])
+      days.get(day)!.push(entry)
     }
-    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
-  }, [activity])
+    return [...days.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([day, entries]) => ({
+        day,
+        buckets: aggregate(entries, index),
+      }))
+      .filter((d) => d.buckets.length > 0)
+  }, [timers, index])
 
   return (
     <div className="pane timeline-pane">
@@ -69,22 +145,30 @@ export function TimelineView({ tree, onOpenItem, onBack }: Props) {
             ← Workspace
           </button>
           <h1>Last 7 days</h1>
-          <p className="muted small">Activity and timers</p>
+          <p className="muted small">
+            Time spent by project and Tema (not individual items)
+          </p>
         </div>
       </header>
 
-      <section className="moc-section">
-        <h2>Timers</h2>
-        {timers.length === 0 ? (
-          <p className="empty-hint">No timer sessions in the last 7 days.</p>
+      <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
+        <h2>Totals</h2>
+        {totals.length === 0 ? (
+          <p className="empty-hint">
+            No timer time in the last 7 days. Start a timer on an item.
+          </p>
         ) : (
           <ul className="moc-items flat">
-            {timers.map((t) => (
-              <li key={t.id}>
-                <button type="button" onClick={() => onOpenItem(t.item_id)}>
-                  <span className="muted small">{durationLabel(t)}</span>
-                  {itemTitle(tree, t.item_id)}
-                  <span className="muted small">{formatDateTime(t.started_at)}</span>
+            {totals.map((b) => (
+              <li key={b.key}>
+                <button type="button" onClick={() => onOpenProject(b.projectId)}>
+                  <span className="muted small">{formatDuration(b.ms)}</span>
+                  <span className="timeline-bucket">
+                    <strong>
+                      {b.projectName} · {b.temaTitle}
+                    </strong>
+                    <span className="muted small">{b.accountName}</span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -92,34 +176,34 @@ export function TimelineView({ tree, onOpenItem, onBack }: Props) {
         )}
       </section>
 
-      <section className="moc-section">
-        <h2>Activity</h2>
-        {byDay.length === 0 ? (
-          <p className="empty-hint">No activity logged yet. Start a timer on an item.</p>
-        ) : (
-          byDay.map(([day, events]) => (
+      {byDay.length > 0 && (
+        <section className="moc-section">
+          <h2>By day</h2>
+          {byDay.map(({ day, buckets }) => (
             <div key={day} className="timeline-day">
               <h3>{day}</h3>
               <ul className="moc-items flat">
-                {events.map((ev) => (
-                  <li key={ev.id}>
+                {buckets.map((b) => (
+                  <li key={`${day}-${b.key}`}>
                     <button
                       type="button"
-                      disabled={!ev.item_id}
-                      onClick={() => ev.item_id && onOpenItem(ev.item_id)}
+                      onClick={() => onOpenProject(b.projectId)}
                     >
-                      <span className="muted small">{formatDateTime(ev.at)}</span>
-                      {kindLabel(ev.kind)}
-                      {ev.item_id ? ` · ${itemTitle(tree, ev.item_id)}` : ''}
-                      {ev.detail ? ` — ${ev.detail}` : ''}
+                      <span className="muted small">{formatDuration(b.ms)}</span>
+                      <span className="timeline-bucket">
+                        <strong>
+                          {b.projectName} · {b.temaTitle}
+                        </strong>
+                        <span className="muted small">{b.accountName}</span>
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
             </div>
-          ))
-        )}
-      </section>
+          ))}
+        </section>
+      )}
     </div>
   )
 }

@@ -814,6 +814,18 @@ a {
   letter-spacing: 0.04em;
 }
 
+.timeline-bucket {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.timeline-bucket strong {
+  font-weight: 600;
+}
+
 .timer-on {
   border-color: var(--accent) !important;
   color: var(--accent);

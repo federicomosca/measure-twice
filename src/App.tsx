@@ -411,7 +411,7 @@ export default function App() {
           <TimelineView
             tree={tree}
             onBack={() => setSelection({ kind: 'home' })}
-            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onOpenProject={(id) => setSelection({ kind: 'project', id })}
           />
         )}
 
