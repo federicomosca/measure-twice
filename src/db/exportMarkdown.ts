@@ -1,0 +1,125 @@
+import { getAccount, getProject, listItemsForProject, listTemiForProject } from './queries'
+
+function yamlEscape(value: string): string {
+  if (/[:#\n"']/.test(value) || value.trim() !== value) {
+    return JSON.stringify(value)
+  }
+  return value
+}
+
+function itemFrontmatter(item: {
+  title: string
+  status: string
+  stage: string | null
+  top_priority: boolean
+  start_at: string | null
+  end_at: string | null
+  due_at: string | null
+  projectName: string
+}): string {
+  return [
+    '---',
+    `project: "[[_${item.projectName}]]"`,
+    'tags:',
+    `  - ${item.status}`,
+    `stage: ${item.stage ?? ''}`,
+    `top_priority: ${item.top_priority}`,
+    `start: ${item.start_at ?? ''}`,
+    `end: ${item.end_at ?? ''}`,
+    `due: ${item.due_at ?? ''}`,
+    '---',
+    '',
+  ].join('\n')
+}
+
+/** Esporta un progetto come Markdown (condivisione / USB). */
+export function exportProjectAsMarkdown(projectId: string): { filename: string; content: string } {
+  const project = getProject(projectId)
+  if (!project) throw new Error('Progetto non trovato')
+  const account = getAccount(project.account_id)
+  const temi = listTemiForProject(projectId)
+  const items = listItemsForProject(projectId)
+
+  const parts: string[] = []
+
+  parts.push(`<!-- Esportazione MTCO · progetto · ${new Date().toISOString()} -->`)
+  parts.push('')
+  parts.push(`# _${project.name}`)
+  parts.push('')
+  parts.push('---')
+  parts.push(`account: "[[${account?.name ?? ''}]]"`)
+  if (project.gitlab_url) parts.push(`repository: ${yamlEscape(project.gitlab_url)}`)
+  parts.push(`start: ${project.start_date ?? ''}`)
+  parts.push(`end: ${project.end_date ?? ''}`)
+  parts.push('---')
+  parts.push('')
+  parts.push('# Progetto')
+  parts.push(project.summary || '_(nessun riassunto)_')
+  parts.push('')
+  parts.push('# attività')
+  for (const [i, tema] of temi.entries()) {
+    parts.push(`${i + 1}. [[${tema.title}]]`)
+  }
+  const loose = items.filter((it) => !it.tema_id)
+  for (const [i, item] of loose.entries()) {
+    parts.push(`${temi.length + i + 1}. [[${item.title}]]`)
+  }
+  parts.push('')
+  parts.push('---')
+  parts.push('')
+
+  for (const tema of temi) {
+    parts.push(`## Tema · ${tema.title}`)
+    parts.push('')
+    parts.push('---')
+    parts.push(`project: "[[_${project.name}]]"`)
+    parts.push('type: tema')
+    parts.push(`created_at: ${tema.created_at}`)
+    parts.push('---')
+    parts.push('')
+    parts.push('# attività')
+    const temaItems = items.filter((it) => it.tema_id === tema.id)
+    for (const [i, item] of temaItems.entries()) {
+      const mark = item.status === 'done' ? 'x' : ' '
+      parts.push(`${i + 1}. [${mark}] [[${item.title}]]`)
+    }
+    parts.push('')
+    for (const item of temaItems) {
+      parts.push(`### ${item.title}`)
+      parts.push('')
+      parts.push(itemFrontmatter({ ...item, projectName: project.name }))
+      parts.push(item.body || '')
+      parts.push('')
+    }
+    parts.push('---')
+    parts.push('')
+  }
+
+  if (loose.length) {
+    parts.push('## Item a radice progetto')
+    parts.push('')
+    for (const item of loose) {
+      parts.push(`### ${item.title}`)
+      parts.push('')
+      parts.push(itemFrontmatter({ ...item, projectName: project.name }))
+      parts.push(item.body || '')
+      parts.push('')
+    }
+  }
+
+  const safe = project.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-')
+  return {
+    filename: `MTCO-${safe || 'progetto'}.md`,
+    content: parts.join('\n'),
+  }
+}
+
+export function downloadTextFile(filename: string, content: string): void {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}

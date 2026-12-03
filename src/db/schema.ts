@@ -1,0 +1,52 @@
+export const SCHEMA_SQL = `
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  active INTEGER NOT NULL DEFAULT 1,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '',
+  start_date TEXT,
+  end_date TEXT,
+  gitlab_url TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS temi (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS items (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  tema_id TEXT REFERENCES temi(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
+  stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
+  top_priority INTEGER NOT NULL DEFAULT 0,
+  start_at TEXT,
+  end_at TEXT,
+  due_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_projects_account ON projects(account_id);
+CREATE INDEX IF NOT EXISTS idx_temi_project ON temi(project_id);
+CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id);
+CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id);
+CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
+CREATE INDEX IF NOT EXISTS idx_items_stage ON items(stage);
+`

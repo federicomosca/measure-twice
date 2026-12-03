@@ -1,0 +1,142 @@
+import type { Account, Item, Project, Tema } from '../db/types'
+
+type Props = {
+  project: Project
+  account: Account | null
+  temi: Array<Tema & { items: Item[] }>
+  looseItems: Item[]
+  onOpenItem: (id: string) => void
+  onOpenTema: (id: string) => void
+  onCreateTema: () => void
+  onCreateItem: (temaId: string | null) => void
+  onExport: () => void
+  onSummaryChange: (summary: string) => void
+}
+
+function statusLabel(status: string): string {
+  if (status === 'done') return 'fatto'
+  if (status === 'suspended') return 'sospeso'
+  return 'da fare'
+}
+
+export function ProjectView({
+  project,
+  account,
+  temi,
+  looseItems,
+  onOpenItem,
+  onOpenTema,
+  onCreateTema,
+  onCreateItem,
+  onExport,
+  onSummaryChange,
+}: Props) {
+  const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
+    (i) => i.status === 'todo',
+  ).length
+
+  return (
+    <div className="pane project-pane">
+      <header className="pane-header">
+        <div>
+          <p className="eyebrow">{account?.name ?? 'Account'}</p>
+          <h1>{project.name}</h1>
+        </div>
+        <div className="pane-actions">
+          <button type="button" className="ghost" onClick={onExport}>
+            Esporta Markdown
+          </button>
+          <button type="button" onClick={onCreateTema}>
+            + Tema
+          </button>
+        </div>
+      </header>
+
+      <div className="meta-row">
+        {project.start_date && <span>inizio {project.start_date}</span>}
+        {project.gitlab_url && (
+          <a href={project.gitlab_url} target="_blank" rel="noreferrer">
+            GitLab
+          </a>
+        )}
+        <span>{openCount} aperti</span>
+      </div>
+
+      <label className="summary-field">
+        <span>Riassunto</span>
+        <textarea
+          value={project.summary}
+          rows={3}
+          onChange={(e) => onSummaryChange(e.target.value)}
+          placeholder="Breve descrizione del progetto…"
+        />
+      </label>
+
+      <section className="moc-section">
+        <div className="section-head">
+          <h2>Temi</h2>
+          <span className="muted">ordinati per data · sopra gli item</span>
+        </div>
+
+        {temi.length === 0 && (
+          <p className="empty-hint">Nessun tema. Creane uno per raggruppare gli item.</p>
+        )}
+
+        <ul className="moc-list">
+          {temi.map((tema) => {
+            const open = tema.items.filter((i) => i.status === 'todo').length
+            return (
+              <li key={tema.id}>
+                <button type="button" className="moc-cluster" onClick={() => onOpenTema(tema.id)}>
+                  <strong>{tema.title}</strong>
+                  <span>
+                    {tema.items.length} item · {open} aperti
+                  </span>
+                </button>
+                <ul className="moc-items">
+                  {tema.items.map((item) => (
+                    <li key={item.id}>
+                      <button type="button" onClick={() => onOpenItem(item.id)}>
+                        <span className={`badge ${item.status}`}>{statusLabel(item.status)}</span>
+                        {item.top_priority ? '★ ' : ''}
+                        {item.title}
+                      </button>
+                    </li>
+                  ))}
+                  <li>
+                    <button type="button" className="add-inline" onClick={() => onCreateItem(tema.id)}>
+                      + item in questo tema
+                    </button>
+                  </li>
+                </ul>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section className="moc-section">
+        <div className="section-head">
+          <h2>Item a radice</h2>
+          <button type="button" className="ghost" onClick={() => onCreateItem(null)}>
+            + Item
+          </button>
+        </div>
+        {looseItems.length === 0 ? (
+          <p className="empty-hint">Nessun item fuori dai temi.</p>
+        ) : (
+          <ul className="moc-items flat">
+            {looseItems.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => onOpenItem(item.id)}>
+                  <span className={`badge ${item.status}`}>{statusLabel(item.status)}</span>
+                  {item.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}

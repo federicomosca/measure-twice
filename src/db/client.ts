@@ -1,0 +1,66 @@
+import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
+import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
+import { SCHEMA_SQL } from './schema'
+import { seedDatabase } from './seed'
+
+/** Bump when schema breaks older localStorage dumps (user data stays local). */
+const STORAGE_KEY = 'mtco.sqlite.v3'
+
+let SQL: SqlJsStatic | null = null
+let db: Database | null = null
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+function base64ToUint8(b64: string): Uint8Array {
+  const binary = atob(b64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+export async function openDatabase(): Promise<Database> {
+  if (db) return db
+
+  SQL = await initSqlJs({ locateFile: () => wasmUrl })
+
+  const saved = localStorage.getItem(STORAGE_KEY)
+  if (saved) {
+    db = new SQL.Database(base64ToUint8(saved))
+    db.run('PRAGMA foreign_keys = ON')
+  } else {
+    db = new SQL.Database()
+    db.run(SCHEMA_SQL)
+    seedDatabase(db)
+    persistDatabase()
+  }
+
+  return db
+}
+
+export function getDatabase(): Database {
+  if (!db) throw new Error('Database non inizializzato')
+  return db
+}
+
+export function persistDatabase(): void {
+  if (!db) return
+  const data = db.export()
+  localStorage.setItem(STORAGE_KEY, uint8ToBase64(data))
+}
+
+export function resetDatabase(): Database {
+  if (!SQL) throw new Error('sql.js non caricato')
+  if (db) db.close()
+  db = new SQL.Database()
+  db.run(SCHEMA_SQL)
+  seedDatabase(db)
+  persistDatabase()
+  return db
+}
