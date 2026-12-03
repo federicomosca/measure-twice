@@ -37,6 +37,7 @@ Apri `http://127.0.0.1:5173`.
 - **Esporta Markdown** (download `.md`)
 - Reimposta seed demo dalla home
 - Scorciatoie: `Alt+K` tema, `Alt+I` item, `Alt+P` progetto, `Alt+A` account
+- UI essenziale stile Obsidian (pannello Proprietà) + toggle tema **Chiaro/Scuro**
 
 ## Fuori scope Slice 1
 
