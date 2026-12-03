@@ -189,6 +189,35 @@ a {
   align-items: center;
   justify-content: space-between;
   padding: 0.45rem 0.55rem 0.2rem;
+  gap: 0.35rem;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.ghost.tiny-label {
+  opacity: 1;
+  font-size: 0.68rem;
+  color: var(--sidebar-muted);
+  padding: 0.05rem 0.28rem;
+  min-width: 0;
+  border: 0;
+}
+
+.ghost.tiny-label:hover {
+  color: var(--sidebar-text);
+}
+
+.ghost.tiny-label.account-collapse {
+  opacity: 0;
+}
+
+.tree-row:hover .ghost.tiny-label.account-collapse,
+.tree-row:focus-within .ghost.tiny-label.account-collapse {
+  opacity: 1;
 }
 
 .sidebar-label {

@@ -23,6 +23,27 @@ function Chevron({ open }: { open: boolean }) {
   return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
 }
 
+function collectTreeIds(tree: TreeAccount[]): string[] {
+  const ids: string[] = []
+  for (const account of tree) {
+    ids.push(account.id)
+    for (const project of account.projects) {
+      ids.push(project.id)
+      for (const tema of project.temi) ids.push(tema.id)
+    }
+  }
+  return ids
+}
+
+function collectAccountSubtreeIds(account: TreeAccount): string[] {
+  const ids = [account.id]
+  for (const project of account.projects) {
+    ids.push(project.id)
+    for (const tema of project.temi) ids.push(tema.id)
+  }
+  return ids
+}
+
 export function Sidebar({
   tree,
   selection,
@@ -43,10 +64,33 @@ export function Sidebar({
     setCollapsed((prev) => ({ ...prev, [id]: prev[id] !== true }))
   }
 
+  const collapseIds = (ids: string[]) => {
+    setCollapsed((prev) => {
+      const next = { ...prev }
+      for (const id of ids) next[id] = true
+      return next
+    })
+  }
+
+  const expandIds = (ids: string[]) => {
+    setCollapsed((prev) => {
+      const next = { ...prev }
+      for (const id of ids) next[id] = false
+      return next
+    })
+  }
+
+  const collapseAll = () => collapseIds(collectTreeIds(tree))
+  const expandAll = () => expandIds(collectTreeIds(tree))
+
+  const collapseAccount = (account: TreeAccount) => {
+    collapseIds(collectAccountSubtreeIds(account))
+  }
+
   // Auto-expand ancestors of selection
   const autoExpandIds = useMemo(() => {
     const ids: string[] = []
-    if (selection.kind === 'home') return ids
+    if (selection.kind === 'home' || selection.kind === 'graph') return ids
     for (const account of tree) {
       if (selection.kind === 'account' && selection.id === account.id) {
         ids.push(account.id)
@@ -96,7 +140,7 @@ export function Sidebar({
 
   const isSel = (kind: NavSelection['kind'], id?: string) => {
     if (selection.kind !== kind) return false
-    if (kind === 'home') return true
+    if (kind === 'home' || kind === 'graph') return true
     return 'id' in selection && selection.id === id
   }
 
@@ -123,9 +167,27 @@ export function Sidebar({
 
       <div className="sidebar-toolbar">
         <span className="sidebar-label">Account</span>
-        <button type="button" className="ghost" onClick={onCreateAccount} title="Nuovo account">
-          +
-        </button>
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="ghost tiny-label"
+            onClick={collapseAll}
+            title="Comprimi tutto l’albero"
+          >
+            Comprimi
+          </button>
+          <button
+            type="button"
+            className="ghost tiny-label"
+            onClick={expandAll}
+            title="Espandi tutto l’albero"
+          >
+            Espandi
+          </button>
+          <button type="button" className="ghost" onClick={onCreateAccount} title="Nuovo account">
+            +
+          </button>
+        </div>
       </div>
 
       <nav className="tree">
@@ -151,6 +213,14 @@ export function Sidebar({
                   onClick={() => onSelect({ kind: 'account', id: account.id })}
                 >
                   {account.name}
+                </button>
+                <button
+                  type="button"
+                  className="ghost tiny-label account-collapse"
+                  title="Comprimi questo account"
+                  onClick={() => collapseAccount(account)}
+                >
+                  ⊟
                 </button>
                 <button
                   type="button"
