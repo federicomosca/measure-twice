@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CreateDialog } from './components/CreateDialog'
 import { GraphView } from './components/GraphView'
+import { ImportView } from './components/ImportView'
 import { ItemEditor } from './components/ItemEditor'
 import { NotesEditor } from './components/NotesEditor'
+import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
 import { Sidebar } from './components/Sidebar'
 import { StatusMark } from './components/StatusMark'
+import { TimelineView } from './components/TimelineView'
 import { openDatabase, resetDatabase } from './db/client'
+import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
+import { logActivity } from './db/timeAndActivity'
 import {
   createAccount,
   createItem,
@@ -212,6 +217,37 @@ export default function App() {
               <button
                 type="button"
                 className="ghost"
+                onClick={() => setSelection({ kind: 'pipeline' })}
+              >
+                Pipeline
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setSelection({ kind: 'timeline' })}
+              >
+                Timeline
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setSelection({ kind: 'import' })}
+              >
+                Import Obsidian
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  const { filename, content } = exportWorkspaceAsJson()
+                  downloadJsonFile(filename, content)
+                }}
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                className="ghost"
                 onClick={() => {
                   if (
                     confirm(
@@ -249,8 +285,8 @@ export default function App() {
               </p>
             </div>
             <p className="muted small">
-              Slice 1: shell + CRUD + basic shortcuts. Later: timer, 7-day history,
-              SAL, pipeline view. Obsidian import in V1. No cloud sync.
+              Local-only workspace. Graph, Obsidian import, JSON/MD export, 7-day
+              timeline + timers, and pipeline view. No cloud sync.
             </p>
           </div>
         )}
@@ -263,6 +299,29 @@ export default function App() {
             onOpenProject={(id) => setSelection({ kind: 'project', id })}
             onOpenTema={(id) => setSelection({ kind: 'tema', id })}
             onOpenItem={(id) => setSelection({ kind: 'item', id })}
+          />
+        )}
+
+        {selection.kind === 'pipeline' && (
+          <PipelineView
+            tree={tree}
+            onBack={() => setSelection({ kind: 'home' })}
+            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+          />
+        )}
+
+        {selection.kind === 'timeline' && (
+          <TimelineView
+            tree={tree}
+            onBack={() => setSelection({ kind: 'home' })}
+            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+          />
+        )}
+
+        {selection.kind === 'import' && (
+          <ImportView
+            onBack={() => setSelection({ kind: 'home' })}
+            onImported={refresh}
           />
         )}
 
@@ -414,6 +473,13 @@ export default function App() {
               setSelection({ kind: 'project', id: selectedItem.project_id })
             }
             onChange={(patch) => {
+              if (patch.status && patch.status !== selectedItem.status) {
+                logActivity(
+                  'status_changed',
+                  selectedItem.id,
+                  `${selectedItem.status} → ${patch.status}`,
+                )
+              }
               updateItem(selectedItem.id, patch)
               refresh()
             }}

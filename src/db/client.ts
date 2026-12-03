@@ -4,7 +4,7 @@ import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
 /** Bump when schema breaks older localStorage dumps (user data stays local). */
-const STORAGE_KEY = 'mtco.sqlite.v4'
+const STORAGE_KEY = 'mtco.sqlite.v5'
 
 let SQL: SqlJsStatic | null = null
 let db: Database | null = null
@@ -34,11 +34,21 @@ export async function openDatabase(): Promise<Database> {
   if (saved) {
     db = new SQL.Database(base64ToUint8(saved))
     db.run('PRAGMA foreign_keys = ON')
+    db.run(SCHEMA_SQL) // additive IF NOT EXISTS for newer tables
   } else {
-    db = new SQL.Database()
-    db.run(SCHEMA_SQL)
-    seedDatabase(db)
-    persistDatabase()
+    // One-time migrate from v4 dump if present
+    const legacy = localStorage.getItem('mtco.sqlite.v4')
+    if (legacy) {
+      db = new SQL.Database(base64ToUint8(legacy))
+      db.run('PRAGMA foreign_keys = ON')
+      db.run(SCHEMA_SQL)
+      persistDatabase()
+    } else {
+      db = new SQL.Database()
+      db.run(SCHEMA_SQL)
+      seedDatabase(db)
+      persistDatabase()
+    }
   }
 
   return db

@@ -1,3 +1,10 @@
+import { useEffect, useState } from 'react'
+import {
+  getRunningTimer,
+  startTimer,
+  stopTimer,
+  type TimeEntry,
+} from '../db/timeAndActivity'
 import { formatDateTime } from '../lib/formatDate'
 import { PRIORITY_MARK } from '../lib/priorityMark'
 import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
@@ -24,6 +31,21 @@ const STAGES: { value: ItemStage; label: string }[] = [
 ]
 
 export function ItemEditor({ item, project, temi, onChange, onBackToProject }: Props) {
+  const [running, setRunning] = useState<TimeEntry | null>(null)
+
+  useEffect(() => {
+    setRunning(getRunningTimer(item.id))
+  }, [item.id])
+
+  const toggleTimer = () => {
+    if (running) {
+      stopTimer(running.id)
+      setRunning(null)
+    } else {
+      setRunning(startTimer(item.id))
+    }
+  }
+
   return (
     <div className="pane item-pane">
       <button type="button" className="linkish" onClick={onBackToProject}>
@@ -46,6 +68,14 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
           onChange={(e) => onChange({ title: e.target.value })}
           aria-label="Item title"
         />
+        <button
+          type="button"
+          className={`ghost ${running ? 'timer-on' : ''}`}
+          onClick={toggleTimer}
+          title={running ? 'Stop timer' : 'Start timer'}
+        >
+          {running ? 'Stop timer' : 'Start timer'}
+        </button>
       </div>
 
       <section className="props" aria-label="Properties">

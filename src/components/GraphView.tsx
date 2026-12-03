@@ -127,6 +127,20 @@ function boxesOverlap(
   )
 }
 
+function circleHitsBox(
+  cx: number,
+  cy: number,
+  r: number,
+  box: { x: number; y: number; w: number; h: number },
+  pad = 4,
+): boolean {
+  const nearestX = Math.max(box.x - pad, Math.min(cx, box.x + box.w + pad))
+  const nearestY = Math.max(box.y - pad, Math.min(cy, box.y + box.h + pad))
+  const dx = cx - nearestX
+  const dy = cy - nearestY
+  return dx * dx + dy * dy < r * r
+}
+
 function resolveLabelOverlaps(nodes: GraphNode[], showAll: boolean): void {
   for (const n of nodes) {
     n.lx = 0
@@ -140,13 +154,27 @@ function resolveLabelOverlaps(nodes: GraphNode[], showAll: boolean): void {
     return true
   })
 
-  for (let iter = 0; iter < 16; iter += 1) {
+  for (let iter = 0; iter < 18; iter += 1) {
     let moved = false
     for (let i = 0; i < candidates.length; i += 1) {
+      const a = candidates[i]
+      if (a.labelHidden) continue
+      // Push labels off foreign node circles (not their own).
+      for (const other of nodes) {
+        if (other.id === a.id) continue
+        const box = labelBox(a)
+        const r = KIND_RADIUS[other.kind] + 2
+        if (!circleHitsBox(other.x, other.y, r, box)) continue
+        moved = true
+        a.ly += other.y >= a.y ? -8 : 8
+        if (Math.abs(a.ly) > 40) {
+          a.lx = -(KIND_RADIUS[a.kind] * 2 + box.w + 14)
+          a.ly *= 0.35
+        }
+      }
       for (let j = i + 1; j < candidates.length; j += 1) {
-        const a = candidates[i]
         const b = candidates[j]
-        if (a.labelHidden || b.labelHidden) continue
+        if (b.labelHidden) continue
         const ba = labelBox(a)
         const bb = labelBox(b)
         if (!boxesOverlap(ba, bb)) continue
@@ -155,9 +183,9 @@ function resolveLabelOverlaps(nodes: GraphNode[], showAll: boolean): void {
         const move = LABEL_PRIORITY[a.kind] >= LABEL_PRIORITY[b.kind] ? b : a
         const box = move === a ? ba : bb
         move.ly += (move === a ? 1 : -1) * dy * 8
-        if (Math.abs(move.ly) > 36) {
-          move.lx = -(KIND_RADIUS[move.kind] * 2 + box.w + 12)
-          move.ly = move.ly * 0.4
+        if (Math.abs(move.ly) > 40) {
+          move.lx = -(KIND_RADIUS[move.kind] * 2 + box.w + 14)
+          move.ly *= 0.35
         }
       }
     }
@@ -584,6 +612,10 @@ export function GraphView({
         const byId = new Map(nodesRef.current.map((n) => [n.id, n]))
         const pinned = new Set(pinnedLayoutRef.current)
         for (const id of dragSubtreeRef.current) pinned.add(id)
+        // While dragging a parent subtree, freeze every node so springs don't tug neighbors.
+        if (dragSubtreeRef.current.size > 0) {
+          for (const n of nodesRef.current) pinned.add(n.id)
+        }
         tickForce(
           nodesRef.current,
           edgesRef.current,
@@ -716,21 +748,21 @@ export function GraphView({
       }
 
       if (dragMode.current === 'node' && dragNodeId.current) {
-        setTransform((t) => {
-          const wx = dx / t.k
-          const wy = dy / t.k
-          for (const n of nodesRef.current) {
-            if (!dragSubtreeRef.current.has(n.id)) continue
-            n.x += wx
-            n.y += wy
-            n.vx = 0
-            n.vy = 0
-          }
-          resolveLabelOverlaps(nodesRef.current, showLabelsRef.current)
-          setNodes(nodesRef.current.map((n) => ({ ...n })))
-          return t
-        })
-        alphaRef.current = Math.max(alphaRef.current, 0.12)
+        // Read k from ref — do not use setState updaters (Strict Mode would double-apply).
+        const k = transformRef.current.k || 1
+        const wx = dx / k
+        const wy = dy / k
+        for (const n of nodesRef.current) {
+          if (!dragSubtreeRef.current.has(n.id)) continue
+          n.x += wx
+          n.y += wy
+          n.vx = 0
+          n.vy = 0
+        }
+        resolveLabelOverlaps(nodesRef.current, showLabelsRef.current)
+        setNodes(nodesRef.current.map((n) => ({ ...n })))
+        // Freeze the rest of the graph while moving a subtree.
+        alphaRef.current = 0
       }
     }
     const onUp = () => {

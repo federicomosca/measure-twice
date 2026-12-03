@@ -107,7 +107,15 @@ export function Sidebar({
 
   const autoExpandIds = useMemo(() => {
     const ids: string[] = []
-    if (selection.kind === 'home' || selection.kind === 'graph') return ids
+    if (
+      selection.kind === 'home' ||
+      selection.kind === 'graph' ||
+      selection.kind === 'pipeline' ||
+      selection.kind === 'timeline' ||
+      selection.kind === 'import'
+    ) {
+      return ids
+    }
     for (const account of tree) {
       if (selection.kind === 'account' && selection.id === account.id) {
         ids.push(account.id)
@@ -179,6 +187,14 @@ export function Sidebar({
           title="Graph"
         >
           Graph
+        </button>
+        <button
+          type="button"
+          className={`theme-toggle ${selection.kind === 'pipeline' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'pipeline' })}
+          title="Pipeline"
+        >
+          Pipe
         </button>
         <button
           type="button"
