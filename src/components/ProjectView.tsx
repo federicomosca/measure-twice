@@ -95,7 +95,8 @@ export function ProjectView({
                 <button type="button" className="moc-cluster" onClick={() => onOpenTema(tema.id)}>
                   <strong>{tema.title}</strong>
                   <span>
-                    {tema.items.length} items · {open} open
+                    {tema.items.length} {tema.items.length === 1 ? 'item' : 'items'} · {open}{' '}
+                    open
                   </span>
                 </button>
                 <ul className="moc-items">
