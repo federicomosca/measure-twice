@@ -198,6 +198,22 @@ function resolveLabelOverlaps(nodes: GraphNode[], showAll: boolean): void {
       const b = candidates[j]
       if (a.labelHidden || b.labelHidden) continue
       if (!boxesOverlap(labelBox(a), labelBox(b))) continue
+      // Never hide Organization / Account labels — push the other one away or hide it.
+      const aProtected = a.kind === 'org' || a.kind === 'account'
+      const bProtected = b.kind === 'org' || b.kind === 'account'
+      if (aProtected && !bProtected) {
+        b.labelHidden = true
+        continue
+      }
+      if (bProtected && !aProtected) {
+        a.labelHidden = true
+        continue
+      }
+      if (aProtected && bProtected) {
+        // Both protected: force further vertical separation instead of hiding.
+        b.ly += 14
+        continue
+      }
       if (LABEL_PRIORITY[a.kind] < LABEL_PRIORITY[b.kind]) a.labelHidden = true
       else if (LABEL_PRIORITY[b.kind] < LABEL_PRIORITY[a.kind]) b.labelHidden = true
       else b.labelHidden = true
