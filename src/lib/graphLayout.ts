@@ -7,7 +7,7 @@ export type GraphLayoutStore = {
 }
 
 /** Bump when default physics / clustering changes so fresh layouts form. */
-const KEY = 'mtco.graph.layout.v2'
+const KEY = 'mtco.graph.layout.v3'
 
 export function loadGraphLayout(): GraphLayoutStore {
   try {

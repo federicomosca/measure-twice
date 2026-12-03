@@ -23,7 +23,7 @@ type Props = {
   onBack: () => void
 }
 
-type Kind = 'account' | 'project' | 'tema' | 'item'
+type Kind = 'org' | 'account' | 'project' | 'tema' | 'item'
 
 type GraphNode = {
   id: string
@@ -31,17 +31,23 @@ type GraphNode = {
   kind: Kind
   status?: ItemStatus
   priority?: boolean
-  /** Account id for hierarchical clustering. */
   rootId: string
   x: number
   y: number
   vx: number
   vy: number
+  lx: number
+  ly: number
+  labelHidden?: boolean
 }
 
 type GraphEdge = { from: string; to: string }
 
+const ORG_ID = 'org-root'
+const ORG_NAME = 'Bluarancio S.p.A.'
+
 const KIND_RADIUS: Record<Kind, number> = {
+  org: 14,
   account: 10,
   project: 7.5,
   tema: 5.5,
@@ -49,10 +55,19 @@ const KIND_RADIUS: Record<Kind, number> = {
 }
 
 const LINK_IDEAL: Record<string, number> = {
-  'account-project': 52,
-  'project-tema': 38,
-  'tema-item': 26,
-  'project-item': 30,
+  'org-account': 88,
+  'account-project': 48,
+  'project-tema': 34,
+  'tema-item': 24,
+  'project-item': 28,
+}
+
+const LABEL_PRIORITY: Record<Kind, number> = {
+  org: 5,
+  account: 4,
+  project: 3,
+  tema: 2,
+  item: 1,
 }
 
 function statusColor(status?: string): string {
@@ -66,11 +81,100 @@ function kindFill(kind: Kind, status?: string): string {
   if (kind === 'item') return statusColor(status)
   if (kind === 'tema') return 'var(--prop-label)'
   if (kind === 'project') return 'var(--accent)'
-  return 'var(--ink)'
+  if (kind === 'org') return 'var(--ink)'
+  return 'var(--ink-soft)'
 }
 
 function truncate(label: string, max = 28): string {
   return label.length > max ? `${label.slice(0, max)}…` : label
+}
+
+function labelText(n: GraphNode): string {
+  const max = n.kind === 'item' ? 26 : n.kind === 'org' ? 22 : 18
+  return truncate(n.label, max)
+}
+
+function labelFontSize(n: GraphNode): number {
+  if (n.kind === 'org') return 12
+  if (n.kind === 'account') return 11
+  if (n.kind === 'project') return 10
+  return 9
+}
+
+function labelBox(n: GraphNode): { x: number; y: number; w: number; h: number } {
+  const text = labelText(n)
+  const fs = labelFontSize(n)
+  const w = Math.max(12, text.length * fs * 0.58)
+  const h = fs * 1.25
+  return {
+    x: n.x + KIND_RADIUS[n.kind] + 6 + n.lx,
+    y: n.y - h / 2 + n.ly,
+    w,
+    h,
+  }
+}
+
+function boxesOverlap(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+  pad = 4,
+): boolean {
+  return !(
+    a.x + a.w + pad < b.x ||
+    b.x + b.w + pad < a.x ||
+    a.y + a.h + pad < b.y ||
+    b.y + b.h + pad < a.y
+  )
+}
+
+function resolveLabelOverlaps(nodes: GraphNode[], showAll: boolean): void {
+  for (const n of nodes) {
+    n.lx = 0
+    n.ly = 0
+    n.labelHidden = false
+  }
+
+  const candidates = nodes.filter((n) => {
+    if (n.kind === 'org' || n.kind === 'account') return true
+    if (!showAll) return n.kind === 'project'
+    return true
+  })
+
+  for (let iter = 0; iter < 16; iter += 1) {
+    let moved = false
+    for (let i = 0; i < candidates.length; i += 1) {
+      for (let j = i + 1; j < candidates.length; j += 1) {
+        const a = candidates[i]
+        const b = candidates[j]
+        if (a.labelHidden || b.labelHidden) continue
+        const ba = labelBox(a)
+        const bb = labelBox(b)
+        if (!boxesOverlap(ba, bb)) continue
+        moved = true
+        const dy = ba.y + ba.h / 2 <= bb.y + bb.h / 2 ? -1 : 1
+        const move = LABEL_PRIORITY[a.kind] >= LABEL_PRIORITY[b.kind] ? b : a
+        const box = move === a ? ba : bb
+        move.ly += (move === a ? 1 : -1) * dy * 8
+        if (Math.abs(move.ly) > 36) {
+          move.lx = -(KIND_RADIUS[move.kind] * 2 + box.w + 12)
+          move.ly = move.ly * 0.4
+        }
+      }
+    }
+    if (!moved) break
+  }
+
+  for (let i = 0; i < candidates.length; i += 1) {
+    for (let j = i + 1; j < candidates.length; j += 1) {
+      const a = candidates[i]
+      const b = candidates[j]
+      if (a.labelHidden || b.labelHidden) continue
+      if (!boxesOverlap(labelBox(a), labelBox(b))) continue
+      if (LABEL_PRIORITY[a.kind] < LABEL_PRIORITY[b.kind]) a.labelHidden = true
+      else if (LABEL_PRIORITY[b.kind] < LABEL_PRIORITY[a.kind]) b.labelHidden = true
+      else b.labelHidden = true
+    }
+  }
 }
 
 function buildTopology(tree: TreeAccount[]): {
@@ -87,11 +191,24 @@ function buildTopology(tree: TreeAccount[]): {
   let open = 0
   const accountCount = Math.max(tree.length, 1)
 
+  nodes.push({
+    id: ORG_ID,
+    label: ORG_NAME,
+    kind: 'org',
+    rootId: ORG_ID,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    lx: 0,
+    ly: 0,
+  })
+
   tree.forEach((account, ai) => {
     accounts += 1
-    const sector = (ai / accountCount) * Math.PI * 2
-    const ax = Math.cos(sector) * 140
-    const ay = Math.sin(sector) * 140
+    const sector = (ai / accountCount) * Math.PI * 2 - Math.PI / 2
+    const ax = Math.cos(sector) * 120
+    const ay = Math.sin(sector) * 120
     nodes.push({
       id: account.id,
       label: account.name,
@@ -101,13 +218,16 @@ function buildTopology(tree: TreeAccount[]): {
       y: ay,
       vx: 0,
       vy: 0,
+      lx: 0,
+      ly: 0,
     })
+    edges.push({ from: ORG_ID, to: account.id })
 
     account.projects.forEach((project, pi) => {
       projects += 1
-      const pa = sector + (pi - (account.projects.length - 1) / 2) * 0.35
-      const px = ax + Math.cos(pa) * 55
-      const py = ay + Math.sin(pa) * 55
+      const pa = sector + (pi - (account.projects.length - 1) / 2) * 0.32
+      const px = ax + Math.cos(pa) * 48
+      const py = ay + Math.sin(pa) * 48
       nodes.push({
         id: project.id,
         label: project.name,
@@ -117,14 +237,16 @@ function buildTopology(tree: TreeAccount[]): {
         y: py,
         vx: 0,
         vy: 0,
+        lx: 0,
+        ly: 0,
       })
       edges.push({ from: account.id, to: project.id })
 
       project.temi.forEach((tema, ti) => {
         temi += 1
-        const ta = pa + (ti - (project.temi.length - 1) / 2) * 0.28
-        const tx = px + Math.cos(ta) * 36
-        const ty = py + Math.sin(ta) * 36
+        const ta = pa + (ti - (project.temi.length - 1) / 2) * 0.26
+        const tx = px + Math.cos(ta) * 32
+        const ty = py + Math.sin(ta) * 32
         nodes.push({
           id: tema.id,
           label: tema.title,
@@ -134,13 +256,15 @@ function buildTopology(tree: TreeAccount[]): {
           y: ty,
           vx: 0,
           vy: 0,
+          lx: 0,
+          ly: 0,
         })
         edges.push({ from: project.id, to: tema.id })
 
         tema.items.forEach((item, ii) => {
           items += 1
           if (item.status === 'todo') open += 1
-          const ia = ta + (ii - (tema.items.length - 1) / 2) * 0.22
+          const ia = ta + (ii - (tema.items.length - 1) / 2) * 0.2
           nodes.push({
             id: item.id,
             label: item.title,
@@ -148,10 +272,12 @@ function buildTopology(tree: TreeAccount[]): {
             status: item.status,
             priority: item.top_priority,
             rootId: account.id,
-            x: tx + Math.cos(ia) * 22,
-            y: ty + Math.sin(ia) * 22,
+            x: tx + Math.cos(ia) * 20,
+            y: ty + Math.sin(ia) * 20,
             vx: 0,
             vy: 0,
+            lx: 0,
+            ly: 0,
           })
           edges.push({ from: tema.id, to: item.id })
         })
@@ -160,7 +286,7 @@ function buildTopology(tree: TreeAccount[]): {
       project.looseItems.forEach((item, ii) => {
         items += 1
         if (item.status === 'todo') open += 1
-        const ia = pa + 0.4 + ii * 0.2
+        const ia = pa + 0.35 + ii * 0.18
         nodes.push({
           id: item.id,
           label: item.title,
@@ -168,10 +294,12 @@ function buildTopology(tree: TreeAccount[]): {
           status: item.status,
           priority: item.top_priority,
           rootId: account.id,
-          x: px + Math.cos(ia) * 32,
-          y: py + Math.sin(ia) * 32,
+          x: px + Math.cos(ia) * 28,
+          y: py + Math.sin(ia) * 28,
           vx: 0,
           vy: 0,
+          lx: 0,
+          ly: 0,
         })
         edges.push({ from: project.id, to: item.id })
       })
@@ -220,7 +348,6 @@ function linkIdeal(a: GraphNode, b: GraphNode): number {
   return LINK_IDEAL[key] ?? LINK_IDEAL[rev] ?? 40
 }
 
-/** Obsidian-like clustering: short links, soft global repulsion, account gravity. */
 function tickForce(
   nodes: GraphNode[],
   edges: GraphEdge[],
@@ -233,7 +360,6 @@ function tickForce(
   if (n === 0) return
   const isPinned = (id: string) => id === pinnedId || pinnedIds.has(id)
 
-  // Soft many-body repulsion (stronger across clusters, weaker inside)
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
       const a = nodes[i]
@@ -247,10 +373,11 @@ function tickForce(
         dist2 = dx * dx + dy * dy
       }
       const dist = Math.sqrt(dist2)
-      const sameCluster = a.rootId === b.rootId
-      const pad = KIND_RADIUS[a.kind] + KIND_RADIUS[b.kind] + (sameCluster ? 10 : 36)
+      const sameCluster =
+        a.rootId === b.rootId && a.kind !== 'org' && b.kind !== 'org'
+      const pad = KIND_RADIUS[a.kind] + KIND_RADIUS[b.kind] + (sameCluster ? 10 : 40)
       const strength = (pad * pad) / dist2
-      const force = Math.min(strength, sameCluster ? 4.5 : 7) * alpha * (sameCluster ? 0.55 : 1)
+      const force = Math.min(strength, sameCluster ? 4.2 : 7.5) * alpha * (sameCluster ? 0.5 : 1)
       const fx = (dx / dist) * force
       const fy = (dy / dist) * force
       if (!isPinned(a.id)) {
@@ -264,7 +391,6 @@ function tickForce(
     }
   }
 
-  // Tight hierarchical springs
   for (const e of edges) {
     const a = byId.get(e.from)
     const b = byId.get(e.to)
@@ -272,8 +398,7 @@ function tickForce(
     const dx = b.x - a.x
     const dy = b.y - a.y
     const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 0.01)
-    const ideal = linkIdeal(a, b)
-    const force = (dist - ideal) * 0.12 * alpha
+    const force = (dist - linkIdeal(a, b)) * 0.13 * alpha
     const fx = (dx / dist) * force
     const fy = (dy / dist) * force
     if (!isPinned(a.id)) {
@@ -286,9 +411,10 @@ function tickForce(
     }
   }
 
-  // Pull nodes toward their account centroid (cluster glue)
+  // Cluster gravity toward account centroid (skip org)
   const clusters = new Map<string, { x: number; y: number; n: number }>()
   for (const node of nodes) {
+    if (node.kind === 'org') continue
     const c = clusters.get(node.rootId) ?? { x: 0, y: 0, n: 0 }
     c.x += node.x
     c.y += node.y
@@ -300,14 +426,20 @@ function tickForce(
     c.y /= c.n
   }
   for (const node of nodes) {
-    if (isPinned(node.id) || node.kind === 'account') continue
+    if (isPinned(node.id) || node.kind === 'org' || node.kind === 'account') continue
     const c = clusters.get(node.rootId)
     if (!c) continue
-    node.vx += (c.x - node.x) * 0.02 * alpha
-    node.vy += (c.y - node.y) * 0.02 * alpha
+    node.vx += (c.x - node.x) * 0.025 * alpha
+    node.vy += (c.y - node.y) * 0.025 * alpha
   }
 
-  // Soft global centering
+  // Keep org near origin
+  const org = byId.get(ORG_ID)
+  if (org && !isPinned(org.id)) {
+    org.vx += (0 - org.x) * 0.04 * alpha
+    org.vy += (0 - org.y) * 0.04 * alpha
+  }
+
   let cx = 0
   let cy = 0
   for (const node of nodes) {
@@ -318,8 +450,8 @@ function tickForce(
   cy /= n
   for (const node of nodes) {
     if (isPinned(node.id)) continue
-    node.vx += (0 - cx) * 0.008 * alpha
-    node.vy += (0 - cy) * 0.008 * alpha
+    node.vx += (0 - cx) * 0.006 * alpha
+    node.vy += (0 - cy) * 0.006 * alpha
   }
 
   const damp = 0.78
@@ -336,7 +468,7 @@ function tickForce(
   }
 }
 
-/** Interactive force graph; layout persists in localStorage. */
+/** Interactive Obsidian-like force graph with Organization root + persisted layout. */
 export function GraphView({
   tree,
   onOpenAccount,
@@ -363,6 +495,7 @@ export function GraphView({
   const dragSubtreeRef = useRef<Set<string>>(new Set())
   const alphaRef = useRef(0)
   const transformRef = useRef(transform)
+  const showLabelsRef = useRef(showLabels)
   const dragMode = useRef<'none' | 'pan' | 'node'>('none')
   const dragNodeId = useRef<string | null>(null)
   const lastPointer = useRef({ x: 0, y: 0 })
@@ -372,6 +505,7 @@ export function GraphView({
   const persistTimer = useRef(0)
 
   transformRef.current = transform
+  showLabelsRef.current = showLabels
 
   const schedulePersist = useCallback(() => {
     window.clearTimeout(persistTimer.current)
@@ -391,11 +525,11 @@ export function GraphView({
       const fromDisk = saved.positions[seed.id]
       if (fromDisk) {
         pinned.add(seed.id)
-        return { ...seed, x: fromDisk.x, y: fromDisk.y, vx: 0, vy: 0 }
+        return { ...seed, x: fromDisk.x, y: fromDisk.y, vx: 0, vy: 0, lx: 0, ly: 0 }
       }
       const live = prevById.get(seed.id)
       if (live) {
-        return { ...seed, x: live.x, y: live.y, vx: 0, vy: 0 }
+        return { ...seed, x: live.x, y: live.y, vx: 0, vy: 0, lx: 0, ly: 0 }
       }
       newCount += 1
       const parentId = parentOf.get(seed.id)
@@ -405,21 +539,24 @@ export function GraphView({
       if (parentPos) {
         return {
           ...seed,
-          x: parentPos.x + 36 + Math.random() * 24,
-          y: parentPos.y + 36 + Math.random() * 24,
+          x: parentPos.x + 28 + Math.random() * 18,
+          y: parentPos.y + 28 + Math.random() * 18,
           vx: 0,
           vy: 0,
+          lx: 0,
+          ly: 0,
         }
       }
-      return seed
+      return { ...seed }
     })
 
+    resolveLabelOverlaps(next, showLabelsRef.current)
     nodesRef.current = next
     edgesRef.current = topology.edges
     childrenRef.current = childrenMap(topology.edges)
     pinnedLayoutRef.current = pinned
     setNodes(next.map((n) => ({ ...n })))
-    alphaRef.current = newCount > 0 ? 0.7 : 0
+    alphaRef.current = newCount > 0 || pinned.size === 0 ? 0.75 : 0
 
     if (!restoreDone.current) {
       restoreDone.current = true
@@ -455,12 +592,15 @@ export function GraphView({
           pinnedRef.current,
           pinned,
         )
+        resolveLabelOverlaps(nodesRef.current, showLabelsRef.current)
         alphaRef.current = alpha * 0.965
         setNodes(nodesRef.current.map((n) => ({ ...n })))
         lastAlpha = alphaRef.current
       } else if (lastAlpha > 0.012) {
         lastAlpha = 0
         pinnedLayoutRef.current = new Set()
+        resolveLabelOverlaps(nodesRef.current, showLabelsRef.current)
+        setNodes(nodesRef.current.map((n) => ({ ...n })))
         schedulePersist()
       }
       frame = requestAnimationFrame(step)
@@ -470,15 +610,18 @@ export function GraphView({
   }, [schedulePersist])
 
   useEffect(() => {
-    return () => window.clearTimeout(persistTimer.current)
-  }, [])
+    resolveLabelOverlaps(nodesRef.current, showLabels)
+    setNodes(nodesRef.current.map((n) => ({ ...n })))
+  }, [showLabels])
+
+  useEffect(() => () => window.clearTimeout(persistTimer.current), [])
 
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes])
   const neighbors = useMemo(() => neighborMap(topology.edges), [topology.edges])
 
   const visibleIds = useMemo(() => {
     if (filter === 'all') return null
-    const keep = new Set<string>()
+    const keep = new Set<string>([ORG_ID])
     const parentOf = new Map<string, string>()
     for (const e of topology.edges) parentOf.set(e.to, e.from)
     for (const n of nodes) {
@@ -506,6 +649,7 @@ export function GraphView({
   }, [hoverId, neighbors])
 
   const openNode = (n: GraphNode) => {
+    if (n.kind === 'org') return
     if (n.kind === 'account') onOpenAccount(n.id)
     if (n.kind === 'project') onOpenProject(n.id)
     if (n.kind === 'tema') onOpenTema(n.id)
@@ -547,7 +691,7 @@ export function GraphView({
     if (wasNode || wasPan) schedulePersist()
     if (!wasNode || moved || !nodeId) return
     const target = nodesRef.current.find((x) => x.id === nodeId)
-    if (!target) return
+    if (!target || target.kind === 'org') return
     if (target.kind === 'account') onOpenAccount(target.id)
     if (target.kind === 'project') onOpenProject(target.id)
     if (target.kind === 'tema') onOpenTema(target.id)
@@ -582,10 +726,10 @@ export function GraphView({
             n.vx = 0
             n.vy = 0
           }
+          resolveLabelOverlaps(nodesRef.current, showLabelsRef.current)
           setNodes(nodesRef.current.map((n) => ({ ...n })))
           return t
         })
-        // Keep the rest of the graph gently settling around the moved cluster
         alphaRef.current = Math.max(alphaRef.current, 0.12)
       }
     }
@@ -640,7 +784,7 @@ export function GraphView({
       maxY = Math.max(maxY, n.y)
     }
     if (!Number.isFinite(minX)) return
-    const pad = 64
+    const pad = 72
     const w = Math.max(maxX - minX, 40)
     const h = Math.max(maxY - minY, 40)
     const k = Math.min(
@@ -665,7 +809,7 @@ export function GraphView({
       if (didAutoFit.current) return
       fitView()
       didAutoFit.current = true
-    }, 500)
+    }, 550)
     return () => window.clearTimeout(timer)
   }, [fitView, topology])
 
@@ -675,7 +819,7 @@ export function GraphView({
     window.setTimeout(() => {
       fitView()
       schedulePersist()
-    }, 850)
+    }, 900)
   }
 
   return (
@@ -687,8 +831,8 @@ export function GraphView({
           </button>
           <h1>Graph</h1>
           <p className="muted small">
-            {topology.counts.accounts} accounts · {topology.counts.projects} projects ·{' '}
-            {topology.counts.temi} temi · {topology.counts.items} items ·{' '}
+            {ORG_NAME} · {topology.counts.accounts} accounts · {topology.counts.projects}{' '}
+            projects · {topology.counts.temi} temi · {topology.counts.items} items ·{' '}
             {topology.counts.open} open
           </p>
         </div>
@@ -756,7 +900,7 @@ export function GraphView({
           width="100%"
           height="100%"
           role="img"
-          aria-label="Interactive graph of Account, Project, Tema, Item"
+          aria-label="Interactive organization graph"
         >
           <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}>
             {topology.edges.map((e) => {
@@ -776,7 +920,7 @@ export function GraphView({
                   y2={b.y}
                   stroke={related ? 'var(--accent)' : 'var(--line-strong)'}
                   strokeWidth={(related ? 1.6 : 1) / transform.k}
-                  opacity={faded ? 0.12 : related ? 0.95 : 0.45}
+                  opacity={faded ? 0.1 : related ? 0.95 : 0.4}
                 />
               )
             })}
@@ -786,12 +930,16 @@ export function GraphView({
               const active = hoverId === n.id
               const related = hoverSet == null || hoverSet.has(n.id)
               const r = KIND_RADIUS[n.kind]
-              const labelAlways =
-                showLabels &&
-                (n.kind === 'account' ||
-                  n.kind === 'project' ||
-                  active ||
-                  (hoverSet != null && hoverSet.has(n.id)))
+              const drawLabel =
+                !n.labelHidden &&
+                (n.kind === 'org' ||
+                  n.kind === 'account' ||
+                  (showLabels &&
+                    (n.kind === 'project' ||
+                      n.kind === 'tema' ||
+                      n.kind === 'item' ||
+                      active ||
+                      (hoverSet != null && hoverSet.has(n.id)))))
               return (
                 <g
                   key={n.id}
@@ -800,7 +948,7 @@ export function GraphView({
                   onPointerDown={(e) => onPointerDownNode(e, n.id)}
                   onPointerEnter={() => setHoverId(n.id)}
                   onPointerLeave={() => setHoverId((cur) => (cur === n.id ? null : cur))}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: n.kind === 'org' ? 'grab' : 'pointer' }}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(ev) => {
@@ -811,14 +959,20 @@ export function GraphView({
                   }}
                 >
                   <title>
-                    {n.kind}
+                    {n.kind === 'org' ? 'Organization' : n.kind}
                     {n.status ? ` · ${n.status}` : ''} — {n.label}
                   </title>
                   <circle
                     r={active ? r + 1.4 : r}
                     fill={kindFill(n.kind, n.status)}
-                    stroke={active ? 'var(--ink)' : 'var(--paper)'}
-                    strokeWidth={(active ? 1.4 : 0.8) / transform.k}
+                    stroke={
+                      n.kind === 'org'
+                        ? 'var(--accent)'
+                        : active
+                          ? 'var(--ink)'
+                          : 'var(--paper)'
+                    }
+                    strokeWidth={(n.kind === 'org' ? 2 : active ? 1.4 : 0.8) / transform.k}
                   />
                   {n.priority ? (
                     <text
@@ -832,14 +986,15 @@ export function GraphView({
                       {PRIORITY_MARK}
                     </text>
                   ) : null}
-                  {labelAlways ? (
+                  {drawLabel ? (
                     <text
-                      x={r + 5}
-                      y={3.5}
-                      fontSize={Math.max(9, 11 / Math.sqrt(transform.k))}
+                      x={r + 6 + n.lx}
+                      y={3.5 + n.ly}
+                      fontSize={labelFontSize(n) / Math.sqrt(Math.max(transform.k, 0.85))}
+                      fontWeight={n.kind === 'org' || n.kind === 'account' ? 600 : 400}
                       fill="var(--ink)"
                     >
-                      {truncate(n.label, n.kind === 'item' ? 34 : 22)}
+                      {labelText(n)}
                     </text>
                   ) : null}
                 </g>
@@ -851,7 +1006,10 @@ export function GraphView({
 
       <div className="graph-kind-legend muted small" aria-hidden>
         <span>
-          <span className="swatch" style={{ background: 'var(--ink)' }} /> Account
+          <span className="swatch" style={{ background: 'var(--ink)' }} /> Organization
+        </span>
+        <span>
+          <span className="swatch" style={{ background: 'var(--ink-soft)' }} /> Account
         </span>
         <span>
           <span className="swatch project" /> Project
