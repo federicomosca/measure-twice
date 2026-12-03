@@ -1,4 +1,5 @@
 import type { Note } from '../db/types'
+import { formatDateTime } from '../lib/formatDate'
 import { NotesEditor } from './NotesEditor'
 
 type ListProps = {
@@ -57,6 +58,10 @@ export function NoteEditorView({ note, onChange, onBack }: EditorProps) {
         aria-label="Note title"
         onChange={(e) => onChange({ title: e.target.value })}
       />
+      <p className="muted small">
+        created {formatDateTime(note.created_at)} · updated{' '}
+        {formatDateTime(note.updated_at)}
+      </p>
       <label className="body-field">
         <span>Body</span>
         <NotesEditor

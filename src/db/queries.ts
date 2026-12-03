@@ -71,6 +71,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     status: String(r.status) as ItemStatus,
     stage: mapStage(r.stage),
     top_priority: bool(Number(r.top_priority)),
+    source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
     start_at: r.start_at == null ? null : String(r.start_at),
     end_at: r.end_at == null ? null : String(r.end_at),
     due_at: r.due_at == null ? null : String(r.due_at),
@@ -274,6 +275,7 @@ export function createItem(input: {
   body?: string
   status?: ItemStatus
   stage?: ItemStage | null
+  source_item_id?: string | null
 }): Item {
   const db = getDatabase()
   const id = uuid()
@@ -281,10 +283,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      stage, top_priority, start_at, end_at, due_at, created_at, updated_at
+      stage, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :stage, 0, :start_at, NULL, NULL, :created_at, :updated_at
+      :stage, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -294,6 +296,7 @@ export function createItem(input: {
       ':body': input.body ?? '',
       ':status': input.status ?? 'todo',
       ':stage': input.stage ?? null,
+      ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
       ':created_at': created_at,
       ':updated_at': created_at,
@@ -331,8 +334,8 @@ export function updateItem(
   if (patch.status === 'done' && !next.end_at) {
     next.end_at = nowIso()
   }
-  if (patch.status === 'done') {
-    // Completing a task clears priority.
+  if (patch.status === 'done' || patch.status === 'suspended') {
+    // Done / suspended: priority does not apply.
     next.top_priority = false
   }
   if (patch.status && patch.status !== 'done') {

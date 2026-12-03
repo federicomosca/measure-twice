@@ -29,10 +29,11 @@ export function SettingsView({ onBack }: Props) {
       </header>
 
       <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-        <h2>UAT follow-up</h2>
+        <h2>Lifecycle follow-up</h2>
         <p className="muted small">
-          When you mark a Development item as Done, MTCO can create a UAT follow-up
-          task. Choose how that prompt behaves.
+          When you mark a Development item Done, MTCO can create “portare in ambiente
+          di collaudo”. When you mark a UAT item Done, it can create “portare in
+          ambiente di produzione”. Choose how that prompt behaves.
         </p>
         <div className="settings-options">
           {(

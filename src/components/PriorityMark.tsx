@@ -6,8 +6,8 @@ type Props = {
 }
 
 /**
- * Two up-pointing carets stacked vertically (chevron, no shaft).
- * List/sidebar priority mark — red via CSS `--priority`.
+ * Priority affordance — double circle (outer ring = priority).
+ * Used on the item editor toggle; lists use StatusMark with priority.
  */
 export function PriorityMark({ className, title, size = 12 }: Props) {
   return (
@@ -20,21 +20,21 @@ export function PriorityMark({ className, title, size = 12 }: Props) {
       role={title ? 'img' : undefined}
     >
       {title ? <title>{title}</title> : null}
-      <path
-        d="M2.2 5.2 6 1.8 9.8 5.2"
+      <circle
+        cx="6"
+        cy="6"
+        r="2.6"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
       />
-      <path
-        d="M2.2 9.6 6 6.2 9.8 9.6"
+      <circle
+        cx="6"
+        cy="6"
+        r="4.55"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeWidth="1.25"
       />
     </svg>
   )

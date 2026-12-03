@@ -80,6 +80,8 @@ export type Item = {
   /** null = non assegnato; un solo stadio. */
   stage: ItemStage | null
   top_priority: boolean
+  /** Lifecycle follow-up / lesson provenance. */
+  source_item_id: string | null
   start_at: string | null
   end_at: string | null
   due_at: string | null

@@ -78,65 +78,36 @@ export function IconTema(props: IconProps) {
   )
 }
 
-/** Item status icon — todo: red circle; done: check square; suspended: dash square */
+/**
+ * Item status icon — always a circle.
+ * todo: red ring; done: grey filled; suspended: amber ring.
+ * Priority: outer second ring.
+ */
 export function IconItem({
   status = 'todo',
+  priority = false,
   ...props
-}: IconProps & { status?: string }) {
-  if (status === 'done') {
-    return (
-      <Svg {...props}>
-        <rect
-          x="2.5"
-          y="2.5"
-          width="11"
-          height="11"
-          rx="1.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-        />
-        <path
-          d="M5 8.1 7.1 10.2 11 5.8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
-    )
-  }
-  if (status === 'suspended') {
-    return (
-      <Svg {...props}>
-        <rect
-          x="2.5"
-          y="2.5"
-          width="11"
-          height="11"
-          rx="1.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-        />
-        <path
-          d="M5 8h6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-        />
-      </Svg>
-    )
-  }
+}: IconProps & { status?: string; priority?: boolean }) {
+  const innerR = priority ? 3.4 : 4.55
+  const outerR = 5.7
+  const filled = status === 'done'
   return (
     <Svg {...props}>
+      {priority ? (
+        <circle
+          cx="8"
+          cy="8"
+          r={outerR}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+      ) : null}
       <circle
         cx="8"
         cy="8"
-        r="4.6"
-        fill="none"
+        r={innerR}
+        fill={filled ? 'currentColor' : 'none'}
         stroke="currentColor"
         strokeWidth="1.35"
       />

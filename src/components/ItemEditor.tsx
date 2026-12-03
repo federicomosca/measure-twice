@@ -15,9 +15,11 @@ type Props = {
   item: Item
   project: Project | null
   temi: Tema[]
+  sourceItem?: Item | null
   onChange: (patch: Partial<Item>) => void
   onBackToProject: () => void
   onMarkAsLesson?: () => void
+  onOpenSourceItem?: (id: string) => void
 }
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
@@ -92,13 +94,16 @@ export function ItemEditor({
   item,
   project,
   temi,
+  sourceItem = null,
   onChange,
   onBackToProject,
   onMarkAsLesson,
+  onOpenSourceItem,
 }: Props) {
   const [running, setRunning] = useState<TimeEntry | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [history, setHistory] = useState<TimeEntry[]>([])
+  const showPriority = item.status === 'todo'
 
   useEffect(() => {
     setRunning(getRunningTimer(item.id))
@@ -134,15 +139,17 @@ export function ItemEditor({
       </button>
 
       <div className="title-row">
-        <button
-          type="button"
-          className={`priority-btn ${item.top_priority ? 'on' : ''}`}
-          title="Priority"
-          aria-pressed={item.top_priority}
-          onClick={() => onChange({ top_priority: !item.top_priority })}
-        >
-          <PriorityMark size={14} />
-        </button>
+        {showPriority ? (
+          <button
+            type="button"
+            className={`priority-btn ${item.top_priority ? 'on' : ''}`}
+            title="Priority"
+            aria-pressed={item.top_priority}
+            onClick={() => onChange({ top_priority: !item.top_priority })}
+          >
+            <PriorityMark size={14} />
+          </button>
+        ) : null}
         <input
           className="title-input"
           value={item.title}
@@ -150,6 +157,22 @@ export function ItemEditor({
           aria-label="Item title"
         />
       </div>
+
+      {item.source_item_id ? (
+        <p className="lesson-source">
+          {sourceItem && onOpenSourceItem ? (
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => onOpenSourceItem(item.source_item_id!)}
+            >
+              Source item: {sourceItem.title}
+            </button>
+          ) : (
+            <span className="muted small">Source item linked</span>
+          )}
+        </p>
+      ) : null}
 
       <section className="props" aria-label="Properties">
         <div className="props-head">
@@ -211,19 +234,21 @@ export function ItemEditor({
           </div>
         </div>
 
-        <div className="prop-row">
-          <div className="prop-key">top_priority</div>
-          <div className="prop-val">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={item.top_priority}
-                onChange={(e) => onChange({ top_priority: e.target.checked })}
-              />
-              <PriorityMark className="priority-mark inline" size={11} /> priority
-            </label>
+        {showPriority ? (
+          <div className="prop-row">
+            <div className="prop-key">top_priority</div>
+            <div className="prop-val">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={item.top_priority}
+                  onChange={(e) => onChange({ top_priority: e.target.checked })}
+                />
+                <PriorityMark className="priority-mark inline" size={11} /> priority
+              </label>
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="prop-row">
           <div className="prop-key">start</div>

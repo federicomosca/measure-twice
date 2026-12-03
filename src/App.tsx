@@ -18,7 +18,7 @@ import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
-import { UatFollowUpDialog } from './components/UatFollowUpDialog'
+import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import { openDatabase, resetDatabase } from './db/client'
 import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
@@ -55,18 +55,18 @@ import {
   type ShortcutCreate,
 } from './hooks/useAppShortcuts'
 import { useTheme } from './hooks/useTheme'
-import { formatDateTime } from './lib/formatDate'
+import { formatDateTime, formatNoteTitleNow } from './lib/formatDate'
 import {
-  applyUatPref,
-  createUatFollowUpFrom,
-  handleDoneForUat,
-} from './lib/uatFollowUp'
+  applyLifecycleFollowUpPref,
+  createLifecycleFollowUp,
+  handleDoneLifecycleFollowUp,
+  type LifecycleFollowUpPlan,
+} from './lib/lifecycleFollowUp'
 import type { UatFollowUpPref } from './lib/uatFollowUpPref'
-import { PriorityMark } from './components/PriorityMark'
 
 type DialogState = ShortcutCreate | null
 
-type UatPrompt = { source: Item }
+type LifecyclePrompt = { source: Item; plan: LifecycleFollowUpPlan }
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -74,7 +74,9 @@ export default function App() {
   const [tree, setTree] = useState<TreeAccount[]>([])
   const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
-  const [uatPrompt, setUatPrompt] = useState<UatPrompt | null>(null)
+  const [lifecyclePrompt, setLifecyclePrompt] = useState<LifecyclePrompt | null>(
+    null,
+  )
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const { theme, toggle: toggleTheme } = useTheme()
@@ -143,7 +145,7 @@ export default function App() {
   useAppShortcuts({
     enabled: ready && !error,
     selection,
-    dialogOpen: dialog != null || uatPrompt != null,
+    dialogOpen: dialog != null || lifecyclePrompt != null,
     onCreate: setDialog,
     onFlash: showFlash,
     onSal: openTodaySal,
@@ -175,6 +177,10 @@ export default function App() {
       })
       refresh()
       setSelection({ kind: 'item', id: itm.id })
+    } else if (dialog.type === 'note') {
+      const n = createNote(value.trim() || formatNoteTitleNow())
+      refresh()
+      setSelection({ kind: 'note', id: n.id })
     }
     setDialog(null)
   }
@@ -420,11 +426,7 @@ export default function App() {
             notes={notes}
             onBack={() => setSelection({ kind: 'home' })}
             onOpen={(id) => setSelection({ kind: 'note', id })}
-            onCreate={() => {
-              const n = createNote('Untitled note')
-              refresh()
-              setSelection({ kind: 'note', id: n.id })
-            }}
+            onCreate={() => setDialog({ type: 'note' })}
           />
         )}
 
@@ -625,10 +627,10 @@ export default function App() {
                       type="button"
                       onClick={() => setSelection({ kind: 'item', id: item.id })}
                     >
-                      <StatusMark status={item.status} />
-                      {item.top_priority ? (
-                        <PriorityMark className="priority-mark inline" size={11} />
-                      ) : null}
+                      <StatusMark
+                        status={item.status}
+                        priority={item.top_priority}
+                      />
                       {item.title}
                     </button>
                   </li>
@@ -642,6 +644,12 @@ export default function App() {
             item={selectedItem}
             project={getProject(selectedItem.project_id)}
             temi={listTemiForProject(selectedItem.project_id)}
+            sourceItem={
+              selectedItem.source_item_id
+                ? getItem(selectedItem.source_item_id)
+                : null
+            }
+            onOpenSourceItem={(id) => setSelection({ kind: 'item', id })}
             onBackToProject={() =>
               setSelection({ kind: 'project', id: selectedItem.project_id })
             }
@@ -659,13 +667,20 @@ export default function App() {
                   `${selectedItem.status} → ${patch.status}`,
                 )
               }
-              const uatAction = handleDoneForUat(selectedItem, patch.status)
+              const { action, plan } = handleDoneLifecycleFollowUp(
+                selectedItem,
+                patch.status,
+              )
               updateItem(selectedItem.id, patch)
               refresh()
-              if (uatAction === 'prompt') {
-                setUatPrompt({ source: selectedItem })
-              } else if (uatAction === 'created') {
-                showFlash('UAT follow-up created')
+              if (action === 'prompt' && plan) {
+                setLifecyclePrompt({ source: selectedItem, plan })
+              } else if (action === 'created' && plan) {
+                showFlash(
+                  plan.kind === 'uat'
+                    ? 'UAT follow-up created'
+                    : 'Production follow-up created',
+                )
                 refresh()
               }
             }}
@@ -675,26 +690,35 @@ export default function App() {
 
       {flash && <div className="flash-toast">{flash}</div>}
 
-      {uatPrompt && (
-        <UatFollowUpDialog
-          itemTitle={uatPrompt.source.title}
+      {lifecyclePrompt && (
+        <LifecycleFollowUpDialog
+          prompt={lifecyclePrompt.plan.prompt}
+          itemTitle={lifecyclePrompt.source.title}
           onYes={(pref: UatFollowUpPref) => {
-            applyUatPref(pref)
-            const created = createUatFollowUpFrom(uatPrompt.source)
-            setUatPrompt(null)
+            applyLifecycleFollowUpPref(pref)
+            const created = createLifecycleFollowUp(
+              lifecyclePrompt.source,
+              lifecyclePrompt.plan,
+            )
+            setLifecyclePrompt(null)
             refresh()
-            showFlash('UAT follow-up created')
+            showFlash(
+              lifecyclePrompt.plan.kind === 'uat'
+                ? 'UAT follow-up created'
+                : 'Production follow-up created',
+            )
             setSelection({ kind: 'item', id: created.id })
           }}
           onNo={(pref: UatFollowUpPref) => {
-            applyUatPref(pref)
-            setUatPrompt(null)
+            applyLifecycleFollowUpPref(pref)
+            setLifecyclePrompt(null)
           }}
         />
       )}
 
       {dialog && (
         <CreateDialog
+          key={dialog.type}
           title={
             dialog.type === 'account'
               ? 'New account'
@@ -702,7 +726,9 @@ export default function App() {
                 ? 'New project'
                 : dialog.type === 'tema'
                   ? 'New tema'
-                  : 'New item'
+                  : dialog.type === 'note'
+                    ? 'New note'
+                    : 'New item'
           }
           label={
             dialog.type === 'account'
@@ -711,11 +737,17 @@ export default function App() {
                 ? 'Project name'
                 : dialog.type === 'tema'
                   ? 'Tema title'
-                  : 'Item title'
+                  : dialog.type === 'note'
+                    ? 'Note title'
+                    : 'Item title'
           }
           placeholder={
             dialog.type === 'item' ? 'e.g. prepare customer demo' : undefined
           }
+          initialValue={
+            dialog.type === 'note' ? formatNoteTitleNow() : undefined
+          }
+          allowEmptyUseInitial={dialog.type === 'note'}
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}
         />

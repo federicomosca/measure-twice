@@ -5,6 +5,10 @@ type Props = {
   label: string
   placeholder?: string
   confirmLabel?: string
+  /** Prefill (e.g. note title = creation timestamp). */
+  initialValue?: string
+  /** When true, empty input still submits initialValue/placeholder default. */
+  allowEmptyUseInitial?: boolean
   onConfirm: (value: string) => void
   onCancel: () => void
 }
@@ -14,15 +18,29 @@ export function CreateDialog({
   label,
   placeholder,
   confirmLabel = 'Create',
+  initialValue = '',
+  allowEmptyUseInitial = false,
   onConfirm,
   onCancel,
 }: Props) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initialValue)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     inputRef.current?.focus()
+    inputRef.current?.select()
   }, [])
+
+  const submit = () => {
+    const trimmed = value.trim()
+    if (trimmed) {
+      onConfirm(trimmed)
+      return
+    }
+    if (allowEmptyUseInitial && initialValue.trim()) {
+      onConfirm(initialValue.trim())
+    }
+  }
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onCancel}>
@@ -34,9 +52,7 @@ export function CreateDialog({
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault()
-          const trimmed = value.trim()
-          if (!trimmed) return
-          onConfirm(trimmed)
+          submit()
         }}
       >
         <h2 id="create-dialog-title">{title}</h2>
@@ -56,7 +72,10 @@ export function CreateDialog({
           <button type="button" className="ghost" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" disabled={!value.trim()}>
+          <button
+            type="submit"
+            disabled={!value.trim() && !(allowEmptyUseInitial && initialValue.trim())}
+          >
             {confirmLabel}
           </button>
         </div>

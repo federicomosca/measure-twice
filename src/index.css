@@ -1216,55 +1216,44 @@ textarea {
   font-size: 0.8rem;
 }
 
-/* Status icons in Tema & project item lists + sidebar */
+/* Status icons: always a circle; priority = outer ring */
 .status-mark {
   position: relative;
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 0.85rem;
+  height: 0.85rem;
   flex: 0 0 auto;
   box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  margin: 0.12rem;
 }
 
-/* Todo = red circle (not a green checked box) */
 .status-mark.todo {
-  border: 1.5px solid var(--priority);
-  border-radius: 50%;
-  background: transparent;
+  color: var(--priority);
+  border-color: var(--priority);
 }
 
 .status-mark.done {
-  border: 1.5px solid var(--done);
-  border-radius: 2px;
+  color: var(--done);
+  border-color: var(--done);
   background: var(--done);
 }
 
-.status-mark.done::after {
-  content: '';
-  position: absolute;
-  left: 0.2rem;
-  top: 0.02rem;
-  width: 0.28rem;
-  height: 0.48rem;
-  border: solid var(--paper);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-
 .status-mark.suspended {
-  border: 1.5px solid var(--suspended);
-  border-radius: 2px;
+  color: var(--suspended);
+  border-color: var(--suspended);
   background: transparent;
 }
 
-.status-mark.suspended::after {
+/* Priority = second ring around the status circle */
+.status-mark.priority::before {
   content: '';
   position: absolute;
-  left: 0.18rem;
-  right: 0.18rem;
-  top: 50%;
-  height: 1.5px;
-  margin-top: -0.75px;
-  background: var(--suspended);
+  inset: -3.5px;
+  border-radius: 50%;
+  border: 1.35px solid currentColor;
+  pointer-events: none;
 }
 
 /* Keep .badge for any residual uses outside item lists */
