@@ -305,7 +305,23 @@ export function GraphView({
                 onMouseEnter={() => setHoverId(n.id)}
                 onMouseLeave={() => setHoverId(null)}
                 style={{ cursor: 'pointer' }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    openNode(n)
+                  }
+                }}
               >
+                <title>{n.label}</title>
+                <rect
+                  x={-10}
+                  y={-11}
+                  width={260}
+                  height={22}
+                  fill="transparent"
+                />
                 <circle
                   r={active ? r + 1.2 : r}
                   fill={kindFill(n.kind, n.status)}
