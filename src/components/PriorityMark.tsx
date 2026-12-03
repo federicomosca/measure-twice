@@ -57,7 +57,7 @@ export function PriorityMarkGlyph({
     <g
       transform={`translate(${x}, ${y}) scale(${s})`}
       fill="none"
-      stroke="var(--accent)"
+      stroke="var(--priority)"
       strokeWidth={1.35}
       strokeLinecap="round"
       strokeLinejoin="round"

@@ -325,6 +325,10 @@ export function updateItem(
   if (patch.status === 'done' && !next.end_at) {
     next.end_at = nowIso()
   }
+  if (patch.status === 'done') {
+    // Completing a task clears priority.
+    next.top_priority = false
+  }
   if (patch.status && patch.status !== 'done') {
     next.end_at = null
   }

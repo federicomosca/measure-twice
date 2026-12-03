@@ -20,6 +20,7 @@
   --sidebar-hover: #efefef;
   --sidebar-guide: #c9c9c9;
   --danger: #a94442;
+  --priority: #c0392b;
   --prop-label: #6e6e6e;
   --font-ui: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   --radius: 4px;
@@ -47,6 +48,7 @@
   --sidebar-hover: #222222;
   --sidebar-guide: #3a3a3a;
   --danger: #d07070;
+  --priority: #e26a5c;
   --prop-label: #9a9a9a;
   color-scheme: dark;
 }
@@ -415,8 +417,8 @@ a {
 }
 
 .tree-children.level-3 {
-  margin-left: 0.4rem;
-  padding-left: 0.5rem;
+  margin-left: 0.85rem;
+  padding-left: 1.15rem;
 }
 
 .tree-btn.cluster {
@@ -429,7 +431,7 @@ a {
 .tree-btn.item {
   font-size: 0.78rem;
   color: var(--sidebar-text);
-  padding-left: 0.35rem;
+  padding-left: 0.55rem;
   width: 100%;
   gap: 0.3rem;
 }
@@ -942,11 +944,11 @@ textarea {
 .moc-items {
   list-style: none;
   margin: 0.45rem 0 0;
-  padding: 0 0 0 2.7rem;
+  padding: 0 0 0 3.6rem;
 }
 
 .moc-items.flat {
-  padding: 0 0 0 1.7rem;
+  padding: 0 0 0 2.4rem;
 }
 
 .moc-items li + li {
@@ -1066,7 +1068,7 @@ textarea {
   display: inline-block;
   vertical-align: -0.15em;
   flex: 0 0 auto;
-  color: var(--accent);
+  color: var(--priority);
 }
 
 .priority-mark.inline {
@@ -1089,12 +1091,12 @@ textarea {
 }
 
 .priority-btn.on {
-  color: var(--accent);
+  color: var(--priority);
 }
 
 .priority-btn:hover {
   background: transparent;
-  color: var(--accent);
+  color: var(--priority);
 }
 
 .linkish {
