@@ -1,2 +1,2 @@
-/** Priority glyph — double caret instead of a star. */
-export const PRIORITY_MARK = '»'
+/** Priority glyph — double caret pointing UP (not » right). */
+export const PRIORITY_MARK = '^^'

@@ -178,6 +178,27 @@ export function createAccount(name: string, notes = ''): Account {
   return getAccount(id)!
 }
 
+export function updateAccount(
+  id: string,
+  patch: Partial<Pick<Account, 'name' | 'notes' | 'active'>>,
+): Account {
+  const current = getAccount(id)
+  if (!current) throw new Error('Account not found')
+  const next = { ...current, ...patch }
+  const db = getDatabase()
+  db.run(
+    `UPDATE accounts SET name = :name, notes = :notes, active = :active WHERE id = :id`,
+    {
+      ':id': id,
+      ':name': next.name,
+      ':notes': next.notes,
+      ':active': next.active ? 1 : 0,
+    },
+  )
+  persistDatabase()
+  return getAccount(id)!
+}
+
 export function createProject(input: {
   account_id: string
   name: string

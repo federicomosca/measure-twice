@@ -3,6 +3,12 @@ import { CreateDialog } from './components/CreateDialog'
 import { GraphView } from './components/GraphView'
 import { ImportView } from './components/ImportView'
 import { ItemEditor } from './components/ItemEditor'
+import {
+  IconGraph,
+  IconPipeline,
+  IconProject,
+  IconTimeline,
+} from './components/KindIcons'
 import { NotesEditor } from './components/NotesEditor'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
@@ -24,6 +30,7 @@ import {
   getTema,
   listTemiForProject,
   listTree,
+  updateAccount,
   updateItem,
   updateProject,
   updateTema,
@@ -211,22 +218,32 @@ export default function App() {
               <button type="button" onClick={() => setDialog({ type: 'account' })}>
                 New account
               </button>
-              <button type="button" className="ghost" onClick={() => setSelection({ kind: 'graph' })}>
-                Graph
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={() => setSelection({ kind: 'graph' })}
+                title="Graph"
+                aria-label="Graph"
+              >
+                <IconGraph />
               </button>
               <button
                 type="button"
-                className="ghost"
+                className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => setSelection({ kind: 'pipeline' })}
+                title="Pipeline"
+                aria-label="Pipeline"
               >
-                Pipeline
+                <IconPipeline />
               </button>
               <button
                 type="button"
-                className="ghost"
+                className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => setSelection({ kind: 'timeline' })}
+                title="Timeline"
+                aria-label="Timeline"
               >
-                Timeline
+                <IconTimeline />
               </button>
               <button
                 type="button"
@@ -326,7 +343,7 @@ export default function App() {
         )}
 
         {selection.kind === 'account' && selectedAccount && (
-          <div className="pane">
+          <div className="pane account-pane">
             <header className="pane-header">
               <div>
                 <p className="eyebrow">Account</p>
@@ -339,24 +356,56 @@ export default function App() {
                 + Project
               </button>
             </header>
-            <p className="lede">{selectedAccount.notes || 'No notes.'}</p>
-            <ul className="moc-items flat">
-              {tree
-                .find((a) => a.id === selectedAccount.id)
-                ?.projects.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelection({ kind: 'project', id: p.id })}
-                    >
-                      {p.name}
-                    </button>
-                  </li>
-                ))}
-            </ul>
-            {(tree.find((a) => a.id === selectedAccount.id)?.projects.length ?? 0) === 0 && (
-              <p className="empty-hint">No projects yet. Create one to get started.</p>
-            )}
+
+            <label className="summary-field">
+              <span>NOTES</span>
+              <NotesEditor
+                value={selectedAccount.notes}
+                rows={5}
+                placeholder="Account notes…"
+                aria-label="Account notes"
+                onChange={(notes) => {
+                  updateAccount(selectedAccount.id, { notes })
+                  refresh()
+                }}
+              />
+            </label>
+
+            <section className="moc-section">
+              <div className="section-head">
+                <h2>Progetti</h2>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() =>
+                    setDialog({ type: 'project', accountId: selectedAccount.id })
+                  }
+                >
+                  + Project
+                </button>
+              </div>
+              {(tree.find((a) => a.id === selectedAccount.id)?.projects.length ?? 0) ===
+              0 ? (
+                <p className="empty-hint">No projects linked yet.</p>
+              ) : (
+                <ul className="moc-items flat project-list">
+                  {tree
+                    .find((a) => a.id === selectedAccount.id)
+                    ?.projects.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          className="project-list-btn"
+                          onClick={() => setSelection({ kind: 'project', id: p.id })}
+                        >
+                          <IconProject className="kind-icon" />
+                          <span>{p.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </section>
           </div>
         )}
 

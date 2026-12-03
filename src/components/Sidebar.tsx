@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 import { PRIORITY_MARK } from '../lib/priorityMark'
+import {
+  IconAccount,
+  IconGraph,
+  IconItem,
+  IconPipeline,
+  IconProject,
+  IconTema,
+  IconTimeline,
+} from './KindIcons'
 
 type Props = {
   tree: TreeAccount[]
@@ -14,10 +23,10 @@ type Props = {
   onToggleTheme: () => void
 }
 
-function statusDot(status: string): string {
-  if (status === 'done') return 'dot done'
-  if (status === 'suspended') return 'dot suspended'
-  return 'dot todo'
+function itemIconClass(status: string): string {
+  if (status === 'done') return 'kind-icon item-icon done'
+  if (status === 'suspended') return 'kind-icon item-icon suspended'
+  return 'kind-icon item-icon todo'
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -180,30 +189,43 @@ export function Sidebar({
         >
           <span className="brand-mark">MTCO</span>
         </button>
-        <button
-          type="button"
-          className={`theme-toggle ${isSel('graph') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'graph' })}
-          title="Graph"
-        >
-          Graph
-        </button>
-        <button
-          type="button"
-          className={`theme-toggle ${selection.kind === 'pipeline' ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'pipeline' })}
-          title="Pipeline"
-        >
-          Pipe
-        </button>
-        <button
-          type="button"
-          className="theme-toggle"
-          onClick={onToggleTheme}
-          title="Toggle theme"
-        >
-          {theme === 'light' ? 'Dark' : 'Light'}
-        </button>
+        <div className="brand-nav">
+          <button
+            type="button"
+            className={`nav-icon-btn ${isSel('graph') ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'graph' })}
+            title="Graph"
+            aria-label="Graph"
+          >
+            <IconGraph />
+          </button>
+          <button
+            type="button"
+            className={`nav-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'pipeline' })}
+            title="Pipeline"
+            aria-label="Pipeline"
+          >
+            <IconPipeline />
+          </button>
+          <button
+            type="button"
+            className={`nav-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'timeline' })}
+            title="Timeline"
+            aria-label="Timeline"
+          >
+            <IconTimeline />
+          </button>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={onToggleTheme}
+            title="Toggle theme"
+          >
+            {theme === 'light' ? 'Dark' : 'Light'}
+          </button>
+        </div>
       </div>
 
       <div className="sidebar-toolbar">
@@ -255,7 +277,8 @@ export function Sidebar({
                   className={`tree-btn account ${isSel('account', account.id) ? 'active' : ''}`}
                   onClick={() => onSelect({ kind: 'account', id: account.id })}
                 >
-                  {account.name}
+                  <IconAccount className="kind-icon" />
+                  <span className="tree-label">{account.name}</span>
                 </button>
                 <button
                   type="button"
@@ -296,7 +319,8 @@ export function Sidebar({
                             className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
                             onClick={() => onSelect({ kind: 'project', id: project.id })}
                           >
-                            {project.name}
+                            <IconProject className="kind-icon" />
+                            <span className="tree-label">{project.name}</span>
                           </button>
                           <button
                             type="button"
@@ -328,7 +352,8 @@ export function Sidebar({
                                       className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
                                       onClick={() => onSelect({ kind: 'tema', id: tema.id })}
                                     >
-                                      {tema.title}
+                                      <IconTema className="kind-icon" />
+                                      <span className="tree-label">{tema.title}</span>
                                     </button>
                                     <button
                                       type="button"
@@ -348,7 +373,7 @@ export function Sidebar({
                                           className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
                                           onClick={() => onSelect({ kind: 'item', id: item.id })}
                                         >
-                                          <span className={statusDot(item.status)} />
+                                          <IconItem className={itemIconClass(item.status)} />
                                           <span className="item-title">
                                             {item.top_priority ? `${PRIORITY_MARK} ` : ''}
                                             {item.title}
@@ -372,7 +397,7 @@ export function Sidebar({
                                       className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
                                       onClick={() => onSelect({ kind: 'item', id: item.id })}
                                     >
-                                      <span className={statusDot(item.status)} />
+                                      <IconItem className={itemIconClass(item.status)} />
                                       <span className="item-title">
                                         {item.top_priority ? `${PRIORITY_MARK} ` : ''}
                                         {item.title}
