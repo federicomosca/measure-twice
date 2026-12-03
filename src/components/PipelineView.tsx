@@ -31,8 +31,9 @@ function collectItems(tree: TreeAccount[]): Array<Item & { projectName: string; 
 }
 
 export function PipelineView({ tree, onOpenItem, onBack }: Props) {
-  const items = collectItems(tree)
-  const unstaged = items.filter((i) => !i.stage)
+  // Pipeline = completed work by stage; open/todo stays in the sidebar.
+  const done = collectItems(tree).filter((i) => i.status === 'done')
+  const unstaged = done.filter((i) => !i.stage)
 
   return (
     <div className="pane pipeline-pane">
@@ -42,13 +43,15 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
             ← Workspace
           </button>
           <h1>Pipeline</h1>
-          <p className="muted small">Development → UAT → Production</p>
+          <p className="muted small">
+            Done items by stage · Development → UAT → Production
+          </p>
         </div>
       </header>
 
       <div className="pipeline-board">
         {COLUMNS.map((col) => {
-          const colItems = items.filter((i) => i.stage === col.stage)
+          const colItems = done.filter((i) => i.stage === col.stage)
           return (
             <section key={col.stage} className="pipeline-col">
               <header>
@@ -59,10 +62,7 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
                 {colItems.map((item) => (
                   <li key={item.id}>
                     <button type="button" onClick={() => onOpenItem(item.id)}>
-                      <StatusMark
-                        status={item.status}
-                        priority={item.top_priority}
-                      />
+                      <StatusMark status={item.status} priority={item.top_priority} />
                       <span className="pipeline-item-text">
                         {item.title}
                         <span className="muted small">
@@ -73,7 +73,7 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
                   </li>
                 ))}
                 {colItems.length === 0 && (
-                  <li className="empty-hint">No items</li>
+                  <li className="empty-hint">No done items</li>
                 )}
               </ul>
             </section>
@@ -83,15 +83,12 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
 
       {unstaged.length > 0 && (
         <section className="moc-section">
-          <h2>Unstaged</h2>
+          <h2>Done · unstaged</h2>
           <ul className="moc-items flat">
             {unstaged.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
-                  <StatusMark
-                    status={item.status}
-                    priority={item.top_priority}
-                  />
+                  <StatusMark status={item.status} priority={item.top_priority} />
                   {item.title}
                 </button>
               </li>
