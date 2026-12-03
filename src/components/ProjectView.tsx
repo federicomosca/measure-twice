@@ -1,4 +1,5 @@
 import type { Account, Item, Project, Tema } from '../db/types'
+import { StatusMark } from './StatusMark'
 
 type Props = {
   project: Project
@@ -12,12 +13,6 @@ type Props = {
   onExport: () => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
-}
-
-function statusLabel(status: string): string {
-  if (status === 'done') return 'fatto'
-  if (status === 'suspended') return 'sospeso'
-  return 'da fare'
 }
 
 export function ProjectView({
@@ -105,7 +100,7 @@ export function ProjectView({
                   {tema.items.map((item) => (
                     <li key={item.id}>
                       <button type="button" onClick={() => onOpenItem(item.id)}>
-                        <span className={`badge ${item.status}`}>{statusLabel(item.status)}</span>
+                        <StatusMark status={item.status} />
                         {item.top_priority ? '★ ' : ''}
                         {item.title}
                       </button>
@@ -141,7 +136,7 @@ export function ProjectView({
             {looseItems.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
-                  <span className={`badge ${item.status}`}>{statusLabel(item.status)}</span>
+                  <StatusMark status={item.status} />
                   {item.top_priority ? '★ ' : ''}
                   {item.title}
                 </button>

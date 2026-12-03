@@ -4,6 +4,7 @@ import { GraphView } from './components/GraphView'
 import { ItemEditor } from './components/ItemEditor'
 import { ProjectView } from './components/ProjectView'
 import { Sidebar } from './components/Sidebar'
+import { StatusMark } from './components/StatusMark'
 import { openDatabase, resetDatabase } from './db/client'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
 import {
@@ -392,13 +393,7 @@ export default function App() {
                       type="button"
                       onClick={() => setSelection({ kind: 'item', id: item.id })}
                     >
-                      <span className={`badge ${item.status}`}>
-                        {item.status === 'done'
-                          ? 'fatto'
-                          : item.status === 'suspended'
-                            ? 'sospeso'
-                            : 'da fare'}
-                      </span>
+                      <StatusMark status={item.status} />
                       {item.top_priority ? '★ ' : ''}
                       {item.title}
                     </button>
