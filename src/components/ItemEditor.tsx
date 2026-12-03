@@ -1,4 +1,5 @@
 import { formatDateTime } from '../lib/formatDate'
+import { PRIORITY_MARK } from '../lib/priorityMark'
 import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 
@@ -32,12 +33,12 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
       <div className="title-row">
         <button
           type="button"
-          className={`star-btn ${item.top_priority ? 'on' : ''}`}
+          className={`priority-btn ${item.top_priority ? 'on' : ''}`}
           title="Priority"
           aria-pressed={item.top_priority}
           onClick={() => onChange({ top_priority: !item.top_priority })}
         >
-          ★
+          {PRIORITY_MARK}
         </button>
         <input
           className="title-input"
@@ -116,7 +117,7 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
                 checked={item.top_priority}
                 onChange={(e) => onChange({ top_priority: e.target.checked })}
               />
-              ★ priority
+              {PRIORITY_MARK} priority
             </label>
           </div>
         </div>

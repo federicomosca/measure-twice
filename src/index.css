@@ -780,22 +780,24 @@ textarea {
   gap: 0.25rem;
 }
 
-.star-btn {
+.priority-btn {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 1.15rem;
-  padding: 0.05rem 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  padding: 0.05rem 0.25rem;
   line-height: 1;
+  letter-spacing: -0.06em;
 }
 
-.star-btn.on {
-  color: var(--suspended);
+.priority-btn.on {
+  color: var(--accent);
 }
 
-.star-btn:hover {
+.priority-btn:hover {
   background: transparent;
-  color: var(--suspended);
+  color: var(--accent);
 }
 
 .linkish {

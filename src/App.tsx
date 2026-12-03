@@ -30,6 +30,7 @@ import {
 } from './hooks/useAppShortcuts'
 import { useTheme } from './hooks/useTheme'
 import { formatDateTime } from './lib/formatDate'
+import { PRIORITY_MARK } from './lib/priorityMark'
 
 type DialogState = ShortcutCreate | null
 
@@ -395,7 +396,7 @@ export default function App() {
                       onClick={() => setSelection({ kind: 'item', id: item.id })}
                     >
                       <StatusMark status={item.status} />
-                      {item.top_priority ? '★ ' : ''}
+                      {item.top_priority ? `${PRIORITY_MARK} ` : ''}
                       {item.title}
                     </button>
                   </li>

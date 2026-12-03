@@ -12,6 +12,7 @@ import {
   persistGraphPositions,
   type GraphTransform,
 } from '../lib/graphLayout'
+import { PRIORITY_MARK } from '../lib/priorityMark'
 
 type Props = {
   tree: TreeAccount[]
@@ -30,6 +31,8 @@ type GraphNode = {
   kind: Kind
   status?: ItemStatus
   priority?: boolean
+  /** Account id for hierarchical clustering. */
+  rootId: string
   x: number
   y: number
   vx: number
@@ -39,10 +42,17 @@ type GraphNode = {
 type GraphEdge = { from: string; to: string }
 
 const KIND_RADIUS: Record<Kind, number> = {
-  account: 11,
-  project: 8.5,
-  tema: 6.5,
-  item: 5,
+  account: 10,
+  project: 7.5,
+  tema: 5.5,
+  item: 4.2,
+}
+
+const LINK_IDEAL: Record<string, number> = {
+  'account-project': 52,
+  'project-tema': 38,
+  'tema-item': 26,
+  'project-item': 30,
 }
 
 function statusColor(status?: string): string {
@@ -75,67 +85,98 @@ function buildTopology(tree: TreeAccount[]): {
   let temi = 0
   let items = 0
   let open = 0
-  let i = 0
+  const accountCount = Math.max(tree.length, 1)
 
-  const place = (partial: Omit<GraphNode, 'x' | 'y' | 'vx' | 'vy'>): GraphNode => {
-    const angle = i * 0.55
-    const radius = 40 + i * 7
-    i += 1
-    return {
-      ...partial,
-      x: Math.cos(angle) * radius,
-      y: Math.sin(angle) * radius,
+  tree.forEach((account, ai) => {
+    accounts += 1
+    const sector = (ai / accountCount) * Math.PI * 2
+    const ax = Math.cos(sector) * 140
+    const ay = Math.sin(sector) * 140
+    nodes.push({
+      id: account.id,
+      label: account.name,
+      kind: 'account',
+      rootId: account.id,
+      x: ax,
+      y: ay,
       vx: 0,
       vy: 0,
-    }
-  }
+    })
 
-  for (const account of tree) {
-    accounts += 1
-    nodes.push(place({ id: account.id, label: account.name, kind: 'account' }))
-
-    for (const project of account.projects) {
+    account.projects.forEach((project, pi) => {
       projects += 1
-      nodes.push(place({ id: project.id, label: project.name, kind: 'project' }))
+      const pa = sector + (pi - (account.projects.length - 1) / 2) * 0.35
+      const px = ax + Math.cos(pa) * 55
+      const py = ay + Math.sin(pa) * 55
+      nodes.push({
+        id: project.id,
+        label: project.name,
+        kind: 'project',
+        rootId: account.id,
+        x: px,
+        y: py,
+        vx: 0,
+        vy: 0,
+      })
       edges.push({ from: account.id, to: project.id })
 
-      for (const tema of project.temi) {
+      project.temi.forEach((tema, ti) => {
         temi += 1
-        nodes.push(place({ id: tema.id, label: tema.title, kind: 'tema' }))
+        const ta = pa + (ti - (project.temi.length - 1) / 2) * 0.28
+        const tx = px + Math.cos(ta) * 36
+        const ty = py + Math.sin(ta) * 36
+        nodes.push({
+          id: tema.id,
+          label: tema.title,
+          kind: 'tema',
+          rootId: account.id,
+          x: tx,
+          y: ty,
+          vx: 0,
+          vy: 0,
+        })
         edges.push({ from: project.id, to: tema.id })
 
-        for (const item of tema.items) {
+        tema.items.forEach((item, ii) => {
           items += 1
           if (item.status === 'todo') open += 1
-          nodes.push(
-            place({
-              id: item.id,
-              label: item.title,
-              kind: 'item',
-              status: item.status,
-              priority: item.top_priority,
-            }),
-          )
-          edges.push({ from: tema.id, to: item.id })
-        }
-      }
-
-      for (const item of project.looseItems) {
-        items += 1
-        if (item.status === 'todo') open += 1
-        nodes.push(
-          place({
+          const ia = ta + (ii - (tema.items.length - 1) / 2) * 0.22
+          nodes.push({
             id: item.id,
             label: item.title,
             kind: 'item',
             status: item.status,
             priority: item.top_priority,
-          }),
-        )
+            rootId: account.id,
+            x: tx + Math.cos(ia) * 22,
+            y: ty + Math.sin(ia) * 22,
+            vx: 0,
+            vy: 0,
+          })
+          edges.push({ from: tema.id, to: item.id })
+        })
+      })
+
+      project.looseItems.forEach((item, ii) => {
+        items += 1
+        if (item.status === 'todo') open += 1
+        const ia = pa + 0.4 + ii * 0.2
+        nodes.push({
+          id: item.id,
+          label: item.title,
+          kind: 'item',
+          status: item.status,
+          priority: item.top_priority,
+          rootId: account.id,
+          x: px + Math.cos(ia) * 32,
+          y: py + Math.sin(ia) * 32,
+          vx: 0,
+          vy: 0,
+        })
         edges.push({ from: project.id, to: item.id })
-      }
-    }
-  }
+      })
+    })
+  })
 
   return { nodes, edges, counts: { accounts, projects, temi, items, open } }
 }
@@ -153,6 +194,33 @@ function neighborMap(edges: GraphEdge[]): Map<string, Set<string>> {
   return map
 }
 
+function childrenMap(edges: GraphEdge[]): Map<string, string[]> {
+  const map = new Map<string, string[]>()
+  for (const e of edges) {
+    if (!map.has(e.from)) map.set(e.from, [])
+    map.get(e.from)!.push(e.to)
+  }
+  return map
+}
+
+function collectDescendants(rootId: string, children: Map<string, string[]>): string[] {
+  const out: string[] = []
+  const stack = [...(children.get(rootId) ?? [])]
+  while (stack.length) {
+    const id = stack.pop()!
+    out.push(id)
+    for (const c of children.get(id) ?? []) stack.push(c)
+  }
+  return out
+}
+
+function linkIdeal(a: GraphNode, b: GraphNode): number {
+  const key = `${a.kind}-${b.kind}`
+  const rev = `${b.kind}-${a.kind}`
+  return LINK_IDEAL[key] ?? LINK_IDEAL[rev] ?? 40
+}
+
+/** Obsidian-like clustering: short links, soft global repulsion, account gravity. */
 function tickForce(
   nodes: GraphNode[],
   edges: GraphEdge[],
@@ -165,6 +233,7 @@ function tickForce(
   if (n === 0) return
   const isPinned = (id: string) => id === pinnedId || pinnedIds.has(id)
 
+  // Soft many-body repulsion (stronger across clusters, weaker inside)
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
       const a = nodes[i]
@@ -173,14 +242,15 @@ function tickForce(
       let dy = b.y - a.y
       let dist2 = dx * dx + dy * dy
       if (dist2 < 0.01) {
-        dx = (Math.random() - 0.5) * 0.5
-        dy = (Math.random() - 0.5) * 0.5
+        dx = (Math.random() - 0.5) * 0.4
+        dy = (Math.random() - 0.5) * 0.4
         dist2 = dx * dx + dy * dy
       }
       const dist = Math.sqrt(dist2)
-      const strength =
-        (KIND_RADIUS[a.kind] + KIND_RADIUS[b.kind] + 28) ** 2 / dist2
-      const force = Math.min(strength, 8) * alpha
+      const sameCluster = a.rootId === b.rootId
+      const pad = KIND_RADIUS[a.kind] + KIND_RADIUS[b.kind] + (sameCluster ? 10 : 36)
+      const strength = (pad * pad) / dist2
+      const force = Math.min(strength, sameCluster ? 4.5 : 7) * alpha * (sameCluster ? 0.55 : 1)
       const fx = (dx / dist) * force
       const fy = (dy / dist) * force
       if (!isPinned(a.id)) {
@@ -194,6 +264,7 @@ function tickForce(
     }
   }
 
+  // Tight hierarchical springs
   for (const e of edges) {
     const a = byId.get(e.from)
     const b = byId.get(e.to)
@@ -201,13 +272,8 @@ function tickForce(
     const dx = b.x - a.x
     const dy = b.y - a.y
     const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 0.01)
-    const ideal =
-      a.kind === 'item' || b.kind === 'item'
-        ? 72
-        : a.kind === 'tema' || b.kind === 'tema'
-          ? 96
-          : 120
-    const force = (dist - ideal) * 0.045 * alpha
+    const ideal = linkIdeal(a, b)
+    const force = (dist - ideal) * 0.12 * alpha
     const fx = (dx / dist) * force
     const fy = (dy / dist) * force
     if (!isPinned(a.id)) {
@@ -220,6 +286,28 @@ function tickForce(
     }
   }
 
+  // Pull nodes toward their account centroid (cluster glue)
+  const clusters = new Map<string, { x: number; y: number; n: number }>()
+  for (const node of nodes) {
+    const c = clusters.get(node.rootId) ?? { x: 0, y: 0, n: 0 }
+    c.x += node.x
+    c.y += node.y
+    c.n += 1
+    clusters.set(node.rootId, c)
+  }
+  for (const c of clusters.values()) {
+    c.x /= c.n
+    c.y /= c.n
+  }
+  for (const node of nodes) {
+    if (isPinned(node.id) || node.kind === 'account') continue
+    const c = clusters.get(node.rootId)
+    if (!c) continue
+    node.vx += (c.x - node.x) * 0.02 * alpha
+    node.vy += (c.y - node.y) * 0.02 * alpha
+  }
+
+  // Soft global centering
   let cx = 0
   let cy = 0
   for (const node of nodes) {
@@ -230,11 +318,11 @@ function tickForce(
   cy /= n
   for (const node of nodes) {
     if (isPinned(node.id)) continue
-    node.vx += (0 - cx) * 0.01 * alpha
-    node.vy += (0 - cy) * 0.01 * alpha
+    node.vx += (0 - cx) * 0.008 * alpha
+    node.vy += (0 - cy) * 0.008 * alpha
   }
 
-  const damp = 0.82
+  const damp = 0.78
   for (const node of nodes) {
     if (isPinned(node.id)) {
       node.vx = 0
@@ -269,8 +357,10 @@ export function GraphView({
   const viewportRef = useRef<HTMLDivElement>(null)
   const nodesRef = useRef(nodes)
   const edgesRef = useRef(topology.edges)
+  const childrenRef = useRef(childrenMap(topology.edges))
   const pinnedRef = useRef<string | null>(null)
   const pinnedLayoutRef = useRef<Set<string>>(new Set())
+  const dragSubtreeRef = useRef<Set<string>>(new Set())
   const alphaRef = useRef(0)
   const transformRef = useRef(transform)
   const dragMode = useRef<'none' | 'pan' | 'node'>('none')
@@ -326,9 +416,10 @@ export function GraphView({
 
     nodesRef.current = next
     edgesRef.current = topology.edges
+    childrenRef.current = childrenMap(topology.edges)
     pinnedLayoutRef.current = pinned
     setNodes(next.map((n) => ({ ...n })))
-    alphaRef.current = newCount > 0 ? 0.55 : 0
+    alphaRef.current = newCount > 0 ? 0.7 : 0
 
     if (!restoreDone.current) {
       restoreDone.current = true
@@ -354,13 +445,15 @@ export function GraphView({
       const alpha = alphaRef.current
       if (alpha > 0.012) {
         const byId = new Map(nodesRef.current.map((n) => [n.id, n]))
+        const pinned = new Set(pinnedLayoutRef.current)
+        for (const id of dragSubtreeRef.current) pinned.add(id)
         tickForce(
           nodesRef.current,
           edgesRef.current,
           byId,
           alpha,
           pinnedRef.current,
-          pinnedLayoutRef.current,
+          pinned,
         )
         alphaRef.current = alpha * 0.965
         setNodes(nodesRef.current.map((n) => ({ ...n })))
@@ -450,6 +543,7 @@ export function GraphView({
     dragMode.current = 'none'
     dragNodeId.current = null
     pinnedRef.current = null
+    dragSubtreeRef.current = new Set()
     if (wasNode || wasPan) schedulePersist()
     if (!wasNode || moved || !nodeId) return
     const target = nodesRef.current.find((x) => x.id === nodeId)
@@ -478,19 +572,21 @@ export function GraphView({
       }
 
       if (dragMode.current === 'node' && dragNodeId.current) {
-        const id = dragNodeId.current
         setTransform((t) => {
-          const node = nodesRef.current.find((n) => n.id === id)
-          if (node) {
-            node.x += dx / t.k
-            node.y += dy / t.k
-            node.vx = 0
-            node.vy = 0
-            setNodes(nodesRef.current.map((n) => ({ ...n })))
+          const wx = dx / t.k
+          const wy = dy / t.k
+          for (const n of nodesRef.current) {
+            if (!dragSubtreeRef.current.has(n.id)) continue
+            n.x += wx
+            n.y += wy
+            n.vx = 0
+            n.vy = 0
           }
+          setNodes(nodesRef.current.map((n) => ({ ...n })))
           return t
         })
-        alphaRef.current = Math.max(alphaRef.current, 0.2)
+        // Keep the rest of the graph gently settling around the moved cluster
+        alphaRef.current = Math.max(alphaRef.current, 0.12)
       }
     }
     const onUp = () => {
@@ -520,10 +616,12 @@ export function GraphView({
     dragMode.current = 'node'
     dragNodeId.current = id
     pinnedRef.current = id
-    pinnedLayoutRef.current.delete(id)
+    const subtree = new Set<string>([id, ...collectDescendants(id, childrenRef.current)])
+    dragSubtreeRef.current = subtree
+    for (const sid of subtree) pinnedLayoutRef.current.delete(sid)
     movedRef.current = false
     lastPointer.current = { x: e.clientX, y: e.clientY }
-    alphaRef.current = Math.max(alphaRef.current, 0.25)
+    alphaRef.current = Math.max(alphaRef.current, 0.18)
   }
 
   const fitView = useCallback(() => {
@@ -644,7 +742,8 @@ export function GraphView({
       </header>
 
       <p className="muted small graph-hint">
-        Scroll = zoom · drag background = pan · drag node · click = open · layout is saved
+        Scroll = zoom · drag background = pan · drag node (parents move children) · click =
+        open · layout is saved
       </p>
 
       <div
@@ -724,12 +823,13 @@ export function GraphView({
                   {n.priority ? (
                     <text
                       x={0}
-                      y={-r - 4}
+                      y={-r - 3}
                       textAnchor="middle"
-                      fontSize={10 / transform.k}
-                      fill="var(--suspended)"
+                      fontSize={11 / transform.k}
+                      fontWeight={600}
+                      fill="var(--accent)"
                     >
-                      ★
+                      {PRIORITY_MARK}
                     </text>
                   ) : null}
                   {labelAlways ? (

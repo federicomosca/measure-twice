@@ -1,4 +1,5 @@
 import type { Account, Item, Project, Tema } from '../db/types'
+import { PRIORITY_MARK } from '../lib/priorityMark'
 import { NotesEditor } from './NotesEditor'
 import { StatusMark } from './StatusMark'
 
@@ -104,7 +105,7 @@ export function ProjectView({
                     <li key={item.id}>
                       <button type="button" onClick={() => onOpenItem(item.id)}>
                         <StatusMark status={item.status} />
-                        {item.top_priority ? '★ ' : ''}
+                        {item.top_priority ? `${PRIORITY_MARK} ` : ''}
                         {item.title}
                       </button>
                     </li>
@@ -140,7 +141,7 @@ export function ProjectView({
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <StatusMark status={item.status} />
-                  {item.top_priority ? '★ ' : ''}
+                  {item.top_priority ? `${PRIORITY_MARK} ` : ''}
                   {item.title}
                 </button>
               </li>
