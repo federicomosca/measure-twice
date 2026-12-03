@@ -50,6 +50,7 @@ export type Item = {
 
 export type NavSelection =
   | { kind: 'home' }
+  | { kind: 'graph' }
   | { kind: 'account'; id: string }
   | { kind: 'project'; id: string }
   | { kind: 'tema'; id: string }

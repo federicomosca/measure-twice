@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CreateDialog } from './components/CreateDialog'
+import { GraphView } from './components/GraphView'
 import { ItemEditor } from './components/ItemEditor'
 import { ProjectView } from './components/ProjectView'
 import { Sidebar } from './components/Sidebar'
@@ -202,6 +203,9 @@ export default function App() {
               <button type="button" onClick={() => setDialog({ type: 'account' })}>
                 Nuovo account
               </button>
+              <button type="button" className="ghost" onClick={() => setSelection({ kind: 'graph' })}>
+                Grafo
+              </button>
               <button
                 type="button"
                 className="ghost"
@@ -247,6 +251,15 @@ export default function App() {
               sync cloud.
             </p>
           </div>
+        )}
+
+        {selection.kind === 'graph' && (
+          <GraphView
+            tree={tree}
+            onBack={() => setSelection({ kind: 'home' })}
+            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onOpenProject={(id) => setSelection({ kind: 'project', id })}
+          />
         )}
 
         {selection.kind === 'account' && selectedAccount && (

@@ -811,6 +811,22 @@ kbd {
   font-size: 0.7rem;
 }
 
+.graph-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.graph-svg {
+  display: block;
+  min-width: 100%;
+}
+
+.graph-node text {
+  font-family: var(--font-ui);
+}
+
 @media (max-width: 860px) {
   .app-shell {
     grid-template-columns: 1fr;
