@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CreateDialog } from './components/CreateDialog'
-import { GraphView } from './components/GraphView'
-import { ImportView } from './components/ImportView'
 import { ItemEditor } from './components/ItemEditor'
 import {
-  IconGraph,
   IconPipeline,
   IconProject,
+  IconSchematic,
   IconTimeline,
 } from './components/KindIcons'
+import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
+import { NoteEditorView, NotesListView } from './components/NotesView'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
+import { SalEditorView, SalListView } from './components/SalView'
+import { SchematicView } from './components/SchematicView'
+import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
+import { UatFollowUpDialog } from './components/UatFollowUpDialog'
 import { openDatabase, resetDatabase } from './db/client'
 import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
@@ -22,36 +26,56 @@ import { logActivity } from './db/timeAndActivity'
 import {
   createAccount,
   createItem,
+  createNote,
   createProject,
   createTema,
   getAccount,
   getItem,
+  getLesson,
+  getNote,
+  getOrCreateTodaySal,
   getProject,
+  getSal,
   getTema,
+  listLessons,
+  listNotes,
   listTemiForProject,
   listTree,
+  markItemAsLesson,
   updateAccount,
   updateItem,
+  updateLesson,
+  updateNote,
   updateProject,
+  updateSal,
   updateTema,
 } from './db/queries'
-import type { NavSelection, TreeAccount } from './db/types'
+import type { Item, NavSelection, TreeAccount } from './db/types'
 import {
   useAppShortcuts,
   type ShortcutCreate,
 } from './hooks/useAppShortcuts'
 import { useTheme } from './hooks/useTheme'
 import { formatDateTime } from './lib/formatDate'
+import {
+  applyUatPref,
+  createUatFollowUpFrom,
+  handleDoneForUat,
+} from './lib/uatFollowUp'
+import type { UatFollowUpPref } from './lib/uatFollowUpPref'
 import { PriorityMark } from './components/PriorityMark'
 
 type DialogState = ShortcutCreate | null
+
+type UatPrompt = { source: Item }
 
 export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tree, setTree] = useState<TreeAccount[]>([])
-  const [selection, setSelection] = useState<NavSelection>({ kind: 'graph' })
+  const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [uatPrompt, setUatPrompt] = useState<UatPrompt | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const { theme, toggle: toggleTheme } = useTheme()
@@ -110,13 +134,25 @@ export default function App() {
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
 
+  const openTodaySal = useCallback(() => {
+    const { sal, created } = getOrCreateTodaySal()
+    refresh()
+    setSelection({ kind: 'sal', id: sal.id })
+    showFlash(created ? 'Created today’s SAL' : 'Opened today’s SAL')
+  }, [refresh, showFlash])
+
   useAppShortcuts({
     enabled: ready && !error,
     selection,
-    dialogOpen: dialog != null,
+    dialogOpen: dialog != null || uatPrompt != null,
     onCreate: setDialog,
     onFlash: showFlash,
+    onSal: openTodaySal,
+    onLessons: () => setSelection({ kind: 'lessons' }),
   })
+
+  const notes = useMemo(() => (ready ? listNotes() : []), [ready, tick])
+  const lessons = useMemo(() => (ready ? listLessons() : []), [ready, tick])
 
   function handleCreateConfirm(value: string) {
     if (!dialog) return
@@ -176,6 +212,8 @@ export default function App() {
         }
         theme={theme}
         onToggleTheme={toggleTheme}
+        notesCount={notes.length}
+        lessonsCount={lessons.length}
       />
 
       <main className="main">
@@ -217,11 +255,18 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => setSelection({ kind: 'graph' })}
-                title="Graph"
-                aria-label="Graph"
+                onClick={() => setSelection({ kind: 'schematic' })}
+                title="Schematic"
+                aria-label="Schematic"
               >
-                <IconGraph />
+                <IconSchematic />
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setSelection({ kind: 'sals' })}
+              >
+                SAL
               </button>
               <button
                 type="button"
@@ -244,9 +289,23 @@ export default function App() {
               <button
                 type="button"
                 className="ghost"
-                onClick={() => setSelection({ kind: 'import' })}
+                onClick={() => setSelection({ kind: 'notes' })}
               >
-                Import Obsidian
+                Notes
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setSelection({ kind: 'lessons' })}
+              >
+                Lessons
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setSelection({ kind: 'settings' })}
+              >
+                Settings
               </button>
               <button
                 type="button"
@@ -269,7 +328,7 @@ export default function App() {
                   ) {
                     resetDatabase()
                     refresh()
-                    setSelection({ kind: 'graph' })
+                    setSelection({ kind: 'schematic' })
                   }
                 }}
               >
@@ -291,23 +350,51 @@ export default function App() {
                 <li>
                   <kbd>Alt</kbd>+<kbd>A</kbd> new account
                 </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>S</kbd> today’s SAL
+                </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>L</kbd> Lessons
+                </li>
               </ul>
               <p className="muted small">
-                Like Obsidian: K/I/P use the open context. Alt+S (SAL) and Alt+L
-                (Lessons) come after core V1.
+                Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
+                (creates only if none exists for today).
               </p>
             </div>
           </div>
         )}
 
-        {selection.kind === 'graph' && (
-          <GraphView
-            tree={tree}
+        {selection.kind === 'schematic' && (
+          <SchematicView
+            tick={tick}
             onBack={() => setSelection({ kind: 'home' })}
-            onOpenAccount={(id) => setSelection({ kind: 'account', id })}
+            onOpenProject={(id) => setSelection({ kind: 'project', id })}
+            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onChanged={refresh}
+          />
+        )}
+
+        {selection.kind === 'sals' && (
+          <SalListView
+            tick={tick}
+            onBack={() => setSelection({ kind: 'home' })}
+            onOpen={(id) => setSelection({ kind: 'sal', id })}
+            onOpenToday={openTodaySal}
+          />
+        )}
+
+        {selection.kind === 'sal' && getSal(selection.id) && (
+          <SalEditorView
+            sal={getSal(selection.id)!}
+            tree={tree}
+            onBack={() => setSelection({ kind: 'sals' })}
             onOpenProject={(id) => setSelection({ kind: 'project', id })}
             onOpenTema={(id) => setSelection({ kind: 'tema', id })}
-            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onChange={(patch) => {
+              updateSal(selection.id, patch)
+              refresh()
+            }}
           />
         )}
 
@@ -327,10 +414,50 @@ export default function App() {
           />
         )}
 
-        {selection.kind === 'import' && (
-          <ImportView
+        {selection.kind === 'settings' && (
+          <SettingsView onBack={() => setSelection({ kind: 'home' })} />
+        )}
+
+        {selection.kind === 'notes' && (
+          <NotesListView
+            notes={notes}
             onBack={() => setSelection({ kind: 'home' })}
-            onImported={refresh}
+            onOpen={(id) => setSelection({ kind: 'note', id })}
+            onCreate={() => {
+              const n = createNote('Untitled note')
+              refresh()
+              setSelection({ kind: 'note', id: n.id })
+            }}
+          />
+        )}
+
+        {selection.kind === 'note' && getNote(selection.id) && (
+          <NoteEditorView
+            note={getNote(selection.id)!}
+            onBack={() => setSelection({ kind: 'notes' })}
+            onChange={(patch) => {
+              updateNote(selection.id, patch)
+              refresh()
+            }}
+          />
+        )}
+
+        {selection.kind === 'lessons' && (
+          <LessonsListView
+            lessons={lessons}
+            onBack={() => setSelection({ kind: 'home' })}
+            onOpen={(id) => setSelection({ kind: 'lesson', id })}
+          />
+        )}
+
+        {selection.kind === 'lesson' && getLesson(selection.id) && (
+          <LessonEditorView
+            lesson={getLesson(selection.id)!}
+            onBack={() => setSelection({ kind: 'lessons' })}
+            onChange={(patch) => {
+              updateLesson(selection.id, patch)
+              refresh()
+            }}
           />
         )}
 
@@ -515,6 +642,12 @@ export default function App() {
             onBackToProject={() =>
               setSelection({ kind: 'project', id: selectedItem.project_id })
             }
+            onMarkAsLesson={() => {
+              const lesson = markItemAsLesson(selectedItem)
+              refresh()
+              showFlash('Lesson created')
+              setSelection({ kind: 'lesson', id: lesson.id })
+            }}
             onChange={(patch) => {
               if (patch.status && patch.status !== selectedItem.status) {
                 logActivity(
@@ -523,14 +656,39 @@ export default function App() {
                   `${selectedItem.status} → ${patch.status}`,
                 )
               }
+              const uatAction = handleDoneForUat(selectedItem, patch.status)
               updateItem(selectedItem.id, patch)
               refresh()
+              if (uatAction === 'prompt') {
+                setUatPrompt({ source: selectedItem })
+              } else if (uatAction === 'created') {
+                showFlash('UAT follow-up created')
+                refresh()
+              }
             }}
           />
         )}
       </main>
 
       {flash && <div className="flash-toast">{flash}</div>}
+
+      {uatPrompt && (
+        <UatFollowUpDialog
+          itemTitle={uatPrompt.source.title}
+          onYes={(pref: UatFollowUpPref) => {
+            applyUatPref(pref)
+            const created = createUatFollowUpFrom(uatPrompt.source)
+            setUatPrompt(null)
+            refresh()
+            showFlash('UAT follow-up created')
+            setSelection({ kind: 'item', id: created.id })
+          }}
+          onNo={(pref: UatFollowUpPref) => {
+            applyUatPref(pref)
+            setUatPrompt(null)
+          }}
+        />
+      )}
 
       {dialog && (
         <CreateDialog

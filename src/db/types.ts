@@ -19,7 +19,19 @@ export type Project = {
   start_date: string | null
   end_date: string | null
   gitlab_url: string | null
+  /** Federico “Hot” flag for schematic focus. */
+  hot: boolean
   created_at: string
+}
+
+export type Sal = {
+  id: string
+  /** Local calendar day YYYY-MM-DD (unique). */
+  day: string
+  title: string
+  body: string
+  created_at: string
+  updated_at: string
 }
 
 /** Ex Knowledge/Cluster — UI: Tema */
@@ -48,12 +60,35 @@ export type Item = {
   updated_at: string
 }
 
+export type Note = {
+  id: string
+  title: string
+  body: string
+  created_at: string
+  updated_at: string
+}
+
+export type Lesson = {
+  id: string
+  title: string
+  body: string
+  source_item_id: string | null
+  created_at: string
+  updated_at: string
+}
+
 export type NavSelection =
   | { kind: 'home' }
-  | { kind: 'graph' }
+  | { kind: 'schematic' }
   | { kind: 'pipeline' }
   | { kind: 'timeline' }
-  | { kind: 'import' }
+  | { kind: 'settings' }
+  | { kind: 'notes' }
+  | { kind: 'note'; id: string }
+  | { kind: 'lessons' }
+  | { kind: 'lesson'; id: string }
+  | { kind: 'sals' }
+  | { kind: 'sal'; id: string }
   | { kind: 'account'; id: string }
   | { kind: 'project'; id: string }
   | { kind: 'tema'; id: string }

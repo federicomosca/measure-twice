@@ -1,0 +1,69 @@
+import type { Lesson } from '../db/types'
+import { NotesEditor } from './NotesEditor'
+
+type ListProps = {
+  lessons: Lesson[]
+  onOpen: (id: string) => void
+  onBack: () => void
+}
+
+export function LessonsListView({ lessons, onOpen, onBack }: ListProps) {
+  return (
+    <div className="pane">
+      <header className="pane-header">
+        <div>
+          <button type="button" className="linkish" onClick={onBack}>
+            ← Workspace
+          </button>
+          <h1>Lessons</h1>
+          <p className="muted small">Edu — editable copies of items marked as lessons.</p>
+        </div>
+      </header>
+      {lessons.length === 0 ? (
+        <p className="empty-hint">No lessons yet. Mark an item as a lesson to create one.</p>
+      ) : (
+        <ul className="moc-items flat">
+          {lessons.map((l) => (
+            <li key={l.id}>
+              <button type="button" onClick={() => onOpen(l.id)}>
+                {l.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+type EditorProps = {
+  lesson: Lesson
+  onChange: (patch: Partial<Pick<Lesson, 'title' | 'body'>>) => void
+  onBack: () => void
+}
+
+export function LessonEditorView({ lesson, onChange, onBack }: EditorProps) {
+  return (
+    <div className="pane">
+      <button type="button" className="linkish" onClick={onBack}>
+        ← Lessons
+      </button>
+      <input
+        className="title-input"
+        value={lesson.title}
+        aria-label="Lesson title"
+        onChange={(e) => onChange({ title: e.target.value })}
+      />
+      <label className="body-field">
+        <span>Lesson notes</span>
+        <NotesEditor
+          value={lesson.body}
+          rows={16}
+          placeholder="Lesson…"
+          aria-label="Lesson body"
+          onChange={(body) => onChange({ body })}
+        />
+      </label>
+    </div>
+  )
+}

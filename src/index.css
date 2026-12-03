@@ -219,12 +219,171 @@ a {
   flex: 0 0 auto;
 }
 
+.sidebar-section-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.65rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.side-link {
+  border: 0;
+  background: transparent;
+  color: var(--sidebar-muted);
+  text-align: left;
+  padding: 0.28rem 0.4rem;
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+}
+
+.side-link:hover,
+.side-link.active {
+  background: var(--sidebar-active);
+  color: var(--sidebar-text);
+}
+
 .sidebar-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0.55rem 0.75rem 0.3rem;
   gap: 0.35rem;
+}
+
+.settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.settings-option {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.settings-option.on {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.settings-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.uat-pref {
+  border: 0;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.uat-pref legend {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+
+.uat-followup-source {
+  margin: -0.25rem 0 0.85rem;
+}
+
+.schematic-block {
+  margin-bottom: 1.25rem;
+}
+
+.schematic-heading {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0 0 0.55rem;
+}
+
+.schematic-heading.hot {
+  color: var(--priority);
+}
+
+.schematic-project {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.65rem 0.75rem 0.55rem;
+  margin-bottom: 0.55rem;
+  background: var(--panel);
+}
+
+.schematic-project.is-hot {
+  border-color: color-mix(in srgb, var(--priority) 35%, var(--line));
+  background: color-mix(in srgb, var(--priority) 6%, var(--panel));
+}
+
+.schematic-project-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.schematic-project-name {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--ink);
+  text-align: left;
+}
+
+.schematic-project-name:hover {
+  color: var(--accent);
+}
+
+.hot-toggle.on {
+  color: var(--priority);
+  border-color: color-mix(in srgb, var(--priority) 45%, var(--line));
+}
+
+.schematic-items {
+  padding-left: 0.25rem;
+}
+
+.sal-tema-refs {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sal-tema-refs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.sal-proj-link {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .toolbar-actions {

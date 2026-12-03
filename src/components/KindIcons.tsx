@@ -104,19 +104,40 @@ export function IconItem(props: IconProps) {
   )
 }
 
-/** Graph nav — node network */
-export function IconGraph(props: IconProps) {
+/** Schematic nav — stacked open-task rows */
+export function IconSchematic(props: IconProps) {
   return (
     <Svg {...props}>
-      <circle cx="4" cy="4" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="12" cy="5" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="8" cy="12" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.2" />
       <path
-        d="M5.3 4.8 10.5 5.6M4.8 5.4 7.1 10.6M10.7 6.4 9 10.6"
+        d="M2.5 4h11M2.5 8h11M2.5 12h7"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.1"
+        strokeWidth="1.25"
         strokeLinecap="round"
+      />
+      <circle cx="13" cy="12" r="1.2" fill="currentColor" />
+    </Svg>
+  )
+}
+
+/** SAL nav — document */
+export function IconSal(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M4 2.5h6.2L13.5 5.8V13.5H4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10.2 2.5V5.8h3.3M6 8.2h4.5M6 10.6h4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </Svg>
   )
@@ -145,6 +166,53 @@ export function IconTimeline(props: IconProps) {
         strokeWidth="1.25"
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
+/** Theme — sun */
+export function IconSun(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.25" />
+      <path
+        d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </Svg>
+  )
+}
+
+/** Theme — moon */
+export function IconMoon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M10.8 2.8A5.4 5.4 0 1 0 13.2 11 4.2 4.2 0 0 1 10.8 2.8Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
+/** Settings — gear */
+export function IconSettings(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.25" />
+      <path
+        d="M8 1.7v1.5M8 12.8v1.5M1.7 8h1.5M12.8 8h1.5M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M12.7 3.3l-1.1 1.1M4.4 11.6l-1.1 1.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
       />
     </Svg>
   )

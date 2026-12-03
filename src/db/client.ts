@@ -25,6 +25,15 @@ function base64ToUint8(b64: string): Uint8Array {
   return bytes
 }
 
+/** Additive column migrations for existing local dumps. */
+function migrateSchema(database: Database): void {
+  try {
+    database.run('ALTER TABLE projects ADD COLUMN hot INTEGER NOT NULL DEFAULT 0')
+  } catch {
+    /* column already exists */
+  }
+}
+
 export async function openDatabase(): Promise<Database> {
   if (db) return db
 
@@ -35,6 +44,7 @@ export async function openDatabase(): Promise<Database> {
     db = new SQL.Database(base64ToUint8(saved))
     db.run('PRAGMA foreign_keys = ON')
     db.run(SCHEMA_SQL) // additive IF NOT EXISTS for newer tables
+    migrateSchema(db)
   } else {
     // One-time migrate from v4 dump if present
     const legacy = localStorage.getItem('mtco.sqlite.v4')
@@ -42,10 +52,12 @@ export async function openDatabase(): Promise<Database> {
       db = new SQL.Database(base64ToUint8(legacy))
       db.run('PRAGMA foreign_keys = ON')
       db.run(SCHEMA_SQL)
+      migrateSchema(db)
       persistDatabase()
     } else {
       db = new SQL.Database()
       db.run(SCHEMA_SQL)
+      migrateSchema(db)
       seedDatabase(db)
       persistDatabase()
     }
@@ -70,6 +82,7 @@ export function resetDatabase(): Database {
   if (db) db.close()
   db = new SQL.Database()
   db.run(SCHEMA_SQL)
+  migrateSchema(db)
   seedDatabase(db)
   persistDatabase()
   return db

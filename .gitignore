@@ -16,10 +16,13 @@ dist-ssr
 *.sqlite
 *.sqlite3
 *.db
+*.b64
 data/
 vault/
 exports/
+uploads/
 *.mtco-backup
+.local-seed/
 .env
 .env.*
 

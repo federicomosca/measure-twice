@@ -6,6 +6,7 @@ import {
   tagList,
   wikiTarget,
 } from '../lib/frontmatter'
+import { scrubSecrets } from '../lib/scrubSecrets'
 import type { ItemStage, ItemStatus } from './types'
 import { getDatabase, persistDatabase } from './client'
 
@@ -180,13 +181,13 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
       ?.trim() ?? ''
 
     run(
-      `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, created_at)
-       VALUES (:id, :account_id, :name, :summary, :start_date, :end_date, :gitlab_url, :created_at)`,
+      `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, created_at)
+       VALUES (:id, :account_id, :name, :summary, :start_date, :end_date, :gitlab_url, 0, :created_at)`,
       {
         ':id': projectId,
         ':account_id': accountId,
         ':name': projectName,
-        ':summary': summary.slice(0, 4000),
+        ':summary': scrubSecrets(summary).slice(0, 4000),
         ':start_date': start,
         ':end_date': end,
         ':gitlab_url': repo && repo !== 'https:' ? repo : null,
@@ -238,7 +239,7 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
         ':id': temaId,
         ':project_id': projectId,
         ':title': title,
-        ':notes': body.trim().slice(0, 8000),
+        ':notes': scrubSecrets(body.trim()).slice(0, 8000),
         ':created_at': created.length === 10 ? `${created}T00:00:00` : created,
       },
     )
@@ -303,7 +304,7 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
         ':project_id': projectId,
         ':tema_id': temaId,
         ':title': title,
-        ':body': body.trim().slice(0, 20000),
+        ':body': scrubSecrets(body.trim()).slice(0, 20000),
         ':status': status,
         ':stage': stage,
         ':top_priority': asBool(data.top_priority) ? 1 : 0,

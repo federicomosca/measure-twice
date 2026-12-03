@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 type Props = {
   className?: string
   title?: string
@@ -9,7 +7,7 @@ type Props = {
 
 /**
  * Two up-pointing carets stacked vertically (chevron, no shaft).
- * Not side-by-side ^^.
+ * List/sidebar priority mark — red via CSS `--priority`.
  */
 export function PriorityMark({ className, title, size = 12 }: Props) {
   return (
@@ -39,32 +37,5 @@ export function PriorityMark({ className, title, size = 12 }: Props) {
         strokeLinejoin="round"
       />
     </svg>
-  )
-}
-
-/** Inline SVG fragment for GraphView (scales with transform). */
-export function PriorityMarkGlyph({
-  x = 0,
-  y = 0,
-  scale = 1,
-}: {
-  x?: number
-  y?: number
-  scale?: number
-}): ReactNode {
-  const s = scale
-  return (
-    <g
-      transform={`translate(${x}, ${y}) scale(${s})`}
-      fill="none"
-      stroke="var(--priority)"
-      strokeWidth={1.35}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      pointerEvents="none"
-    >
-      <path d="M-3.8 -1.2 0 -4.6 3.8 -1.2" />
-      <path d="M-3.8 3.2 0 -0.2 3.8 3.2" />
-    </g>
   )
 }

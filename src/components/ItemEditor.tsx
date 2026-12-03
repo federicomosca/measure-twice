@@ -17,6 +17,7 @@ type Props = {
   temi: Tema[]
   onChange: (patch: Partial<Item>) => void
   onBackToProject: () => void
+  onMarkAsLesson?: () => void
 }
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
@@ -87,7 +88,14 @@ function IconTimer({ running }: { running: boolean }) {
   )
 }
 
-export function ItemEditor({ item, project, temi, onChange, onBackToProject }: Props) {
+export function ItemEditor({
+  item,
+  project,
+  temi,
+  onChange,
+  onBackToProject,
+  onMarkAsLesson,
+}: Props) {
   const [running, setRunning] = useState<TimeEntry | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [history, setHistory] = useState<TimeEntry[]>([])
@@ -286,6 +294,14 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
           onChange={(body) => onChange({ body })}
         />
       </label>
+
+      {onMarkAsLesson ? (
+        <div className="home-actions" style={{ marginTop: '0.5rem' }}>
+          <button type="button" className="ghost" onClick={onMarkAsLesson}>
+            Mark as lesson
+          </button>
+        </div>
+      ) : null}
 
       <footer className="editor-meta">
         <span>created {formatDateTime(item.created_at)}</span>

@@ -6,7 +6,10 @@ import type {
   Item,
   ItemStage,
   ItemStatus,
+  Lesson,
+  Note,
   Project,
+  Sal,
   Tema,
   TreeAccount,
 } from './types'
@@ -34,6 +37,7 @@ function mapProject(r: Record<string, SqlValue>): Project {
     start_date: r.start_date == null ? null : String(r.start_date),
     end_date: r.end_date == null ? null : String(r.end_date),
     gitlab_url: r.gitlab_url == null ? null : String(r.gitlab_url),
+    hot: bool(Number(r.hot ?? 0)),
     created_at: String(r.created_at),
   }
 }
@@ -210,8 +214,8 @@ export function createProject(input: {
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, created_at)
-     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, :created_at)`,
+    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, created_at)
+     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, :created_at)`,
     {
       ':id': id,
       ':account_id': input.account_id,
@@ -365,7 +369,9 @@ export function updateItem(
 
 export function updateProject(
   id: string,
-  patch: Partial<Pick<Project, 'name' | 'summary' | 'gitlab_url' | 'start_date' | 'end_date'>>,
+  patch: Partial<
+    Pick<Project, 'name' | 'summary' | 'gitlab_url' | 'start_date' | 'end_date' | 'hot'>
+  >,
 ): Project {
   const current = getProject(id)
   if (!current) throw new Error('Project not found')
@@ -377,7 +383,8 @@ export function updateProject(
       summary = :summary,
       gitlab_url = :gitlab_url,
       start_date = :start_date,
-      end_date = :end_date
+      end_date = :end_date,
+      hot = :hot
      WHERE id = :id`,
     {
       ':id': id,
@@ -386,8 +393,258 @@ export function updateProject(
       ':gitlab_url': next.gitlab_url,
       ':start_date': next.start_date,
       ':end_date': next.end_date,
+      ':hot': next.hot ? 1 : 0,
     },
   )
   persistDatabase()
   return getProject(id)!
+}
+
+export function setProjectHot(id: string, hot: boolean): Project {
+  return updateProject(id, { hot })
+}
+
+export type SchematicGroup = {
+  project: Project
+  accountName: string
+  openItems: Item[]
+}
+
+/** Open (todo) items grouped by project; Hot projects first. */
+export function listSchematicOpenTasks(): SchematicGroup[] {
+  const tree = listTree()
+  const groups: SchematicGroup[] = []
+  for (const account of tree) {
+    for (const project of account.projects) {
+      const openItems = [
+        ...project.temi.flatMap((t) => t.items),
+        ...project.looseItems,
+      ].filter((i) => i.status === 'todo')
+      if (openItems.length === 0 && !project.hot) continue
+      groups.push({
+        project,
+        accountName: account.name,
+        openItems,
+      })
+    }
+  }
+  groups.sort((a, b) => {
+    if (a.project.hot !== b.project.hot) return a.project.hot ? -1 : 1
+    return a.project.name.localeCompare(b.project.name)
+  })
+  return groups
+}
+
+export function getLatestTemaForProject(projectId: string): Tema | null {
+  const rows = allRows(
+    `SELECT * FROM temi WHERE project_id = :project_id ORDER BY created_at DESC LIMIT 1`,
+    { ':project_id': projectId },
+  )
+  return rows[0] ? mapTema(rows[0]) : null
+}
+
+function mapSal(r: Record<string, SqlValue>): Sal {
+  return {
+    id: String(r.id),
+    day: String(r.day),
+    title: String(r.title),
+    body: String(r.body ?? ''),
+    created_at: String(r.created_at),
+    updated_at: String(r.updated_at),
+  }
+}
+
+export function listSals(): Sal[] {
+  return allRows(`SELECT * FROM sals ORDER BY day DESC`).map(mapSal)
+}
+
+export function getSal(id: string): Sal | null {
+  const rows = allRows(`SELECT * FROM sals WHERE id = :id`, { ':id': id })
+  return rows[0] ? mapSal(rows[0]) : null
+}
+
+export function getSalForDay(day: string): Sal | null {
+  const rows = allRows(`SELECT * FROM sals WHERE day = :day`, { ':day': day })
+  return rows[0] ? mapSal(rows[0]) : null
+}
+
+function todayLocalDay(): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/** Create today's SAL only if missing; otherwise return the existing one. */
+export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
+  const day = todayLocalDay()
+  const existing = getSalForDay(day)
+  if (existing) return { sal: existing, created: false }
+  const id = uuid()
+  const created_at = nowIso()
+  const title = `${day} SAL`
+  getDatabase().run(
+    `INSERT INTO sals (id, day, title, body, created_at, updated_at)
+     VALUES (:id, :day, :title, :body, :created_at, :updated_at)`,
+    {
+      ':id': id,
+      ':day': day,
+      ':title': title,
+      ':body': '',
+      ':created_at': created_at,
+      ':updated_at': created_at,
+    },
+  )
+  persistDatabase()
+  return { sal: getSal(id)!, created: true }
+}
+
+export function updateSal(
+  id: string,
+  patch: Partial<Pick<Sal, 'title' | 'body'>>,
+): Sal {
+  const current = getSal(id)
+  if (!current) throw new Error('SAL not found')
+  const next = { ...current, ...patch, updated_at: nowIso() }
+  getDatabase().run(
+    `UPDATE sals SET title = :title, body = :body, updated_at = :updated_at WHERE id = :id`,
+    {
+      ':id': id,
+      ':title': next.title,
+      ':body': next.body,
+      ':updated_at': next.updated_at,
+    },
+  )
+  persistDatabase()
+  return getSal(id)!
+}
+
+function mapNote(r: Record<string, SqlValue>): Note {
+  return {
+    id: String(r.id),
+    title: String(r.title),
+    body: String(r.body ?? ''),
+    created_at: String(r.created_at),
+    updated_at: String(r.updated_at),
+  }
+}
+
+function mapLesson(r: Record<string, SqlValue>): Lesson {
+  return {
+    id: String(r.id),
+    title: String(r.title),
+    body: String(r.body ?? ''),
+    source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
+    created_at: String(r.created_at),
+    updated_at: String(r.updated_at),
+  }
+}
+
+export function listNotes(): Note[] {
+  return allRows(`SELECT * FROM notes ORDER BY updated_at DESC`).map(mapNote)
+}
+
+export function getNote(id: string): Note | null {
+  const rows = allRows(`SELECT * FROM notes WHERE id = :id`, { ':id': id })
+  return rows[0] ? mapNote(rows[0]) : null
+}
+
+export function createNote(title: string, body = ''): Note {
+  const id = uuid()
+  const created_at = nowIso()
+  getDatabase().run(
+    `INSERT INTO notes (id, title, body, created_at, updated_at)
+     VALUES (:id, :title, :body, :created_at, :updated_at)`,
+    {
+      ':id': id,
+      ':title': title.trim() || 'Untitled',
+      ':body': body,
+      ':created_at': created_at,
+      ':updated_at': created_at,
+    },
+  )
+  persistDatabase()
+  return getNote(id)!
+}
+
+export function updateNote(
+  id: string,
+  patch: Partial<Pick<Note, 'title' | 'body'>>,
+): Note {
+  const current = getNote(id)
+  if (!current) throw new Error('Note not found')
+  const next = { ...current, ...patch, updated_at: nowIso() }
+  getDatabase().run(
+    `UPDATE notes SET title = :title, body = :body, updated_at = :updated_at WHERE id = :id`,
+    {
+      ':id': id,
+      ':title': next.title,
+      ':body': next.body,
+      ':updated_at': next.updated_at,
+    },
+  )
+  persistDatabase()
+  return getNote(id)!
+}
+
+export function listLessons(): Lesson[] {
+  return allRows(`SELECT * FROM lessons ORDER BY updated_at DESC`).map(mapLesson)
+}
+
+export function getLesson(id: string): Lesson | null {
+  const rows = allRows(`SELECT * FROM lessons WHERE id = :id`, { ':id': id })
+  return rows[0] ? mapLesson(rows[0]) : null
+}
+
+export function createLesson(input: {
+  title: string
+  body?: string
+  source_item_id?: string | null
+}): Lesson {
+  const id = uuid()
+  const created_at = nowIso()
+  getDatabase().run(
+    `INSERT INTO lessons (id, title, body, source_item_id, created_at, updated_at)
+     VALUES (:id, :title, :body, :source_item_id, :created_at, :updated_at)`,
+    {
+      ':id': id,
+      ':title': input.title.trim() || 'Untitled lesson',
+      ':body': input.body ?? '',
+      ':source_item_id': input.source_item_id ?? null,
+      ':created_at': created_at,
+      ':updated_at': created_at,
+    },
+  )
+  persistDatabase()
+  return getLesson(id)!
+}
+
+export function updateLesson(
+  id: string,
+  patch: Partial<Pick<Lesson, 'title' | 'body'>>,
+): Lesson {
+  const current = getLesson(id)
+  if (!current) throw new Error('Lesson not found')
+  const next = { ...current, ...patch, updated_at: nowIso() }
+  getDatabase().run(
+    `UPDATE lessons SET title = :title, body = :body, updated_at = :updated_at WHERE id = :id`,
+    {
+      ':id': id,
+      ':title': next.title,
+      ':body': next.body,
+      ':updated_at': next.updated_at,
+    },
+  )
+  persistDatabase()
+  return getLesson(id)!
+}
+
+/** Editable copy of an item under Lessons (Edu). */
+export function markItemAsLesson(item: Item): Lesson {
+  return createLesson({
+    title: item.title,
+    body: item.body,
+    source_item_id: item.id,
+  })
 }

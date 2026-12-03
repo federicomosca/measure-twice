@@ -2,10 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 import {
   IconAccount,
-  IconGraph,
   IconItem,
+  IconMoon,
   IconPipeline,
   IconProject,
+  IconSal,
+  IconSchematic,
+  IconSettings,
+  IconSun,
   IconTema,
   IconTimeline,
 } from './KindIcons'
@@ -21,6 +25,8 @@ type Props = {
   onCreateItem: (projectId: string, temaId: string | null) => void
   theme: 'light' | 'dark'
   onToggleTheme: () => void
+  notesCount?: number
+  lessonsCount?: number
 }
 
 function itemIconClass(status: string): string {
@@ -82,6 +88,8 @@ export function Sidebar({
   onCreateItem,
   theme,
   onToggleTheme,
+  notesCount = 0,
+  lessonsCount = 0,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
@@ -118,10 +126,16 @@ export function Sidebar({
     const ids: string[] = []
     if (
       selection.kind === 'home' ||
-      selection.kind === 'graph' ||
+      selection.kind === 'schematic' ||
       selection.kind === 'pipeline' ||
       selection.kind === 'timeline' ||
-      selection.kind === 'import'
+      selection.kind === 'settings' ||
+      selection.kind === 'notes' ||
+      selection.kind === 'note' ||
+      selection.kind === 'lessons' ||
+      selection.kind === 'lesson' ||
+      selection.kind === 'sals' ||
+      selection.kind === 'sal'
     ) {
       return ids
     }
@@ -174,7 +188,18 @@ export function Sidebar({
 
   const isSel = (kind: NavSelection['kind'], id?: string) => {
     if (selection.kind !== kind) return false
-    if (kind === 'home' || kind === 'graph') return true
+    if (
+      kind === 'home' ||
+      kind === 'schematic' ||
+      kind === 'pipeline' ||
+      kind === 'timeline' ||
+      kind === 'settings' ||
+      kind === 'notes' ||
+      kind === 'lessons' ||
+      kind === 'sals'
+    ) {
+      return true
+    }
     return 'id' in selection && selection.id === id
   }
 
@@ -192,12 +217,12 @@ export function Sidebar({
         <div className="brand-nav">
           <button
             type="button"
-            className={`nav-icon-btn ${isSel('graph') ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'graph' })}
-            title="Graph"
-            aria-label="Graph"
+            className={`nav-icon-btn ${isSel('schematic') ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'schematic' })}
+            title="Schematic"
+            aria-label="Schematic"
           >
-            <IconGraph />
+            <IconSchematic />
           </button>
           <button
             type="button"
@@ -219,13 +244,49 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            className="theme-toggle"
-            onClick={onToggleTheme}
-            title="Toggle theme"
+            className={`nav-icon-btn ${selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'sals' })}
+            title="SAL"
+            aria-label="SAL"
           >
-            {theme === 'light' ? 'Dark' : 'Light'}
+            <IconSal />
+          </button>
+          <button
+            type="button"
+            className={`nav-icon-btn ${selection.kind === 'settings' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'settings' })}
+            title="Settings"
+            aria-label="Settings"
+          >
+            <IconSettings />
+          </button>
+          <button
+            type="button"
+            className="nav-icon-btn"
+            onClick={onToggleTheme}
+            title={theme === 'light' ? 'Dark theme' : 'Light theme'}
+            aria-label={theme === 'light' ? 'Dark theme' : 'Light theme'}
+          >
+            {theme === 'light' ? <IconMoon /> : <IconSun />}
           </button>
         </div>
+      </div>
+
+      <div className="sidebar-section-links">
+        <button
+          type="button"
+          className={`side-link ${selection.kind === 'notes' || selection.kind === 'note' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'notes' })}
+        >
+          Notes{notesCount ? ` · ${notesCount}` : ''}
+        </button>
+        <button
+          type="button"
+          className={`side-link ${selection.kind === 'lessons' || selection.kind === 'lesson' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'lessons' })}
+        >
+          Lessons{lessonsCount ? ` · ${lessonsCount}` : ''}
+        </button>
       </div>
 
       <div className="sidebar-toolbar">

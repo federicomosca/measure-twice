@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS projects (
   start_date TEXT,
   end_date TEXT,
   gitlab_url TEXT,
+  hot INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -70,4 +71,36 @@ CREATE TABLE IF NOT EXISTS activity_events (
 CREATE INDEX IF NOT EXISTS idx_time_entries_item ON time_entries(item_id);
 CREATE INDEX IF NOT EXISTS idx_time_entries_started ON time_entries(started_at);
 CREATE INDEX IF NOT EXISTS idx_activity_at ON activity_events(at);
+
+CREATE TABLE IF NOT EXISTS notes (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS lessons (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  source_item_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_notes_updated ON notes(updated_at);
+CREATE INDEX IF NOT EXISTS idx_lessons_updated ON lessons(updated_at);
+
+CREATE TABLE IF NOT EXISTS sals (
+  id TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sals_day ON sals(day);
+CREATE INDEX IF NOT EXISTS idx_sals_updated ON sals(updated_at);
 `
