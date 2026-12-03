@@ -183,10 +183,6 @@ export default function App() {
           <div className="pane home-pane">
             <p className="eyebrow">Workspace</p>
             <h1>MTCO</h1>
-            <p className="lede">
-              Account → Project → Tema → Item. Local-only data. Essential UI,
-              Obsidian-like.
-            </p>
             <div className="home-stats">
               <div>
                 <strong>{tree.length}</strong>
@@ -301,10 +297,6 @@ export default function App() {
                 (Lessons) come after core V1.
               </p>
             </div>
-            <p className="muted small">
-              Local-only workspace. Graph, Obsidian import, JSON/MD export, 7-day
-              timeline + timers, and pipeline view. No cloud sync.
-            </p>
           </div>
         )}
 
