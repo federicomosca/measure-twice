@@ -5,12 +5,18 @@ import {
 } from '../lib/uatFollowUpPref'
 
 type Props = {
+  prompt: string
   itemTitle: string
   onYes: (pref: UatFollowUpPref) => void
   onNo: (pref: UatFollowUpPref) => void
 }
 
-export function UatFollowUpDialog({ itemTitle, onYes, onNo }: Props) {
+export function LifecycleFollowUpDialog({
+  prompt,
+  itemTitle,
+  onYes,
+  onNo,
+}: Props) {
   const [pref, setPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
 
   return (
@@ -19,13 +25,11 @@ export function UatFollowUpDialog({ itemTitle, onYes, onNo }: Props) {
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="uat-followup-title"
+        aria-labelledby="lifecycle-followup-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="uat-followup-title">Create a task to take this to UAT?</h2>
-        <p className="muted small uat-followup-source">
-          Completed: {itemTitle}
-        </p>
+        <h2 id="lifecycle-followup-title">{prompt}</h2>
+        <p className="muted small uat-followup-source">Completed: {itemTitle}</p>
 
         <fieldset className="uat-pref">
           <legend>Remember my choice</legend>
@@ -39,7 +43,7 @@ export function UatFollowUpDialog({ itemTitle, onYes, onNo }: Props) {
             <label key={opt.value} className="check">
               <input
                 type="radio"
-                name="uat-pref"
+                name="lifecycle-pref"
                 checked={pref === opt.value}
                 onChange={() => setPref(opt.value)}
               />

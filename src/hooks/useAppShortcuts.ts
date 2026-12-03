@@ -7,6 +7,7 @@ export type ShortcutCreate =
   | { type: 'project'; accountId: string }
   | { type: 'tema'; projectId: string }
   | { type: 'item'; projectId: string; temaId: string | null }
+  | { type: 'note' }
 
 type Options = {
   enabled: boolean

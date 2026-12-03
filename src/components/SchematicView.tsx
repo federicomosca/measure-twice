@@ -4,7 +4,6 @@ import {
   setProjectHot,
   type SchematicGroup,
 } from '../db/queries'
-import { PriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -125,10 +124,10 @@ function SchematicProject({
           {group.openItems.map((item) => (
             <li key={item.id}>
               <button type="button" onClick={() => onOpenItem(item.id)}>
-                <StatusMark status={item.status} />
-                {item.top_priority ? (
-                  <PriorityMark className="priority-mark inline" size={11} />
-                ) : null}
+                <StatusMark
+                  status={item.status}
+                  priority={item.top_priority}
+                />
                 {item.title}
               </button>
             </li>

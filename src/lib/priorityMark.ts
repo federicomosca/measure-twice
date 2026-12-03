@@ -1,5 +1,5 @@
 /**
- * Priority is rendered as stacked up-carets SVG (`PriorityMark`).
- * Kept for export/markdown text fallback only.
+ * Priority is rendered as a second ring around the status circle.
+ * Text fallback for export/markdown only.
  */
-export const PRIORITY_MARK = '^^'
+export const PRIORITY_MARK = '◎'

@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS items (
   status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
   stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
   top_priority INTEGER NOT NULL DEFAULT 0,
+  source_item_id TEXT,
   start_at TEXT,
   end_at TEXT,
   due_at TEXT,

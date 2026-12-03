@@ -1,6 +1,5 @@
 import type { Account, Item, Project, Tema } from '../db/types'
 import { NotesEditor } from './NotesEditor'
-import { PriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -104,10 +103,10 @@ export function ProjectView({
                   {tema.items.map((item) => (
                     <li key={item.id}>
                       <button type="button" onClick={() => onOpenItem(item.id)}>
-                        <StatusMark status={item.status} />
-                        {item.top_priority ? (
-                          <PriorityMark className="priority-mark inline" size={11} />
-                        ) : null}
+                        <StatusMark
+                          status={item.status}
+                          priority={item.top_priority}
+                        />
                         {item.title}
                       </button>
                     </li>
@@ -142,10 +141,10 @@ export function ProjectView({
             {looseItems.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
-                  <StatusMark status={item.status} />
-                  {item.top_priority ? (
-                    <PriorityMark className="priority-mark inline" size={11} />
-                  ) : null}
+                  <StatusMark
+                    status={item.status}
+                    priority={item.top_priority}
+                  />
                   {item.title}
                 </button>
               </li>

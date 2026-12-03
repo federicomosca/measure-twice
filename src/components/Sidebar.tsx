@@ -13,8 +13,6 @@ import {
   IconTema,
   IconTimeline,
 } from './KindIcons'
-import { PriorityMark } from './PriorityMark'
-
 type Props = {
   tree: TreeAccount[]
   selection: NavSelection
@@ -35,8 +33,20 @@ function itemIconClass(status: string): string {
   return 'kind-icon item-icon todo'
 }
 
-function ItemStatusIcon({ status }: { status: string }) {
-  return <IconItem className={itemIconClass(status)} status={status} />
+function ItemStatusIcon({
+  status,
+  priority,
+}: {
+  status: string
+  priority?: boolean
+}) {
+  return (
+    <IconItem
+      className={itemIconClass(status)}
+      status={status}
+      priority={priority}
+    />
+  )
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -438,13 +448,11 @@ export function Sidebar({
                                           className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
                                           onClick={() => onSelect({ kind: 'item', id: item.id })}
                                         >
-                                          <ItemStatusIcon status={item.status} />
-                                          <span className="item-title">
-                                            {item.top_priority ? (
-                                              <PriorityMark className="priority-mark inline" size={11} />
-                                            ) : null}
-                                            {item.title}
-                                          </span>
+                                          <ItemStatusIcon
+                                            status={item.status}
+                                            priority={item.top_priority}
+                                          />
+                                          <span className="item-title">{item.title}</span>
                                         </button>
                                       ))}
                                     </div>
@@ -464,13 +472,11 @@ export function Sidebar({
                                       className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
                                       onClick={() => onSelect({ kind: 'item', id: item.id })}
                                     >
-                                      <ItemStatusIcon status={item.status} />
-                                      <span className="item-title">
-                                        {item.top_priority ? (
-                                          <PriorityMark className="priority-mark inline" size={11} />
-                                        ) : null}
-                                        {item.title}
-                                      </span>
+                                      <ItemStatusIcon
+                                        status={item.status}
+                                        priority={item.top_priority}
+                                      />
+                                      <span className="item-title">{item.title}</span>
                                     </button>
                                   ))}
                                   <button

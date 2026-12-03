@@ -185,10 +185,10 @@ export function seedDatabase(db: Database): void {
   const stmt = db.prepare(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      stage, top_priority, start_at, end_at, due_at, created_at, updated_at
+      stage, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       $id, $project_id, $tema_id, $title, $body, $status,
-      $stage, $top_priority, $start_at, NULL, NULL, $created_at, $updated_at
+      $stage, $top_priority, NULL, $start_at, NULL, NULL, $created_at, $updated_at
     )`,
   )
 
