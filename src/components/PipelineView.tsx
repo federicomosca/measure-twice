@@ -1,5 +1,5 @@
 import type { Item, ItemStage, TreeAccount } from '../db/types'
-import { PRIORITY_MARK } from '../lib/priorityMark'
+import { PriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -62,7 +62,9 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
                     <button type="button" onClick={() => onOpenItem(item.id)}>
                       <StatusMark status={item.status} />
                       <span className="pipeline-item-text">
-                        {item.top_priority ? `${PRIORITY_MARK} ` : ''}
+                        {item.top_priority ? (
+                          <PriorityMark className="priority-mark inline" size={11} />
+                        ) : null}
                         {item.title}
                         <span className="muted small">
                           {item.accountName} · {item.projectName}
@@ -88,7 +90,9 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <StatusMark status={item.status} />
-                  {item.top_priority ? `${PRIORITY_MARK} ` : ''}
+                  {item.top_priority ? (
+                    <PriorityMark className="priority-mark inline" size={11} />
+                  ) : null}
                   {item.title}
                 </button>
               </li>

@@ -6,7 +6,7 @@ import {
   type TimeEntry,
 } from '../db/timeAndActivity'
 import { formatDateTime } from '../lib/formatDate'
-import { PRIORITY_MARK } from '../lib/priorityMark'
+import { PriorityMark } from './PriorityMark'
 import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 
@@ -60,7 +60,7 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
           aria-pressed={item.top_priority}
           onClick={() => onChange({ top_priority: !item.top_priority })}
         >
-          {PRIORITY_MARK}
+          <PriorityMark size={14} />
         </button>
         <input
           className="title-input"
@@ -147,7 +147,7 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
                 checked={item.top_priority}
                 onChange={(e) => onChange({ top_priority: e.target.checked })}
               />
-              {PRIORITY_MARK} priority
+              <PriorityMark className="priority-mark inline" size={11} /> priority
             </label>
           </div>
         </div>

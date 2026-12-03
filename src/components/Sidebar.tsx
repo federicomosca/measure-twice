@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
-import { PRIORITY_MARK } from '../lib/priorityMark'
 import {
   IconAccount,
   IconGraph,
@@ -10,6 +9,7 @@ import {
   IconTema,
   IconTimeline,
 } from './KindIcons'
+import { PriorityMark } from './PriorityMark'
 
 type Props = {
   tree: TreeAccount[]
@@ -375,7 +375,9 @@ export function Sidebar({
                                         >
                                           <IconItem className={itemIconClass(item.status)} />
                                           <span className="item-title">
-                                            {item.top_priority ? `${PRIORITY_MARK} ` : ''}
+                                            {item.top_priority ? (
+                                              <PriorityMark className="priority-mark inline" size={11} />
+                                            ) : null}
                                             {item.title}
                                           </span>
                                         </button>
@@ -399,7 +401,9 @@ export function Sidebar({
                                     >
                                       <IconItem className={itemIconClass(item.status)} />
                                       <span className="item-title">
-                                        {item.top_priority ? `${PRIORITY_MARK} ` : ''}
+                                        {item.top_priority ? (
+                                          <PriorityMark className="priority-mark inline" size={11} />
+                                        ) : null}
                                         {item.title}
                                       </span>
                                     </button>

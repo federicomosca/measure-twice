@@ -12,7 +12,7 @@ import {
   persistGraphPositions,
   type GraphTransform,
 } from '../lib/graphLayout'
-import { PRIORITY_MARK } from '../lib/priorityMark'
+import { PriorityMarkGlyph } from './PriorityMark'
 
 type Props = {
   tree: TreeAccount[]
@@ -1025,16 +1025,10 @@ export function GraphView({
                     strokeWidth={(n.kind === 'org' ? 2 : active ? 1.4 : 0.8) / transform.k}
                   />
                   {n.priority ? (
-                    <text
-                      x={0}
-                      y={-r - 3}
-                      textAnchor="middle"
-                      fontSize={11 / transform.k}
-                      fontWeight={600}
-                      fill="var(--accent)"
-                    >
-                      {PRIORITY_MARK}
-                    </text>
+                    <PriorityMarkGlyph
+                      y={-r - 5 / transform.k}
+                      scale={1 / Math.sqrt(Math.max(transform.k, 0.85))}
+                    />
                   ) : null}
                   {drawLabel ? (
                     <text

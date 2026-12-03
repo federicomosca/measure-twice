@@ -435,9 +435,13 @@ a {
 }
 
 .item-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .tree-loose-label,
@@ -983,16 +987,30 @@ textarea {
   gap: 0.25rem;
 }
 
+.priority-mark {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.priority-mark.inline {
+  margin-right: 0.2rem;
+}
+
 .priority-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 0.05rem 0.25rem;
+  padding: 0.15rem 0.25rem;
   line-height: 1;
-  letter-spacing: -0.12em;
-  font-variant-ligatures: none;
+}
+
+.priority-btn .priority-mark {
+  color: inherit;
 }
 
 .priority-btn.on {
