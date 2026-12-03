@@ -35,6 +35,10 @@ function itemIconClass(status: string): string {
   return 'kind-icon item-icon todo'
 }
 
+function ItemStatusIcon({ status }: { status: string }) {
+  return <IconItem className={itemIconClass(status)} status={status} />
+}
+
 function Chevron({ open }: { open: boolean }) {
   return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
 }
@@ -434,7 +438,7 @@ export function Sidebar({
                                           className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
                                           onClick={() => onSelect({ kind: 'item', id: item.id })}
                                         >
-                                          <IconItem className={itemIconClass(item.status)} />
+                                          <ItemStatusIcon status={item.status} />
                                           <span className="item-title">
                                             {item.top_priority ? (
                                               <PriorityMark className="priority-mark inline" size={11} />
@@ -460,7 +464,7 @@ export function Sidebar({
                                       className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
                                       onClick={() => onSelect({ kind: 'item', id: item.id })}
                                     >
-                                      <IconItem className={itemIconClass(item.status)} />
+                                      <ItemStatusIcon status={item.status} />
                                       <span className="item-title">
                                         {item.top_priority ? (
                                           <PriorityMark className="priority-mark inline" size={11} />

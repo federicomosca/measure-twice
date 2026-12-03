@@ -1,4 +1,4 @@
-import type { Lesson } from '../db/types'
+import type { Item, Lesson } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 
 type ListProps = {
@@ -38,11 +38,19 @@ export function LessonsListView({ lessons, onOpen, onBack }: ListProps) {
 
 type EditorProps = {
   lesson: Lesson
+  sourceItem: Item | null
   onChange: (patch: Partial<Pick<Lesson, 'title' | 'body'>>) => void
   onBack: () => void
+  onOpenSourceItem: (id: string) => void
 }
 
-export function LessonEditorView({ lesson, onChange, onBack }: EditorProps) {
+export function LessonEditorView({
+  lesson,
+  sourceItem,
+  onChange,
+  onBack,
+  onOpenSourceItem,
+}: EditorProps) {
   return (
     <div className="pane">
       <button type="button" className="linkish" onClick={onBack}>
@@ -54,6 +62,23 @@ export function LessonEditorView({ lesson, onChange, onBack }: EditorProps) {
         aria-label="Lesson title"
         onChange={(e) => onChange({ title: e.target.value })}
       />
+
+      {lesson.source_item_id ? (
+        <p className="lesson-source">
+          {sourceItem ? (
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => onOpenSourceItem(lesson.source_item_id!)}
+            >
+              Source item: {sourceItem.title}
+            </button>
+          ) : (
+            <span className="muted small">Source item no longer available</span>
+          )}
+        </p>
+      ) : null}
+
       <label className="body-field">
         <span>Lesson notes</span>
         <NotesEditor

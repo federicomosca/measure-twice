@@ -10,9 +10,11 @@ import type {
   Note,
   Project,
   Sal,
+  SalEntry,
   Tema,
   TreeAccount,
 } from './types'
+import { SAL_TILE_COLORS } from './types'
 
 function bool(n: number | null | undefined): boolean {
   return Boolean(n)
@@ -480,7 +482,10 @@ function todayLocalDay(): string {
 export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
   const day = todayLocalDay()
   const existing = getSalForDay(day)
-  if (existing) return { sal: existing, created: false }
+  if (existing) {
+    syncSalEntries(existing.id)
+    return { sal: existing, created: false }
+  }
   const id = uuid()
   const created_at = nowIso()
   const title = `${day} SAL`
@@ -496,6 +501,7 @@ export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
       ':updated_at': created_at,
     },
   )
+  syncSalEntries(id)
   persistDatabase()
   return { sal: getSal(id)!, created: true }
 }
@@ -518,6 +524,112 @@ export function updateSal(
   )
   persistDatabase()
   return getSal(id)!
+}
+
+function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
+  return {
+    id: String(r.id),
+    sal_id: String(r.sal_id),
+    project_id: String(r.project_id),
+    hot: bool(Number(r.hot)),
+    developments: bool(Number(r.developments)),
+    uat: bool(Number(r.uat)),
+    in_production: bool(Number(r.in_production)),
+    closed: bool(Number(r.closed)),
+    notes: String(r.notes ?? ''),
+    color: String(r.color || SAL_TILE_COLORS[0]),
+    sort_order: Number(r.sort_order ?? 0),
+  }
+}
+
+export function listSalEntries(salId: string): SalEntry[] {
+  return allRows(
+    `SELECT * FROM sal_entries WHERE sal_id = :sal_id ORDER BY sort_order ASC, id ASC`,
+    { ':sal_id': salId },
+  ).map(mapSalEntry)
+}
+
+/** Ensure every project has a SAL tile entry (Obsidian layout). */
+export function syncSalEntries(salId: string): SalEntry[] {
+  const existing = listSalEntries(salId)
+  const byProject = new Map(existing.map((e) => [e.project_id, e]))
+  const tree = listTree()
+  let order = existing.length
+  const db = getDatabase()
+  let i = 0
+  for (const account of tree) {
+    for (const project of account.projects) {
+      if (byProject.has(project.id)) continue
+      const color = SAL_TILE_COLORS[i % SAL_TILE_COLORS.length]
+      i += 1
+      db.run(
+        `INSERT INTO sal_entries (
+          id, sal_id, project_id, hot, developments, uat, in_production, closed,
+          notes, color, sort_order
+        ) VALUES (
+          :id, :sal_id, :project_id, :hot, 0, 0, 0, 0, '', :color, :sort_order
+        )`,
+        {
+          ':id': uuid(),
+          ':sal_id': salId,
+          ':project_id': project.id,
+          ':hot': project.hot ? 1 : 0,
+          ':color': color,
+          ':sort_order': order++,
+        },
+      )
+    }
+  }
+  persistDatabase()
+  return listSalEntries(salId)
+}
+
+export function updateSalEntry(
+  id: string,
+  patch: Partial<
+    Pick<
+      SalEntry,
+      | 'hot'
+      | 'developments'
+      | 'uat'
+      | 'in_production'
+      | 'closed'
+      | 'notes'
+      | 'color'
+      | 'sort_order'
+    >
+  >,
+): SalEntry {
+  const rows = allRows(`SELECT * FROM sal_entries WHERE id = :id`, { ':id': id })
+  if (!rows[0]) throw new Error('SAL entry not found')
+  const current = mapSalEntry(rows[0])
+  const next = { ...current, ...patch }
+  getDatabase().run(
+    `UPDATE sal_entries SET
+      hot = :hot,
+      developments = :developments,
+      uat = :uat,
+      in_production = :in_production,
+      closed = :closed,
+      notes = :notes,
+      color = :color,
+      sort_order = :sort_order
+     WHERE id = :id`,
+    {
+      ':id': id,
+      ':hot': next.hot ? 1 : 0,
+      ':developments': next.developments ? 1 : 0,
+      ':uat': next.uat ? 1 : 0,
+      ':in_production': next.in_production ? 1 : 0,
+      ':closed': next.closed ? 1 : 0,
+      ':notes': next.notes,
+      ':color': next.color,
+      ':sort_order': next.sort_order,
+    },
+  )
+  persistDatabase()
+  const updated = allRows(`SELECT * FROM sal_entries WHERE id = :id`, { ':id': id })
+  return mapSalEntry(updated[0]!)
 }
 
 function mapNote(r: Record<string, SqlValue>): Note {

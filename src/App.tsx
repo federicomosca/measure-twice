@@ -47,7 +47,6 @@ import {
   updateLesson,
   updateNote,
   updateProject,
-  updateSal,
   updateTema,
 } from './db/queries'
 import type { Item, NavSelection, TreeAccount } from './db/types'
@@ -388,13 +387,11 @@ export default function App() {
           <SalEditorView
             sal={getSal(selection.id)!}
             tree={tree}
+            tick={tick}
             onBack={() => setSelection({ kind: 'sals' })}
             onOpenProject={(id) => setSelection({ kind: 'project', id })}
             onOpenTema={(id) => setSelection({ kind: 'tema', id })}
-            onChange={(patch) => {
-              updateSal(selection.id, patch)
-              refresh()
-            }}
+            onChanged={refresh}
           />
         )}
 
@@ -453,7 +450,13 @@ export default function App() {
         {selection.kind === 'lesson' && getLesson(selection.id) && (
           <LessonEditorView
             lesson={getLesson(selection.id)!}
+            sourceItem={
+              getLesson(selection.id)!.source_item_id
+                ? getItem(getLesson(selection.id)!.source_item_id!)
+                : null
+            }
             onBack={() => setSelection({ kind: 'lessons' })}
+            onOpenSourceItem={(id) => setSelection({ kind: 'item', id })}
             onChange={(patch) => {
               updateLesson(selection.id, patch)
               refresh()

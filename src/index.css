@@ -361,29 +361,110 @@ a {
   padding-left: 0.25rem;
 }
 
-.sal-tema-refs {
-  list-style: none;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.45rem;
+.sal-day-title {
+  margin: 0.15rem 0 0.25rem;
+  font-size: 1.45rem;
 }
 
-.sal-tema-refs li {
+.sal-tiles {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.sal-tile {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.sal-tile-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  color: #fff;
+}
+
+.sal-tile-title {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: left;
+  padding: 0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+.sal-tile-flags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper-2);
+  gap: 0.35rem 0.85rem;
+  padding: 0.55rem 0.75rem 0.2rem;
 }
 
-.sal-proj-link {
-  margin: 0;
-  font-weight: 600;
-  color: var(--ink);
+.sal-flag {
+  font-size: 0.82rem;
+}
+
+.sal-tile-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem 0.55rem;
+}
+
+.sal-tile-meta {
+  padding: 0 0.75rem 0.65rem;
+}
+
+.sal-color-picker {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.sal-color-swatch-btn {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  padding: 0;
+  cursor: pointer;
+}
+
+.sal-color-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.3rem);
+  display: grid;
+  grid-template-columns: repeat(4, 1.2rem);
+  gap: 0.3rem;
+  padding: 0.4rem;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  z-index: 5;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.sal-color-option {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  padding: 0;
+}
+
+.sal-color-option.on {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.lesson-source {
+  margin: 0.15rem 0 0.85rem;
 }
 
 .toolbar-actions {
@@ -508,7 +589,7 @@ a {
 }
 
 .kind-icon.item-icon.todo {
-  color: var(--todo);
+  color: var(--priority);
 }
 
 .kind-icon.item-icon.done {
@@ -1135,19 +1216,25 @@ textarea {
   font-size: 0.8rem;
 }
 
-/* Checkbox/icon-only status in Tema & project item lists */
+/* Status icons in Tema & project item lists + sidebar */
 .status-mark {
   position: relative;
   width: 0.9rem;
   height: 0.9rem;
   flex: 0 0 auto;
-  border: 1.5px solid var(--todo);
-  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+/* Todo = red circle (not a green checked box) */
+.status-mark.todo {
+  border: 1.5px solid var(--priority);
+  border-radius: 50%;
   background: transparent;
 }
 
 .status-mark.done {
-  border-color: var(--done);
+  border: 1.5px solid var(--done);
+  border-radius: 2px;
   background: var(--done);
 }
 
@@ -1164,7 +1251,8 @@ textarea {
 }
 
 .status-mark.suspended {
-  border-color: var(--suspended);
+  border: 1.5px solid var(--suspended);
+  border-radius: 2px;
   background: transparent;
 }
 

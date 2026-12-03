@@ -103,4 +103,21 @@ CREATE TABLE IF NOT EXISTS sals (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sals_day ON sals(day);
 CREATE INDEX IF NOT EXISTS idx_sals_updated ON sals(updated_at);
+
+CREATE TABLE IF NOT EXISTS sal_entries (
+  id TEXT PRIMARY KEY,
+  sal_id TEXT NOT NULL REFERENCES sals(id) ON DELETE CASCADE,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  hot INTEGER NOT NULL DEFAULT 0,
+  developments INTEGER NOT NULL DEFAULT 0,
+  uat INTEGER NOT NULL DEFAULT 0,
+  in_production INTEGER NOT NULL DEFAULT 0,
+  closed INTEGER NOT NULL DEFAULT 0,
+  notes TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '#c9a227',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(sal_id, project_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sal_entries_sal ON sal_entries(sal_id);
 `

@@ -34,6 +34,33 @@ export type Sal = {
   updated_at: string
 }
 
+/** Per-project block inside a SAL (Obsidian-style tiles). */
+export type SalEntry = {
+  id: string
+  sal_id: string
+  project_id: string
+  hot: boolean
+  developments: boolean
+  uat: boolean
+  in_production: boolean
+  closed: boolean
+  notes: string
+  /** Tile banner color (hex). */
+  color: string
+  sort_order: number
+}
+
+export const SAL_TILE_COLORS = [
+  '#c9a227', // gold / yellow
+  '#4f8f6e', // green
+  '#3d6ea8', // blue
+  '#8b5a9e', // purple
+  '#c46a3a', // terracotta
+  '#2a9d8f', // teal
+  '#b03a5b', // rose
+  '#5c6b7a', // slate
+] as const
+
 /** Ex Knowledge/Cluster — UI: Tema */
 export type Tema = {
   id: string

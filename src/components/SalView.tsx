@@ -1,6 +1,14 @@
-import { useMemo } from 'react'
-import { getLatestTemaForProject, listSals } from '../db/queries'
-import type { Sal, TreeAccount } from '../db/types'
+import { useMemo, useState } from 'react'
+import {
+  getLatestTemaForProject,
+  getProject,
+  listSalEntries,
+  listSals,
+  syncSalEntries,
+  updateSalEntry,
+} from '../db/queries'
+import type { Sal, SalEntry, TreeAccount } from '../db/types'
+import { SAL_TILE_COLORS } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 
 type ListProps = {
@@ -43,44 +51,50 @@ export function SalListView({ onOpen, onOpenToday, onBack, tick }: ListProps) {
   )
 }
 
+const FLAGS: Array<{
+  key: keyof Pick<
+    SalEntry,
+    'hot' | 'developments' | 'uat' | 'in_production' | 'closed'
+  >
+  label: string
+}> = [
+  { key: 'hot', label: 'HOT' },
+  { key: 'developments', label: 'Developments' },
+  { key: 'uat', label: 'UAT' },
+  { key: 'in_production', label: 'In production' },
+  { key: 'closed', label: 'Closed' },
+]
+
 type EditorProps = {
   sal: Sal
   tree: TreeAccount[]
-  onChange: (patch: Partial<Pick<Sal, 'title' | 'body'>>) => void
+  tick: number
   onBack: () => void
   onOpenTema: (id: string) => void
   onOpenProject: (id: string) => void
+  onChanged: () => void
 }
 
 export function SalEditorView({
   sal,
   tree,
-  onChange,
+  tick,
   onBack,
   onOpenTema,
   onOpenProject,
+  onChanged,
 }: EditorProps) {
-  const projectRefs = useMemo(() => {
-    const rows: Array<{
-      projectId: string
-      projectName: string
-      accountName: string
-      temaId: string | null
-      temaTitle: string | null
-    }> = []
-    for (const account of tree) {
-      for (const project of account.projects) {
-        const latest = getLatestTemaForProject(project.id)
-        rows.push({
-          projectId: project.id,
-          projectName: project.name,
-          accountName: account.name,
-          temaId: latest?.id ?? null,
-          temaTitle: latest?.title ?? null,
-        })
-      }
+  const entries = useMemo(() => {
+    syncSalEntries(sal.id)
+    return listSalEntries(sal.id)
+  }, [sal.id, tick, tree])
+
+  const accountByProject = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const a of tree) {
+      for (const p of a.projects) map.set(p.id, a.name)
     }
-    return rows
+    return map
   }, [tree])
 
   return (
@@ -88,55 +102,125 @@ export function SalEditorView({
       <button type="button" className="linkish" onClick={onBack}>
         ← SAL history
       </button>
-      <input
-        className="title-input"
-        value={sal.title}
-        aria-label="SAL title"
-        onChange={(e) => onChange({ title: e.target.value })}
-      />
+      <h1 className="sal-day-title">{sal.title}</h1>
       <p className="muted small">Day {sal.day}</p>
 
-      <label className="body-field">
-        <span>SAL notes</span>
-        <NotesEditor
-          value={sal.body}
-          rows={12}
-          placeholder="Project status narrative…"
-          aria-label="SAL body"
-          onChange={(body) => onChange({ body })}
-        />
-      </label>
-
-      <section className="moc-section">
-        <h2>Latest Tema by project</h2>
-        <p className="muted small">
-          Jump to each project’s most recent Tema (navigable reference).
-        </p>
-        <ul className="sal-tema-refs">
-          {projectRefs.map((row) => (
-            <li key={row.projectId}>
-              <button
-                type="button"
-                className="linkish sal-proj-link"
-                onClick={() => onOpenProject(row.projectId)}
+      <div className="sal-tiles">
+        {entries.map((entry) => {
+          const project = getProject(entry.project_id)
+          const accountName = accountByProject.get(entry.project_id) ?? ''
+          const latest = getLatestTemaForProject(entry.project_id)
+          const title = project
+            ? `${accountName ? `${accountName} - ` : ''}${project.name}`
+            : entry.project_id
+          return (
+            <article key={entry.id} className="sal-tile">
+              <header
+                className="sal-tile-banner"
+                style={{ background: entry.color }}
               >
-                {row.accountName} · {row.projectName}
-              </button>
-              {row.temaId ? (
                 <button
                   type="button"
-                  className="ghost"
-                  onClick={() => onOpenTema(row.temaId!)}
+                  className="sal-tile-title"
+                  onClick={() => onOpenProject(entry.project_id)}
                 >
-                  Tema: {row.temaTitle}
+                  {title}
                 </button>
-              ) : (
-                <span className="muted small">No tema yet</span>
-              )}
-            </li>
+                <ColorPicker
+                  value={entry.color}
+                  onChange={(color) => {
+                    updateSalEntry(entry.id, { color })
+                    onChanged()
+                  }}
+                />
+              </header>
+
+              <div className="sal-tile-flags">
+                {FLAGS.map((f) => (
+                  <label key={f.key} className="check sal-flag">
+                    <input
+                      type="checkbox"
+                      checked={entry[f.key]}
+                      onChange={(e) => {
+                        updateSalEntry(entry.id, { [f.key]: e.target.checked })
+                        onChanged()
+                      }}
+                    />
+                    <strong>{f.label}</strong>
+                  </label>
+                ))}
+              </div>
+
+              <label className="sal-tile-notes">
+                <span className="muted small">Notes</span>
+                <NotesEditor
+                  value={entry.notes}
+                  rows={3}
+                  placeholder="Status notes…"
+                  aria-label={`${title} notes`}
+                  onChange={(notes) => {
+                    updateSalEntry(entry.id, { notes })
+                    onChanged()
+                  }}
+                />
+              </label>
+
+              <div className="sal-tile-meta">
+                {latest ? (
+                  <button
+                    type="button"
+                    className="ghost tiny-label"
+                    onClick={() => onOpenTema(latest.id)}
+                  >
+                    Latest Tema: {latest.title}
+                  </button>
+                ) : (
+                  <span className="muted small">No tema yet</span>
+                )}
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function ColorPicker({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (color: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="sal-color-picker">
+      <button
+        type="button"
+        className="sal-color-swatch-btn"
+        title="Tile color"
+        aria-label="Choose tile color"
+        onClick={() => setOpen((v) => !v)}
+        style={{ background: value }}
+      />
+      {open ? (
+        <div className="sal-color-menu" role="listbox">
+          {SAL_TILE_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`sal-color-option ${c === value ? 'on' : ''}`}
+              style={{ background: c }}
+              aria-label={c}
+              onClick={() => {
+                onChange(c)
+                setOpen(false)
+              }}
+            />
           ))}
-        </ul>
-      </section>
+        </div>
+      ) : null}
     </div>
   )
 }

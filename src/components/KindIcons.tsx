@@ -78,27 +78,67 @@ export function IconTema(props: IconProps) {
   )
 }
 
-/** Item — checkbox */
-export function IconItem(props: IconProps) {
+/** Item status icon — todo: red circle; done: check square; suspended: dash square */
+export function IconItem({
+  status = 'todo',
+  ...props
+}: IconProps & { status?: string }) {
+  if (status === 'done') {
+    return (
+      <Svg {...props}>
+        <rect
+          x="2.5"
+          y="2.5"
+          width="11"
+          height="11"
+          rx="1.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M5 8.1 7.1 10.2 11 5.8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    )
+  }
+  if (status === 'suspended') {
+    return (
+      <Svg {...props}>
+        <rect
+          x="2.5"
+          y="2.5"
+          width="11"
+          height="11"
+          rx="1.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M5 8h6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+      </Svg>
+    )
+  }
   return (
     <Svg {...props}>
-      <rect
-        x="2.5"
-        y="2.5"
-        width="11"
-        height="11"
-        rx="1.5"
+      <circle
+        cx="8"
+        cy="8"
+        r="4.6"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M5 8.1 7.1 10.2 11 5.8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeWidth="1.35"
       />
     </Svg>
   )
