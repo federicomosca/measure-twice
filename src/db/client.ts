@@ -45,7 +45,7 @@ export async function openDatabase(): Promise<Database> {
 }
 
 export function getDatabase(): Database {
-  if (!db) throw new Error('Database non inizializzato')
+  if (!db) throw new Error('Database not initialized')
   return db
 }
 
@@ -56,7 +56,7 @@ export function persistDatabase(): void {
 }
 
 export function resetDatabase(): Database {
-  if (!SQL) throw new Error('sql.js non caricato')
+  if (!SQL) throw new Error('sql.js not loaded')
   if (db) db.close()
   db = new SQL.Database()
   db.run(SCHEMA_SQL)

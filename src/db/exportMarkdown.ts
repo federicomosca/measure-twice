@@ -32,17 +32,17 @@ function itemFrontmatter(item: {
   ].join('\n')
 }
 
-/** Esporta un progetto come Markdown (condivisione / USB). */
+/** Export a project as Markdown (share / USB). */
 export function exportProjectAsMarkdown(projectId: string): { filename: string; content: string } {
   const project = getProject(projectId)
-  if (!project) throw new Error('Progetto non trovato')
+  if (!project) throw new Error('Project not found')
   const account = getAccount(project.account_id)
   const temi = listTemiForProject(projectId)
   const items = listItemsForProject(projectId)
 
   const parts: string[] = []
 
-  parts.push(`<!-- Esportazione MTCO · progetto · ${new Date().toISOString()} -->`)
+  parts.push(`<!-- MTCO export · project · ${new Date().toISOString()} -->`)
   parts.push('')
   parts.push(`# _${project.name}`)
   parts.push('')
@@ -53,10 +53,10 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
   parts.push(`end: ${project.end_date ?? ''}`)
   parts.push('---')
   parts.push('')
-  parts.push('# Progetto')
-  parts.push(project.summary || '_(nessun riassunto)_')
+  parts.push('# Project')
+  parts.push(project.summary || '_(no summary)_')
   parts.push('')
-  parts.push('# attività')
+  parts.push('# activity')
   for (const [i, tema] of temi.entries()) {
     parts.push(`${i + 1}. [[${tema.title}]]`)
   }

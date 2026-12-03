@@ -1,7 +1,7 @@
 const LABELS: Record<string, string> = {
-  todo: 'da fare',
-  done: 'fatto',
-  suspended: 'sospeso',
+  todo: 'to do',
+  done: 'done',
+  suspended: 'suspended',
 }
 
 /** Checkbox/icon-only status mark (no text labels in lists). */

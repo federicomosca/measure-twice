@@ -1,5 +1,6 @@
 import { formatDateTime } from '../lib/formatDate'
 import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
+import { NotesEditor } from './NotesEditor'
 
 type Props = {
   item: Item
@@ -10,29 +11,29 @@ type Props = {
 }
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
-  { value: 'todo', label: 'Da fare' },
-  { value: 'done', label: 'Fatto' },
-  { value: 'suspended', label: 'Sospeso' },
+  { value: 'todo', label: 'To do' },
+  { value: 'done', label: 'Done' },
+  { value: 'suspended', label: 'Suspended' },
 ]
 
 const STAGES: { value: ItemStage; label: string }[] = [
-  { value: 'sviluppo', label: 'Sviluppo' },
-  { value: 'collaudo', label: 'Collaudo' },
-  { value: 'produzione', label: 'Produzione' },
+  { value: 'sviluppo', label: 'Development' },
+  { value: 'collaudo', label: 'UAT' },
+  { value: 'produzione', label: 'Production' },
 ]
 
 export function ItemEditor({ item, project, temi, onChange, onBackToProject }: Props) {
   return (
     <div className="pane item-pane">
       <button type="button" className="linkish" onClick={onBackToProject}>
-        ← {project?.name ?? 'Progetto'}
+        ← {project?.name ?? 'Project'}
       </button>
 
       <div className="title-row">
         <button
           type="button"
           className={`star-btn ${item.top_priority ? 'on' : ''}`}
-          title="Priorità"
+          title="Priority"
           aria-pressed={item.top_priority}
           onClick={() => onChange({ top_priority: !item.top_priority })}
         >
@@ -42,17 +43,17 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
           className="title-input"
           value={item.title}
           onChange={(e) => onChange({ title: e.target.value })}
-          aria-label="Titolo item"
+          aria-label="Item title"
         />
       </div>
 
-      <section className="props" aria-label="Proprietà">
+      <section className="props" aria-label="Properties">
         <div className="props-head">
-          <span>Proprietà</span>
+          <span>Properties</span>
         </div>
 
         <div className="prop-row">
-          <div className="prop-key">stato</div>
+          <div className="prop-key">status</div>
           <div className="prop-val">
             {STATUSES.map((s) => (
               <label key={s.value} className="check">
@@ -68,7 +69,7 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
         </div>
 
         <div className="prop-row">
-          <div className="prop-key">stadio</div>
+          <div className="prop-key">stage</div>
           <div className="prop-val">
             {STAGES.map((s) => (
               <label key={s.value} className="check">
@@ -115,7 +116,7 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
                 checked={item.top_priority}
                 onChange={(e) => onChange({ top_priority: e.target.checked })}
               />
-              ★ priorità
+              ★ priority
             </label>
           </div>
         </div>
@@ -136,18 +137,19 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
       </section>
 
       <label className="body-field">
-        <span>Note</span>
-        <textarea
+        <span>Notes</span>
+        <NotesEditor
           value={item.body}
-          onChange={(e) => onChange({ body: e.target.value })}
-          placeholder="Testo libero…"
           rows={14}
+          placeholder="Free text… Use - for lists, Tab to indent"
+          aria-label="Item notes"
+          onChange={(body) => onChange({ body })}
         />
       </label>
 
       <footer className="editor-meta">
-        <span>creato {formatDateTime(item.created_at)}</span>
-        <span>aggiornato {formatDateTime(item.updated_at)}</span>
+        <span>created {formatDateTime(item.created_at)}</span>
+        <span>updated {formatDateTime(item.updated_at)}</span>
       </footer>
     </div>
   )

@@ -13,7 +13,7 @@ export function CreateDialog({
   title,
   label,
   placeholder,
-  confirmLabel = 'Crea',
+  confirmLabel = 'Create',
   onConfirm,
   onCancel,
 }: Props) {
@@ -54,7 +54,7 @@ export function CreateDialog({
         </label>
         <div className="modal-actions">
           <button type="button" className="ghost" onClick={onCancel}>
-            Annulla
+            Cancel
           </button>
           <button type="submit" disabled={!value.trim()}>
             {confirmLabel}

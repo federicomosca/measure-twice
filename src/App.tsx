@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CreateDialog } from './components/CreateDialog'
 import { GraphView } from './components/GraphView'
 import { ItemEditor } from './components/ItemEditor'
+import { NotesEditor } from './components/NotesEditor'
 import { ProjectView } from './components/ProjectView'
 import { Sidebar } from './components/Sidebar'
 import { StatusMark } from './components/StatusMark'
@@ -36,7 +37,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tree, setTree] = useState<TreeAccount[]>([])
-  const [selection, setSelection] = useState<NavSelection>({ kind: 'home' })
+  const [selection, setSelection] = useState<NavSelection>({ kind: 'graph' })
   const [dialog, setDialog] = useState<DialogState>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
@@ -56,7 +57,7 @@ export default function App() {
         setTree(listTree())
         setReady(true)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Errore nel caricamento del database')
+        setError(e instanceof Error ? e.message : 'Failed to load database')
       }
     })()
     return () => {
@@ -143,7 +144,7 @@ export default function App() {
     return (
       <div className="boot">
         <div className="boot-brand">MTCO</div>
-        <p>Apertura workspace…</p>
+        <p>Opening workspace…</p>
       </div>
     )
   }
@@ -170,17 +171,17 @@ export default function App() {
             <p className="eyebrow">Workspace</p>
             <h1>MTCO</h1>
             <p className="lede">
-              Account → Progetto → Tema → Item. Dati solo locali. UI essenziale,
-              stile Obsidian.
+              Account → Project → Tema → Item. Local-only data. Essential UI,
+              Obsidian-like.
             </p>
             <div className="home-stats">
               <div>
                 <strong>{tree.length}</strong>
-                <span>account</span>
+                <span>accounts</span>
               </div>
               <div>
                 <strong>{tree.reduce((n, a) => n + a.projects.length, 0)}</strong>
-                <span>progetti</span>
+                <span>projects</span>
               </div>
               <div>
                 <strong>
@@ -197,15 +198,15 @@ export default function App() {
                     0,
                   )}
                 </strong>
-                <span>item</span>
+                <span>items</span>
               </div>
             </div>
             <div className="home-actions">
               <button type="button" onClick={() => setDialog({ type: 'account' })}>
-                Nuovo account
+                New account
               </button>
               <button type="button" className="ghost" onClick={() => setSelection({ kind: 'graph' })}>
-                Grafo
+                Graph
               </button>
               <button
                 type="button"
@@ -213,43 +214,42 @@ export default function App() {
                 onClick={() => {
                   if (
                     confirm(
-                      'Reimpostare i dati demo? Le modifiche locali andranno perse.',
+                      'Reset demo data? Local changes will be lost.',
                     )
                   ) {
                     resetDatabase()
                     refresh()
-                    setSelection({ kind: 'home' })
+                    setSelection({ kind: 'graph' })
                   }
                 }}
               >
-                Reimposta seed demo
+                Reset demo seed
               </button>
             </div>
             <div className="shortcuts-card">
-              <h2>Scorciatoie</h2>
+              <h2>Shortcuts</h2>
               <ul>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>K</kbd> nuovo tema
+                  <kbd>Alt</kbd>+<kbd>K</kbd> new tema
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>I</kbd> nuovo item
+                  <kbd>Alt</kbd>+<kbd>I</kbd> new item
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>P</kbd> nuovo progetto
+                  <kbd>Alt</kbd>+<kbd>P</kbd> new project
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>A</kbd> nuovo account
+                  <kbd>Alt</kbd>+<kbd>A</kbd> new account
                 </li>
               </ul>
               <p className="muted small">
-                Come in Obsidian: K/I/P sul contesto aperto. Alt+S (SAL) e Alt+L
-                (Lessons) arrivano dopo il core V1.
+                Like Obsidian: K/I/P use the open context. Alt+S (SAL) and Alt+L
+                (Lessons) come after core V1.
               </p>
             </div>
             <p className="muted small">
-              Slice 1: shell + CRUD + scorciatoie base. Fuori scope qui: grafo, timer,
-              cronologia 7 giorni, SAL, vista pipeline. Import Obsidian in V1. Nessun
-              sync cloud.
+              Slice 1: shell + CRUD + basic shortcuts. Later: timer, 7-day history,
+              SAL, pipeline view. Obsidian import in V1. No cloud sync.
             </p>
           </div>
         )}
@@ -276,10 +276,10 @@ export default function App() {
                 type="button"
                 onClick={() => setDialog({ type: 'project', accountId: selectedAccount.id })}
               >
-                + Progetto
+                + Project
               </button>
             </header>
-            <p className="lede">{selectedAccount.notes || 'Nessuna nota.'}</p>
+            <p className="lede">{selectedAccount.notes || 'No notes.'}</p>
             <ul className="moc-items flat">
               {tree
                 .find((a) => a.id === selectedAccount.id)
@@ -295,7 +295,7 @@ export default function App() {
                 ))}
             </ul>
             {(tree.find((a) => a.id === selectedAccount.id)?.projects.length ?? 0) === 0 && (
-              <p className="empty-hint">Nessun progetto. Creane uno per iniziare.</p>
+              <p className="empty-hint">No projects yet. Create one to get started.</p>
             )}
           </div>
         )}
@@ -351,7 +351,7 @@ export default function App() {
                 <input
                   className="title-input"
                   value={selectedTema.title}
-                  aria-label="Titolo tema"
+                  aria-label="Tema title"
                   onChange={(e) => {
                     updateTema(selectedTema.id, { title: e.target.value })
                     refresh()
@@ -371,15 +371,16 @@ export default function App() {
                 + Item
               </button>
             </header>
-            <p className="muted">creato {formatDateTime(selectedTema.created_at)}</p>
+            <p className="muted">created {formatDateTime(selectedTema.created_at)}</p>
             <label className="body-field">
-              <span>Note</span>
-              <textarea
+              <span>Notes</span>
+              <NotesEditor
                 value={selectedTema.notes}
                 rows={8}
-                placeholder="Note del tema…"
-                onChange={(e) => {
-                  updateTema(selectedTema.id, { notes: e.target.value })
+                placeholder="Tema notes…"
+                aria-label="Tema notes"
+                onChange={(notes) => {
+                  updateTema(selectedTema.id, { notes })
                   refresh()
                 }}
               />
@@ -425,24 +426,24 @@ export default function App() {
         <CreateDialog
           title={
             dialog.type === 'account'
-              ? 'Nuovo account'
+              ? 'New account'
               : dialog.type === 'project'
-                ? 'Nuovo progetto'
+                ? 'New project'
                 : dialog.type === 'tema'
-                  ? 'Nuovo tema'
-                  : 'Nuovo item'
+                  ? 'New tema'
+                  : 'New item'
           }
           label={
             dialog.type === 'account'
-              ? 'Nome account'
+              ? 'Account name'
               : dialog.type === 'project'
-                ? 'Nome progetto'
+                ? 'Project name'
                 : dialog.type === 'tema'
-                  ? 'Titolo tema'
-                  : 'Titolo item'
+                  ? 'Tema title'
+                  : 'Item title'
           }
           placeholder={
-            dialog.type === 'item' ? 'es. preparare demo cliente' : undefined
+            dialog.type === 'item' ? 'e.g. prepare customer demo' : undefined
           }
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}

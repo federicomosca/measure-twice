@@ -23,6 +23,24 @@ function Chevron({ open }: { open: boolean }) {
   return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
 }
 
+function IconCollapse() {
+  return (
+    <svg className="toolbar-icon" viewBox="0 0 16 16" aria-hidden>
+      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M5 8h6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function IconExpand() {
+  return (
+    <svg className="toolbar-icon" viewBox="0 0 16 16" aria-hidden>
+      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M5 8h6M8 5v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function collectTreeIds(tree: TreeAccount[]): string[] {
   const ids: string[] = []
   for (const account of tree) {
@@ -57,7 +75,6 @@ export function Sidebar({
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
-  // collapsed[id] === true means closed; undefined/false means open
   const expanded = (id: string) => collapsed[id] !== true
 
   const toggle = (id: string) => {
@@ -87,7 +104,6 @@ export function Sidebar({
     collapseIds(collectAccountSubtreeIds(account))
   }
 
-  // Auto-expand ancestors of selection
   const autoExpandIds = useMemo(() => {
     const ids: string[] = []
     if (selection.kind === 'home' || selection.kind === 'graph') return ids
@@ -159,40 +175,42 @@ export function Sidebar({
           type="button"
           className={`theme-toggle ${isSel('graph') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'graph' })}
-          title="Grafo"
+          title="Graph"
         >
-          Grafo
+          Graph
         </button>
         <button
           type="button"
           className="theme-toggle"
           onClick={onToggleTheme}
-          title="Cambia tema"
+          title="Toggle theme"
         >
-          {theme === 'light' ? 'Scuro' : 'Chiaro'}
+          {theme === 'light' ? 'Dark' : 'Light'}
         </button>
       </div>
 
       <div className="sidebar-toolbar">
-        <span className="sidebar-label">Account</span>
+        <span className="sidebar-label">Accounts</span>
         <div className="toolbar-actions">
           <button
             type="button"
-            className="ghost tiny-label"
+            className="ghost tiny-icon"
             onClick={collapseAll}
-            title="Comprimi tutto l’albero"
+            title="Collapse all"
+            aria-label="Collapse all"
           >
-            Comprimi
+            <IconCollapse />
           </button>
           <button
             type="button"
-            className="ghost tiny-label"
+            className="ghost tiny-icon"
             onClick={expandAll}
-            title="Espandi tutto l’albero"
+            title="Expand all"
+            aria-label="Expand all"
           >
-            Espandi
+            <IconExpand />
           </button>
-          <button type="button" className="ghost" onClick={onCreateAccount} title="Nuovo account">
+          <button type="button" className="ghost" onClick={onCreateAccount} title="New account">
             +
           </button>
         </div>
@@ -200,7 +218,7 @@ export function Sidebar({
 
       <nav className="tree">
         {tree.length === 0 && (
-          <p className="empty-hint">Nessun account. Creane uno per iniziare.</p>
+          <p className="empty-hint">No accounts yet. Create one to get started.</p>
         )}
         {tree.map((account) => {
           const accountOpen = expanded(account.id)
@@ -210,7 +228,7 @@ export function Sidebar({
                 <button
                   type="button"
                   className="ghost tiny twisty"
-                  title={accountOpen ? 'Comprimi' : 'Espandi'}
+                  title={accountOpen ? 'Collapse' : 'Expand'}
                   onClick={() => toggle(account.id)}
                 >
                   <Chevron open={accountOpen} />
@@ -224,86 +242,113 @@ export function Sidebar({
                 </button>
                 <button
                   type="button"
-                  className="ghost tiny-label account-collapse"
-                  title="Comprimi questo account"
+                  className="ghost tiny-icon account-collapse"
+                  title="Collapse this account"
+                  aria-label="Collapse this account"
                   onClick={() => collapseAccount(account)}
                 >
-                  ⊟
+                  <IconCollapse />
                 </button>
                 <button
                   type="button"
                   className="ghost tiny"
-                  title="Nuovo progetto"
+                  title="New project"
                   onClick={() => onCreateProject(account.id)}
                 >
                   +
                 </button>
               </div>
 
-              {accountOpen &&
-                account.projects.map((project) => {
-                  const projectOpen = expanded(project.id)
-                  return (
-                    <div key={project.id} className="tree-project">
-                      <div className="tree-row">
-                        <button
-                          type="button"
-                          className="ghost tiny twisty"
-                          title={projectOpen ? 'Comprimi' : 'Espandi'}
-                          onClick={() => toggle(project.id)}
-                        >
-                          <Chevron open={projectOpen} />
-                        </button>
-                        <button
-                          type="button"
-                          className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
-                          onClick={() => onSelect({ kind: 'project', id: project.id })}
-                        >
-                          {project.name}
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost tiny"
-                          title="Nuovo tema"
-                          onClick={() => onCreateTema(project.id)}
-                        >
-                          +
-                        </button>
-                      </div>
+              {accountOpen && (
+                <div className="tree-children level-1">
+                  {account.projects.map((project) => {
+                    const projectOpen = expanded(project.id)
+                    return (
+                      <div key={project.id} className="tree-project">
+                        <div className="tree-row">
+                          <button
+                            type="button"
+                            className="ghost tiny twisty"
+                            title={projectOpen ? 'Collapse' : 'Expand'}
+                            onClick={() => toggle(project.id)}
+                          >
+                            <Chevron open={projectOpen} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
+                            onClick={() => onSelect({ kind: 'project', id: project.id })}
+                          >
+                            {project.name}
+                          </button>
+                          <button
+                            type="button"
+                            className="ghost tiny"
+                            title="New tema"
+                            onClick={() => onCreateTema(project.id)}
+                          >
+                            +
+                          </button>
+                        </div>
 
-                      {projectOpen && (
-                        <>
-                          {project.temi.map((tema) => {
-                            const temaOpen = expanded(tema.id)
-                            return (
-                              <div key={tema.id} className="tree-cluster">
-                                <div className="tree-row">
-                                  <button
-                                    type="button"
-                                    className="ghost tiny twisty"
-                                    title={temaOpen ? 'Comprimi' : 'Espandi'}
-                                    onClick={() => toggle(tema.id)}
-                                  >
-                                    <Chevron open={temaOpen} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
-                                    onClick={() => onSelect({ kind: 'tema', id: tema.id })}
-                                  >
-                                    {tema.title}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="ghost tiny"
-                                    title="Nuovo item"
-                                    onClick={() => onCreateItem(project.id, tema.id)}
-                                  >
-                                    +
-                                  </button>
+                        {projectOpen && (
+                          <div className="tree-children level-2">
+                            {project.temi.map((tema) => {
+                              const temaOpen = expanded(tema.id)
+                              return (
+                                <div key={tema.id} className="tree-cluster">
+                                  <div className="tree-row">
+                                    <button
+                                      type="button"
+                                      className="ghost tiny twisty"
+                                      title={temaOpen ? 'Collapse' : 'Expand'}
+                                      onClick={() => toggle(tema.id)}
+                                    >
+                                      <Chevron open={temaOpen} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
+                                      onClick={() => onSelect({ kind: 'tema', id: tema.id })}
+                                    >
+                                      {tema.title}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="ghost tiny"
+                                      title="New item"
+                                      onClick={() => onCreateItem(project.id, tema.id)}
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  {temaOpen && (
+                                    <div className="tree-children level-3">
+                                      {tema.items.map((item) => (
+                                        <button
+                                          key={item.id}
+                                          type="button"
+                                          className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                          onClick={() => onSelect({ kind: 'item', id: item.id })}
+                                        >
+                                          <span className={statusDot(item.status)} />
+                                          <span className="item-title">
+                                            {item.top_priority ? '★ ' : ''}
+                                            {item.title}
+                                          </span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
-                                {temaOpen &&
-                                  tema.items.map((item) => (
+                              )
+                            })}
+
+                            {project.looseItems.length > 0 && (
+                              <div className="tree-cluster">
+                                <div className="tree-loose-label">Quick Items</div>
+                                <div className="tree-children level-3">
+                                  {project.looseItems.map((item) => (
                                     <button
                                       key={item.id}
                                       type="button"
@@ -317,27 +362,18 @@ export function Sidebar({
                                       </span>
                                     </button>
                                   ))}
+                                  <button
+                                    type="button"
+                                    className="tree-btn add-inline"
+                                    onClick={() => onCreateItem(project.id, null)}
+                                  >
+                                    + Quick Item
+                                  </button>
+                                </div>
                               </div>
-                            )
-                          })}
+                            )}
 
-                          {project.looseItems.length > 0 && (
-                            <div className="tree-cluster">
-                              <div className="tree-loose-label">Quick Item</div>
-                              {project.looseItems.map((item) => (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                                  onClick={() => onSelect({ kind: 'item', id: item.id })}
-                                >
-                                  <span className={statusDot(item.status)} />
-                                  <span className="item-title">
-                                    {item.top_priority ? '★ ' : ''}
-                                    {item.title}
-                                  </span>
-                                </button>
-                              ))}
+                            {project.temi.length === 0 && project.looseItems.length === 0 && (
                               <button
                                 type="button"
                                 className="tree-btn add-inline"
@@ -345,23 +381,14 @@ export function Sidebar({
                               >
                                 + Quick Item
                               </button>
-                            </div>
-                          )}
-
-                          {project.temi.length === 0 && project.looseItems.length === 0 && (
-                            <button
-                              type="button"
-                              className="tree-btn add-inline nested"
-                              onClick={() => onCreateItem(project.id, null)}
-                            >
-                              + Quick Item
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )
-                })}
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )
         })}

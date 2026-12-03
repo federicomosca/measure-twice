@@ -229,7 +229,7 @@ export function updateTema(
   patch: Partial<Pick<Tema, 'title' | 'notes'>>,
 ): Tema {
   const current = getTema(id)
-  if (!current) throw new Error('Tema non trovato')
+  if (!current) throw new Error('Tema not found')
   const next = { ...current, ...patch }
   const db = getDatabase()
   db.run(
@@ -293,7 +293,7 @@ export function updateItem(
   >,
 ): Item {
   const current = getItem(id)
-  if (!current) throw new Error('Item non trovato')
+  if (!current) throw new Error('Item not found')
 
   const next = {
     ...current,
@@ -343,7 +343,7 @@ export function updateProject(
   patch: Partial<Pick<Project, 'name' | 'summary' | 'gitlab_url' | 'start_date' | 'end_date'>>,
 ): Project {
   const current = getProject(id)
-  if (!current) throw new Error('Progetto non trovato')
+  if (!current) throw new Error('Project not found')
   const next = { ...current, ...patch }
   const db = getDatabase()
   db.run(

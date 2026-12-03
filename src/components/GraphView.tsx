@@ -7,6 +7,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import type { ItemStatus, TreeAccount } from '../db/types'
+import {
+  loadGraphLayout,
+  persistGraphPositions,
+  type GraphTransform,
+} from '../lib/graphLayout'
 
 type Props = {
   tree: TreeAccount[]
@@ -32,8 +37,6 @@ type GraphNode = {
 }
 
 type GraphEdge = { from: string; to: string }
-
-type ViewTransform = { x: number; y: number; k: number }
 
 const KIND_RADIUS: Record<Kind, number> = {
   account: 11,
@@ -75,7 +78,6 @@ function buildTopology(tree: TreeAccount[]): {
   let i = 0
 
   const place = (partial: Omit<GraphNode, 'x' | 'y' | 'vx' | 'vy'>): GraphNode => {
-    // Seed in a loose spiral so force settles faster than a single pile.
     const angle = i * 0.55
     const radius = 40 + i * 7
     i += 1
@@ -151,18 +153,18 @@ function neighborMap(edges: GraphEdge[]): Map<string, Set<string>> {
   return map
 }
 
-/** Lightweight force simulation (no d3) — enough for MTCO-scale graphs. */
 function tickForce(
   nodes: GraphNode[],
   edges: GraphEdge[],
   byId: Map<string, GraphNode>,
   alpha: number,
   pinnedId: string | null,
+  pinnedIds: Set<string>,
 ) {
   const n = nodes.length
   if (n === 0) return
+  const isPinned = (id: string) => id === pinnedId || pinnedIds.has(id)
 
-  // Repulsion
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
       const a = nodes[i]
@@ -181,18 +183,17 @@ function tickForce(
       const force = Math.min(strength, 8) * alpha
       const fx = (dx / dist) * force
       const fy = (dy / dist) * force
-      if (a.id !== pinnedId) {
+      if (!isPinned(a.id)) {
         a.vx -= fx
         a.vy -= fy
       }
-      if (b.id !== pinnedId) {
+      if (!isPinned(b.id)) {
         b.vx += fx
         b.vy += fy
       }
     }
   }
 
-  // Springs along edges
   for (const e of edges) {
     const a = byId.get(e.from)
     const b = byId.get(e.to)
@@ -206,21 +207,19 @@ function tickForce(
         : a.kind === 'tema' || b.kind === 'tema'
           ? 96
           : 120
-    const diff = dist - ideal
-    const force = diff * 0.045 * alpha
+    const force = (dist - ideal) * 0.045 * alpha
     const fx = (dx / dist) * force
     const fy = (dy / dist) * force
-    if (a.id !== pinnedId) {
+    if (!isPinned(a.id)) {
       a.vx += fx
       a.vy += fy
     }
-    if (b.id !== pinnedId) {
+    if (!isPinned(b.id)) {
       b.vx -= fx
       b.vy -= fy
     }
   }
 
-  // Soft centering
   let cx = 0
   let cy = 0
   for (const node of nodes) {
@@ -230,15 +229,14 @@ function tickForce(
   cx /= n
   cy /= n
   for (const node of nodes) {
-    if (node.id === pinnedId) continue
+    if (isPinned(node.id)) continue
     node.vx += (0 - cx) * 0.01 * alpha
     node.vy += (0 - cy) * 0.01 * alpha
   }
 
-  // Integrate
   const damp = 0.82
   for (const node of nodes) {
-    if (node.id === pinnedId) {
+    if (isPinned(node.id)) {
       node.vx = 0
       node.vy = 0
       continue
@@ -250,10 +248,7 @@ function tickForce(
   }
 }
 
-/**
- * Vista grafo interattiva (stile overview Obsidian):
- * force layout, filtri stato, zoom/pan, highlight vicini.
- */
+/** Interactive force graph; layout persists in localStorage. */
 export function GraphView({
   tree,
   onOpenAccount,
@@ -268,38 +263,93 @@ export function GraphView({
   )
   const [filter, setFilter] = useState<'all' | ItemStatus>('all')
   const [hoverId, setHoverId] = useState<string | null>(null)
-  const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, k: 1 })
+  const [transform, setTransform] = useState<GraphTransform>({ x: 0, y: 0, k: 1 })
   const [showLabels, setShowLabels] = useState(true)
 
   const viewportRef = useRef<HTMLDivElement>(null)
   const nodesRef = useRef(nodes)
   const edgesRef = useRef(topology.edges)
   const pinnedRef = useRef<string | null>(null)
-  const alphaRef = useRef(1)
+  const pinnedLayoutRef = useRef<Set<string>>(new Set())
+  const alphaRef = useRef(0)
+  const transformRef = useRef(transform)
   const dragMode = useRef<'none' | 'pan' | 'node'>('none')
   const dragNodeId = useRef<string | null>(null)
   const lastPointer = useRef({ x: 0, y: 0 })
   const movedRef = useRef(false)
   const didAutoFit = useRef(false)
+  const restoreDone = useRef(false)
+  const persistTimer = useRef(0)
+
+  transformRef.current = transform
+
+  const schedulePersist = useCallback(() => {
+    window.clearTimeout(persistTimer.current)
+    persistTimer.current = window.setTimeout(() => {
+      persistGraphPositions(nodesRef.current, transformRef.current)
+    }, 200)
+  }, [])
 
   useEffect(() => {
-    const next = topology.nodes.map((n) => ({ ...n }))
+    const saved = loadGraphLayout()
+    const prevById = new Map(nodesRef.current.map((n) => [n.id, n]))
+    const parentOf = new Map(topology.edges.map((e) => [e.to, e.from]))
+    const pinned = new Set<string>()
+    let newCount = 0
+
+    const next = topology.nodes.map((seed) => {
+      const fromDisk = saved.positions[seed.id]
+      if (fromDisk) {
+        pinned.add(seed.id)
+        return { ...seed, x: fromDisk.x, y: fromDisk.y, vx: 0, vy: 0 }
+      }
+      const live = prevById.get(seed.id)
+      if (live) {
+        return { ...seed, x: live.x, y: live.y, vx: 0, vy: 0 }
+      }
+      newCount += 1
+      const parentId = parentOf.get(seed.id)
+      const parentPos =
+        (parentId && saved.positions[parentId]) ||
+        (parentId ? prevById.get(parentId) : undefined)
+      if (parentPos) {
+        return {
+          ...seed,
+          x: parentPos.x + 36 + Math.random() * 24,
+          y: parentPos.y + 36 + Math.random() * 24,
+          vx: 0,
+          vy: 0,
+        }
+      }
+      return seed
+    })
+
     nodesRef.current = next
     edgesRef.current = topology.edges
-    setNodes(next)
-    alphaRef.current = 1
-    pinnedRef.current = null
-    didAutoFit.current = false
+    pinnedLayoutRef.current = pinned
+    setNodes(next.map((n) => ({ ...n })))
+    alphaRef.current = newCount > 0 ? 0.55 : 0
+
+    if (!restoreDone.current) {
+      restoreDone.current = true
+      if (saved.transform) {
+        setTransform(saved.transform)
+        didAutoFit.current = true
+      }
+    }
   }, [topology])
 
   useEffect(() => {
     const el = viewportRef.current
     if (!el) return
-    setTransform({ x: el.clientWidth / 2, y: el.clientHeight / 2, k: 1 })
+    if (!loadGraphLayout().transform) {
+      setTransform({ x: el.clientWidth / 2, y: el.clientHeight / 2, k: 1 })
+    }
   }, [])
 
   useEffect(() => {
     let frame = 0
+    let lastAlpha = alphaRef.current
     const step = () => {
       const alpha = alphaRef.current
       if (alpha > 0.012) {
@@ -310,14 +360,24 @@ export function GraphView({
           byId,
           alpha,
           pinnedRef.current,
+          pinnedLayoutRef.current,
         )
         alphaRef.current = alpha * 0.965
         setNodes(nodesRef.current.map((n) => ({ ...n })))
+        lastAlpha = alphaRef.current
+      } else if (lastAlpha > 0.012) {
+        lastAlpha = 0
+        pinnedLayoutRef.current = new Set()
+        schedulePersist()
       }
       frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
+  }, [schedulePersist])
+
+  useEffect(() => {
+    return () => window.clearTimeout(persistTimer.current)
   }, [])
 
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes])
@@ -372,20 +432,25 @@ export function GraphView({
         const nextK = Math.min(3.2, Math.max(0.35, t.k * factor))
         const wx = (mx - t.x) / t.k
         const wy = (my - t.y) / t.k
-        return { k: nextK, x: mx - wx * nextK, y: my - wy * nextK }
+        const next = { k: nextK, x: mx - wx * nextK, y: my - wy * nextK }
+        transformRef.current = next
+        return next
       })
+      schedulePersist()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [schedulePersist])
 
   const endDrag = useCallback(() => {
     const wasNode = dragMode.current === 'node'
+    const wasPan = dragMode.current === 'pan'
     const moved = movedRef.current
     const nodeId = dragNodeId.current
     dragMode.current = 'none'
     dragNodeId.current = null
     pinnedRef.current = null
+    if (wasNode || wasPan) schedulePersist()
     if (!wasNode || moved || !nodeId) return
     const target = nodesRef.current.find((x) => x.id === nodeId)
     if (!target) return
@@ -393,7 +458,7 @@ export function GraphView({
     if (target.kind === 'project') onOpenProject(target.id)
     if (target.kind === 'tema') onOpenTema(target.id)
     if (target.kind === 'item') onOpenItem(target.id)
-  }, [onOpenAccount, onOpenProject, onOpenTema, onOpenItem])
+  }, [onOpenAccount, onOpenProject, onOpenTema, onOpenItem, schedulePersist])
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -404,7 +469,11 @@ export function GraphView({
       lastPointer.current = { x: e.clientX, y: e.clientY }
 
       if (dragMode.current === 'pan') {
-        setTransform((t) => ({ ...t, x: t.x + dx, y: t.y + dy }))
+        setTransform((t) => {
+          const next = { ...t, x: t.x + dx, y: t.y + dy }
+          transformRef.current = next
+          return next
+        })
         return
       }
 
@@ -421,7 +490,7 @@ export function GraphView({
           }
           return t
         })
-        alphaRef.current = Math.max(alphaRef.current, 0.25)
+        alphaRef.current = Math.max(alphaRef.current, 0.2)
       }
     }
     const onUp = () => {
@@ -451,9 +520,10 @@ export function GraphView({
     dragMode.current = 'node'
     dragNodeId.current = id
     pinnedRef.current = id
+    pinnedLayoutRef.current.delete(id)
     movedRef.current = false
     lastPointer.current = { x: e.clientX, y: e.clientY }
-    alphaRef.current = Math.max(alphaRef.current, 0.35)
+    alphaRef.current = Math.max(alphaRef.current, 0.25)
   }
 
   const fitView = useCallback(() => {
@@ -481,25 +551,33 @@ export function GraphView({
     )
     const cx = (minX + maxX) / 2
     const cy = (minY + maxY) / 2
-    setTransform({
+    const next = {
       k,
       x: el.clientWidth / 2 - cx * k,
       y: el.clientHeight / 2 - cy * k,
-    })
-  }, [visibleIds])
+    }
+    transformRef.current = next
+    setTransform(next)
+    schedulePersist()
+  }, [visibleIds, schedulePersist])
 
   useEffect(() => {
     if (didAutoFit.current) return
     const timer = window.setTimeout(() => {
+      if (didAutoFit.current) return
       fitView()
       didAutoFit.current = true
-    }, 700)
+    }, 500)
     return () => window.clearTimeout(timer)
   }, [fitView, topology])
 
   const reheat = () => {
+    pinnedLayoutRef.current = new Set()
     alphaRef.current = 1
-    window.setTimeout(() => fitView(), 750)
+    window.setTimeout(() => {
+      fitView()
+      schedulePersist()
+    }, 850)
   }
 
   return (
@@ -509,60 +587,64 @@ export function GraphView({
           <button type="button" className="linkish" onClick={onBack}>
             ← Workspace
           </button>
-          <h1>Grafo</h1>
+          <h1>Graph</h1>
           <p className="muted small">
-            {topology.counts.accounts} account · {topology.counts.projects} progetti ·{' '}
-            {topology.counts.temi} temi · {topology.counts.items} item ·{' '}
-            {topology.counts.open} aperti
+            {topology.counts.accounts} accounts · {topology.counts.projects} projects ·{' '}
+            {topology.counts.temi} temi · {topology.counts.items} items ·{' '}
+            {topology.counts.open} open
           </p>
         </div>
         <div className="graph-toolbar">
-          <div className="graph-legend" aria-label="Filtra per stato">
+          <div className="graph-legend" aria-label="Filter by status">
             <button
               type="button"
               className={`legend-chip ${filter === 'all' ? 'active' : ''}`}
               onClick={() => setFilter('all')}
             >
-              Tutti
+              All
             </button>
             <button
               type="button"
               className={`legend-chip ${filter === 'todo' ? 'active' : ''}`}
               onClick={() => setFilter('todo')}
             >
-              <span className="swatch todo" /> Da fare
+              <span className="swatch todo" /> To do
             </button>
             <button
               type="button"
               className={`legend-chip ${filter === 'suspended' ? 'active' : ''}`}
               onClick={() => setFilter('suspended')}
             >
-              <span className="swatch suspended" /> Sospeso
+              <span className="swatch suspended" /> Suspended
             </button>
             <button
               type="button"
               className={`legend-chip ${filter === 'done' ? 'active' : ''}`}
               onClick={() => setFilter('done')}
             >
-              <span className="swatch done" /> Fatto
+              <span className="swatch done" /> Done
             </button>
           </div>
           <div className="graph-actions">
-            <button type="button" className="ghost tiny-label" onClick={() => setShowLabels((v) => !v)}>
-              {showLabels ? 'Nascondi etichette' : 'Mostra etichette'}
+            <button
+              type="button"
+              className="ghost tiny-label"
+              onClick={() => setShowLabels((v) => !v)}
+            >
+              {showLabels ? 'Hide labels' : 'Show labels'}
             </button>
             <button type="button" className="ghost tiny-label" onClick={fitView}>
-              Adatta
+              Fit
             </button>
             <button type="button" className="ghost tiny-label" onClick={reheat}>
-              Riorganizza
+              Relayout
             </button>
           </div>
         </div>
       </header>
 
       <p className="muted small graph-hint">
-        Rotella = zoom · trascina lo sfondo = pan · trascina un nodo · clic = apri
+        Scroll = zoom · drag background = pan · drag node · click = open · layout is saved
       </p>
 
       <div
@@ -575,7 +657,7 @@ export function GraphView({
           width="100%"
           height="100%"
           role="img"
-          aria-label="Grafo interattivo Account Progetto Tema Item"
+          aria-label="Interactive graph of Account, Project, Tema, Item"
         >
           <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}>
             {topology.edges.map((e) => {
@@ -630,7 +712,7 @@ export function GraphView({
                   }}
                 >
                   <title>
-                    {n.kind.toUpperCase()}
+                    {n.kind}
                     {n.status ? ` · ${n.status}` : ''} — {n.label}
                   </title>
                   <circle
@@ -672,13 +754,13 @@ export function GraphView({
           <span className="swatch" style={{ background: 'var(--ink)' }} /> Account
         </span>
         <span>
-          <span className="swatch project" /> Progetto
+          <span className="swatch project" /> Project
         </span>
         <span>
           <span className="swatch tema" /> Tema
         </span>
         <span>
-          <span className="swatch todo" /> Item (colore = stato)
+          <span className="swatch todo" /> Item (color = status)
         </span>
       </div>
     </div>

@@ -37,9 +37,9 @@ function resolveTemaId(selection: NavSelection): string | null {
 }
 
 /**
- * Scorciatoie allineate al vault Obsidian di Federico (Slice 1):
- * Alt+K tema (ex Knowledge), Alt+I item, Alt+P progetto, Alt+A account.
- * Alt+S (SAL) e Alt+L (Lessons) restano per dopo.
+ * Shortcuts aligned with Federico’s Obsidian vault (Slice 1):
+ * Alt+K tema, Alt+I item, Alt+P project, Alt+A account.
+ * Alt+S (SAL) and Alt+L (Lessons) come later.
  */
 export function useAppShortcuts({
   enabled,
@@ -70,7 +70,7 @@ export function useAppShortcuts({
         const accountId = resolveAccountId(selection)
         if (!accountId) {
           onFlash?.(
-            'Apri un account (o un suo progetto) per creare un progetto. Oppure Alt+A.',
+            'Open an account (or one of its projects) to create a project. Or press Alt+A.',
           )
           return
         }
@@ -81,7 +81,7 @@ export function useAppShortcuts({
       if (key === 'k') {
         const projectId = resolveProjectId(selection)
         if (!projectId) {
-          onFlash?.('Apri un progetto per creare un tema (Alt+K).')
+          onFlash?.('Open a project to create a tema (Alt+K).')
           return
         }
         onCreate({ type: 'tema', projectId })
@@ -91,7 +91,7 @@ export function useAppShortcuts({
       if (key === 'i') {
         const projectId = resolveProjectId(selection)
         if (!projectId) {
-          onFlash?.('Apri un progetto o un tema per creare un item (Alt+I).')
+          onFlash?.('Open a project or tema to create an item (Alt+I).')
           return
         }
         onCreate({

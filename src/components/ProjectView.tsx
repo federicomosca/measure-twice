@@ -1,4 +1,5 @@
 import type { Account, Item, Project, Tema } from '../db/types'
+import { NotesEditor } from './NotesEditor'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -41,14 +42,14 @@ export function ProjectView({
         </div>
         <div className="pane-actions">
           <button type="button" className="ghost" onClick={onExport}>
-            Esporta Markdown
+            Export Markdown
           </button>
         </div>
       </header>
 
       <div className="meta-row meta-row-edit">
         <label className="inline-field">
-          <span>Inizio</span>
+          <span>Start</span>
           <input
             type="date"
             value={project.start_date ?? ''}
@@ -60,16 +61,17 @@ export function ProjectView({
             GitLab
           </a>
         )}
-        <span>{openCount} aperti</span>
+        <span>{openCount} open</span>
       </div>
 
       <label className="summary-field">
-        <span>Note</span>
-        <textarea
+        <span>Notes</span>
+        <NotesEditor
           value={project.summary}
           rows={3}
-          onChange={(e) => onNotesChange(e.target.value)}
-          placeholder="Note del progetto…"
+          placeholder="Project notes…"
+          aria-label="Project notes"
+          onChange={onNotesChange}
         />
       </label>
 
@@ -82,7 +84,7 @@ export function ProjectView({
         </div>
 
         {temi.length === 0 && (
-          <p className="empty-hint">Nessun tema. Creane uno per raggruppare gli item.</p>
+          <p className="empty-hint">No temi yet. Create one to group items.</p>
         )}
 
         <ul className="moc-list">
@@ -93,7 +95,7 @@ export function ProjectView({
                 <button type="button" className="moc-cluster" onClick={() => onOpenTema(tema.id)}>
                   <strong>{tema.title}</strong>
                   <span>
-                    {tema.items.length} item · {open} aperti
+                    {tema.items.length} items · {open} open
                   </span>
                 </button>
                 <ul className="moc-items">
@@ -112,7 +114,7 @@ export function ProjectView({
                       className="add-inline"
                       onClick={() => onCreateItem(tema.id)}
                     >
-                      + item in questo tema
+                      + item in this tema
                     </button>
                   </li>
                 </ul>
@@ -124,13 +126,13 @@ export function ProjectView({
 
       <section className="moc-section">
         <div className="section-head">
-          <h2>Quick Item</h2>
+          <h2>Quick Items</h2>
           <button type="button" className="ghost" onClick={() => onCreateItem(null)}>
             + Quick Item
           </button>
         </div>
         {looseItems.length === 0 ? (
-          <p className="empty-hint">Nessun Quick Item fuori dai temi.</p>
+          <p className="empty-hint">No Quick Items outside temi.</p>
         ) : (
           <ul className="moc-items flat">
             {looseItems.map((item) => (
