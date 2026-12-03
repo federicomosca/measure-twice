@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import {
   getRunningTimer,
+  listTimeEntriesForItem,
   startTimer,
   stopTimer,
   type TimeEntry,
 } from '../db/timeAndActivity'
 import { formatDateTime } from '../lib/formatDate'
-import { PriorityMark } from './PriorityMark'
 import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
 import { NotesEditor } from './NotesEditor'
+import { PriorityMark } from './PriorityMark'
 
 type Props = {
   item: Item
@@ -30,21 +31,93 @@ const STAGES: { value: ItemStage; label: string }[] = [
   { value: 'produzione', label: 'Production' },
 ]
 
+function parseEntryMs(iso: string): number {
+  // Stored as UTC without Z (from Date.toISOString().slice(0, 19))
+  const withZ = /Z$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : `${iso}Z`
+  const t = Date.parse(withZ)
+  return Number.isFinite(t) ? t : Date.now()
+}
+
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  if (h > 0) return `${h}:${pad(m)}:${pad(s)}`
+  return `${pad(m)}:${pad(s)}`
+}
+
+function IconTimer({ running }: { running: boolean }) {
+  return (
+    <svg
+      className="timer-icon"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden
+    >
+      <circle
+        cx="8"
+        cy="8.5"
+        r="5.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M8 5.8V8.5l2 1.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.2 2.4h3.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      {running ? (
+        <circle cx="8" cy="8.5" r="1.1" fill="currentColor" />
+      ) : null}
+    </svg>
+  )
+}
+
 export function ItemEditor({ item, project, temi, onChange, onBackToProject }: Props) {
   const [running, setRunning] = useState<TimeEntry | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const [history, setHistory] = useState<TimeEntry[]>([])
 
   useEffect(() => {
     setRunning(getRunningTimer(item.id))
+    setHistory(listTimeEntriesForItem(item.id))
   }, [item.id])
+
+  useEffect(() => {
+    if (!running) return
+    setNow(Date.now())
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [running])
 
   const toggleTimer = () => {
     if (running) {
       stopTimer(running.id)
       setRunning(null)
+      setHistory(listTimeEntriesForItem(item.id))
     } else {
       setRunning(startTimer(item.id))
+      setNow(Date.now())
+      setHistory(listTimeEntriesForItem(item.id))
     }
   }
+
+  const elapsedMs = running ? now - parseEntryMs(running.started_at) : 0
+  const elapsedLabel = running ? formatElapsed(elapsedMs) : '00:00'
 
   return (
     <div className="pane item-pane">
@@ -68,14 +141,6 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
           onChange={(e) => onChange({ title: e.target.value })}
           aria-label="Item title"
         />
-        <button
-          type="button"
-          className={`ghost ${running ? 'timer-on' : ''}`}
-          onClick={toggleTimer}
-          title={running ? 'Stop timer' : 'Start timer'}
-        >
-          {running ? 'Stop timer' : 'Start timer'}
-        </button>
       </div>
 
       <section className="props" aria-label="Properties">
@@ -165,6 +230,50 @@ export function ItemEditor({ item, project, temi, onChange, onBackToProject }: P
             <span className="muted">{formatDateTime(item.end_at) || '—'}</span>
           </div>
         </div>
+      </section>
+
+      <section className="timer-section" aria-label="Time tracker">
+        <div className="props-head">
+          <span>Time tracker</span>
+        </div>
+        <div className={`timer-row ${running ? 'running' : ''}`}>
+          <span className={`timer-glyph ${running ? 'on' : ''}`} aria-hidden>
+            <IconTimer running={Boolean(running)} />
+          </span>
+          <span
+            className={`timer-elapsed ${running ? 'live' : ''}`}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {elapsedLabel}
+          </span>
+          <button
+            type="button"
+            className={`ghost timer-toggle ${running ? 'timer-on' : ''}`}
+            onClick={toggleTimer}
+            title={running ? 'Stop timer' : 'Start timer'}
+            aria-pressed={Boolean(running)}
+          >
+            {running ? 'Stop' : 'Start'}
+          </button>
+        </div>
+        {history.length > 0 && (
+          <ul className="timer-history">
+            {history.slice(0, 5).map((entry) => {
+              const start = parseEntryMs(entry.started_at)
+              const end = entry.ended_at ? parseEntryMs(entry.ended_at) : null
+              const label = end
+                ? formatElapsed(end - start)
+                : 'running'
+              return (
+                <li key={entry.id}>
+                  <span className="muted">{formatDateTime(entry.started_at)}</span>
+                  <span>{label}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </section>
 
       <label className="body-field">

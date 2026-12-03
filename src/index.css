@@ -577,6 +577,81 @@ a {
   color: var(--accent);
 }
 
+.timer-section {
+  margin: 0 0 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.timer-section .props-head {
+  border-bottom: 1px solid var(--line);
+}
+
+.timer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.timer-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--paper-2);
+  flex: 0 0 auto;
+}
+
+.timer-glyph.on {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.timer-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  min-width: 4.5rem;
+}
+
+.timer-elapsed.live {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.timer-toggle {
+  margin-left: auto;
+}
+
+.timer-history {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.85rem 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
+.timer-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  font-size: 0.78rem;
+}
+
+.timer-history li + li {
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
 @media (max-width: 900px) {
   .pipeline-board {
     grid-template-columns: 1fr;
