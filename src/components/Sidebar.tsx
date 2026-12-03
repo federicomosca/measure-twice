@@ -157,6 +157,14 @@ export function Sidebar({
         </button>
         <button
           type="button"
+          className={`theme-toggle ${isSel('graph') ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'graph' })}
+          title="Grafo"
+        >
+          Grafo
+        </button>
+        <button
+          type="button"
           className="theme-toggle"
           onClick={onToggleTheme}
           title="Cambia tema"

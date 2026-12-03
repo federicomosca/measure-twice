@@ -844,7 +844,7 @@ kbd {
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper-2);
+  background: var(--paper);
 }
 
 .graph-svg {
@@ -854,6 +854,69 @@ kbd {
 
 .graph-node text {
   font-family: var(--font-ui);
+  pointer-events: none;
+}
+
+.graph-node.dim {
+  opacity: 0.28;
+}
+
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+}
+
+.legend-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.swatch {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.swatch.todo {
+  background: var(--todo);
+}
+
+.swatch.done {
+  background: var(--done);
+}
+
+.swatch.suspended {
+  background: var(--suspended);
+}
+
+.graph-cols {
+  position: relative;
+  height: 1.1rem;
+  margin: 0.15rem 0 0.35rem;
+}
+
+.graph-cols span {
+  position: absolute;
+  top: 0;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 860px) {

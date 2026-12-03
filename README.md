@@ -39,6 +39,12 @@ Apri `http://127.0.0.1:5173`.
 - Scorciatoie: `Alt+K` tema, `Alt+I` item, `Alt+P` progetto, `Alt+A` account
 - UI essenziale stile Obsidian (pannello Proprietà) + toggle tema **Chiaro/Scuro**
 
-## Fuori scope Slice 1
+## Slice 2 (grafo)
 
-Grafo, timer, cronologia 7 giorni, SAL (`Alt+S`), Lessons (`Alt+L`), vista pipeline, import Obsidian (V1), sync.
+- Home → **Grafo**: overview a livelli Account → Progetto → Tema → Item
+- Colori item per stato; filtro Tutti / Da fare / Sospeso / Fatto
+- Click su qualsiasi nodo per aprire l’entità
+
+## Fuori scope ancora
+
+Timer, cronologia 7 giorni, SAL (`Alt+S`), Lessons (`Alt+L`), vista pipeline, import Obsidian (V1), sync.

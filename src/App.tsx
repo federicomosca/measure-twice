@@ -257,8 +257,10 @@ export default function App() {
           <GraphView
             tree={tree}
             onBack={() => setSelection({ kind: 'home' })}
-            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onOpenAccount={(id) => setSelection({ kind: 'account', id })}
             onOpenProject={(id) => setSelection({ kind: 'project', id })}
+            onOpenTema={(id) => setSelection({ kind: 'tema', id })}
+            onOpenItem={(id) => setSelection({ kind: 'item', id })}
           />
         )}
 
