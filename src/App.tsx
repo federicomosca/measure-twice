@@ -25,6 +25,7 @@ import {
   useAppShortcuts,
   type ShortcutCreate,
 } from './hooks/useAppShortcuts'
+import { useTheme } from './hooks/useTheme'
 import { formatDateTime } from './lib/formatDate'
 
 type DialogState = ShortcutCreate | null
@@ -37,6 +38,7 @@ export default function App() {
   const [dialog, setDialog] = useState<DialogState>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
+  const { theme, toggle: toggleTheme } = useTheme()
 
   const refresh = useCallback(() => {
     setTree(listTree())
@@ -156,6 +158,8 @@ export default function App() {
         onCreateItem={(projectId, temaId) =>
           setDialog({ type: 'item', projectId, temaId })
         }
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <main className="main">
@@ -164,9 +168,8 @@ export default function App() {
             <p className="eyebrow">Workspace</p>
             <h1>MTCO</h1>
             <p className="lede">
-              Measure Twice Cut Once — naviga Account → Progetto → Tema → Item.
-              Gli account possono essere clienti o interni. SQLite locale nel browser
-              (sql.js). I dati restano solo sul dispositivo.
+              Account → Progetto → Tema → Item. Dati solo locali. UI essenziale,
+              stile Obsidian.
             </p>
             <div className="home-stats">
               <div>

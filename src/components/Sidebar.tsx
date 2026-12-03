@@ -9,6 +9,8 @@ type Props = {
   onCreateProject: (accountId: string) => void
   onCreateTema: (projectId: string) => void
   onCreateItem: (projectId: string, temaId: string | null) => void
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
 }
 
 function statusDot(status: string): string {
@@ -29,6 +31,8 @@ export function Sidebar({
   onCreateProject,
   onCreateTema,
   onCreateItem,
+  theme,
+  onToggleTheme,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
@@ -98,14 +102,24 @@ export function Sidebar({
 
   return (
     <aside className="sidebar">
-      <button
-        type="button"
-        className={`brand ${isSel('home') ? 'active' : ''}`}
-        onClick={() => onSelect({ kind: 'home' })}
-      >
-        <span className="brand-mark">MTCO</span>
-        <span className="brand-sub">Measure Twice</span>
-      </button>
+      <div className="brand">
+        <button
+          type="button"
+          className={`ghost ${isSel('home') ? 'active' : ''}`}
+          style={{ flex: 1, justifyContent: 'flex-start', border: 0, padding: '0.1rem 0' }}
+          onClick={() => onSelect({ kind: 'home' })}
+        >
+          <span className="brand-mark">MTCO</span>
+        </button>
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={onToggleTheme}
+          title="Cambia tema"
+        >
+          {theme === 'light' ? 'Scuro' : 'Chiaro'}
+        </button>
+      </div>
 
       <div className="sidebar-toolbar">
         <span className="sidebar-label">Account</span>
