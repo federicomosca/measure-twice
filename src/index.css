@@ -1012,12 +1012,47 @@ a {
   min-width: 0;
 }
 
+.timeline-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.85rem;
+}
+
+.timeline-mode-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.timeline-mode-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong, var(--line));
+  background: var(--paper-2);
+}
+
+.timeline-mode-btn.active {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 600;
+}
+
 .timeline-day h3 {
   margin: 0.85rem 0 0.35rem;
   font-size: 0.8rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.timeline-day:first-child h3 {
+  margin-top: 0;
 }
 
 .timeline-bucket {

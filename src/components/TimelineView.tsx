@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { TreeAccount } from '../db/types'
 import {
   listTimeEntriesLastDays,
@@ -10,6 +10,8 @@ type Props = {
   onOpenProject: (projectId: string) => void
   onBack: () => void
 }
+
+type TimelineMode = 'project' | 'tema' | 'day'
 
 type ItemLoc = {
   projectId: string
@@ -37,6 +39,12 @@ type ProjectBucket = {
   ms: number
   days: number
 }
+
+const MODES: { id: TimelineMode; label: string }[] = [
+  { id: 'project', label: 'By project' },
+  { id: 'tema', label: 'By Tema' },
+  { id: 'day', label: 'By day' },
+]
 
 function buildItemIndex(tree: TreeAccount[]): Map<string, ItemLoc> {
   const map = new Map<string, ItemLoc>()
@@ -167,10 +175,16 @@ function aggregateProject(
   }
   return [...map.values()]
     .map(({ daySet, ...rest }) => ({ ...rest, days: daySet.size }))
-    .sort((a, b) => b.days - a.days || b.ms - a.ms || a.projectName.localeCompare(b.projectName))
+    .sort(
+      (a, b) =>
+        b.days - a.days ||
+        b.ms - a.ms ||
+        a.projectName.localeCompare(b.projectName),
+    )
 }
 
 export function TimelineView({ tree, onOpenProject, onBack }: Props) {
+  const [mode, setMode] = useState<TimelineMode>('project')
   const index = useMemo(() => buildItemIndex(tree), [tree])
   const timers = useMemo(() => listTimeEntriesLastDays(7), [tree])
 
@@ -196,6 +210,12 @@ export function TimelineView({ tree, onOpenProject, onBack }: Props) {
       .filter((d) => d.buckets.length > 0)
   }, [timers, index])
 
+  const empty = (
+    <p className="empty-hint">
+      No timer time in the last 7 days. Start a timer on an item.
+    </p>
+  )
+
   return (
     <div className="pane timeline-pane">
       <header className="pane-header">
@@ -205,94 +225,122 @@ export function TimelineView({ tree, onOpenProject, onBack }: Props) {
           </button>
           <h1>Last 7 days</h1>
           <p className="muted small">
-            Duration and days worked by project and Tema
+            Duration and days worked — pick a view
           </p>
         </div>
       </header>
 
+      <div
+        className="timeline-mode-bar"
+        role="tablist"
+        aria-label="Timeline view"
+      >
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="tab"
+            aria-selected={mode === m.id}
+            className={
+              mode === m.id ? 'timeline-mode-btn active' : 'timeline-mode-btn'
+            }
+            onClick={() => setMode(m.id)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
       <section
         className="moc-section"
         style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}
+        role="tabpanel"
       >
-        <h2>By project</h2>
-        {byProject.length === 0 ? (
-          <p className="empty-hint">
-            No timer time in the last 7 days. Start a timer on an item.
-          </p>
-        ) : (
-          <ul className="moc-items flat">
-            {byProject.map((b) => (
-              <li key={b.projectId}>
-                <button type="button" onClick={() => onOpenProject(b.projectId)}>
-                  <span className="muted small timeline-meta">
-                    <span>{formatDays(b.days)}</span>
-                    <span aria-hidden>·</span>
-                    <span>{formatDuration(b.ms)}</span>
-                  </span>
-                  <span className="timeline-bucket">
-                    <strong>{b.projectName}</strong>
-                    <span className="muted small">{b.accountName}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {byTema.length > 0 && (
-        <section className="moc-section">
-          <h2>By Tema</h2>
-          <ul className="moc-items flat">
-            {byTema.map((b) => (
-              <li key={b.key}>
-                <button type="button" onClick={() => onOpenProject(b.projectId)}>
-                  <span className="muted small timeline-meta">
-                    <span>{formatDays(b.days)}</span>
-                    <span aria-hidden>·</span>
-                    <span>{formatDuration(b.ms)}</span>
-                  </span>
-                  <span className="timeline-bucket">
-                    <strong>
-                      {b.projectName} · {b.temaTitle}
-                    </strong>
-                    <span className="muted small">{b.accountName}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {byDay.length > 0 && (
-        <section className="moc-section">
-          <h2>By day</h2>
-          {byDay.map(({ day, buckets }) => (
-            <div key={day} className="timeline-day">
-              <h3>{day}</h3>
-              <ul className="moc-items flat">
-                {buckets.map((b) => (
-                  <li key={`${day}-${b.key}`}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenProject(b.projectId)}
-                    >
-                      <span className="muted small">{formatDuration(b.ms)}</span>
-                      <span className="timeline-bucket">
-                        <strong>
-                          {b.projectName} · {b.temaTitle}
-                        </strong>
-                        <span className="muted small">{b.accountName}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        {mode === 'project' &&
+          (byProject.length === 0 ? (
+            empty
+          ) : (
+            <ul className="moc-items flat">
+              {byProject.map((b) => (
+                <li key={b.projectId}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenProject(b.projectId)}
+                  >
+                    <span className="muted small timeline-meta">
+                      <span>{formatDays(b.days)}</span>
+                      <span aria-hidden>·</span>
+                      <span>{formatDuration(b.ms)}</span>
+                    </span>
+                    <span className="timeline-bucket">
+                      <strong>{b.projectName}</strong>
+                      <span className="muted small">{b.accountName}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           ))}
-        </section>
-      )}
+
+        {mode === 'tema' &&
+          (byTema.length === 0 ? (
+            empty
+          ) : (
+            <ul className="moc-items flat">
+              {byTema.map((b) => (
+                <li key={b.key}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenProject(b.projectId)}
+                  >
+                    <span className="muted small timeline-meta">
+                      <span>{formatDays(b.days)}</span>
+                      <span aria-hidden>·</span>
+                      <span>{formatDuration(b.ms)}</span>
+                    </span>
+                    <span className="timeline-bucket">
+                      <strong>
+                        {b.projectName} · {b.temaTitle}
+                      </strong>
+                      <span className="muted small">{b.accountName}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ))}
+
+        {mode === 'day' &&
+          (byDay.length === 0 ? (
+            empty
+          ) : (
+            byDay.map(({ day, buckets }) => (
+              <div key={day} className="timeline-day">
+                <h3>{day}</h3>
+                <ul className="moc-items flat">
+                  {buckets.map((b) => (
+                    <li key={`${day}-${b.key}`}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject(b.projectId)}
+                      >
+                        <span className="muted small">
+                          {formatDuration(b.ms)}
+                        </span>
+                        <span className="timeline-bucket">
+                          <strong>
+                            {b.projectName} · {b.temaTitle}
+                          </strong>
+                          <span className="muted small">{b.accountName}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          ))}
+      </section>
     </div>
   )
 }
