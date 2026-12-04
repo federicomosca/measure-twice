@@ -180,7 +180,11 @@ export default function App() {
     const { sal, created } = getOrCreateTodaySal()
     refresh()
     setSelection({ kind: 'sal', id: sal.id })
-    showFlash(created ? 'Created today’s SAL' : 'Opened today’s SAL')
+    showFlash(
+      created
+        ? 'Created today’s SAL (carried forward from previous)'
+        : 'Opened today’s SAL',
+    )
   }, [refresh, showFlash])
 
   const openQuickNote = useCallback(() => {

@@ -891,6 +891,62 @@ function todayLocalDay(): string {
   return `${y}-${m}-${day}`
 }
 
+/** Most recent SAL strictly before this calendar day (YYYY-MM-DD). */
+export function getLatestSalBefore(day: string): Sal | null {
+  const rows = allRows(
+    `SELECT * FROM sals
+     WHERE substr(day, 1, 10) < :day
+     ORDER BY day DESC, created_at DESC
+     LIMIT 1`,
+    { ':day': day },
+  )
+  return rows[0] ? mapSal(rows[0]) : null
+}
+
+/**
+ * Copy tiles from a previous SAL onto a new one (statuses, notes, colors, order).
+ * Skips projects that no longer exist; syncSalEntries fills any new projects after.
+ */
+export function cloneSalEntriesFrom(
+  sourceSalId: string,
+  targetSalId: string,
+): number {
+  const source = listSalEntries(sourceSalId)
+  if (source.length === 0) return 0
+  const liveProjectIds = new Set(
+    allRows(`SELECT id FROM projects`).map((r) => String(r.id)),
+  )
+  const db = getDatabase()
+  let cloned = 0
+  for (const entry of source) {
+    if (!liveProjectIds.has(entry.project_id)) continue
+    db.run(
+      `INSERT INTO sal_entries (
+        id, sal_id, project_id, hot, developments, uat, in_production, closed,
+        notes, color, sort_order
+      ) VALUES (
+        :id, :sal_id, :project_id, :hot, :developments, :uat, :in_production, :closed,
+        :notes, :color, :sort_order
+      )`,
+      {
+        ':id': uuid(),
+        ':sal_id': targetSalId,
+        ':project_id': entry.project_id,
+        ':hot': entry.hot ? 1 : 0,
+        ':developments': entry.developments ? 1 : 0,
+        ':uat': entry.uat ? 1 : 0,
+        ':in_production': entry.in_production ? 1 : 0,
+        ':closed': entry.closed ? 1 : 0,
+        ':notes': entry.notes,
+        ':color': entry.color,
+        ':sort_order': entry.sort_order,
+      },
+    )
+    cloned += 1
+  }
+  return cloned
+}
+
 /** Create today's SAL only if missing; otherwise return the existing one. */
 export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
   const day = todayLocalDay()
@@ -899,6 +955,8 @@ export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
     syncSalEntries(existing.id)
     return { sal: existing, created: false }
   }
+
+  const previous = getLatestSalBefore(day)
   const id = uuid()
   const created_at = nowIso()
   const title = `${day} SAL`
@@ -909,11 +967,16 @@ export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
       ':id': id,
       ':day': day,
       ':title': title,
-      ':body': '',
+      ':body': previous?.body ?? '',
       ':created_at': created_at,
       ':updated_at': created_at,
     },
   )
+  // Prefill tiles from the previous SAL (Obsidian: clone last SAL forward).
+  if (previous) {
+    cloneSalEntriesFrom(previous.id, id)
+  }
+  // Add any projects that did not exist on the previous SAL.
   syncSalEntries(id)
   persistDatabase()
   return { sal: getSal(id)!, created: true }
