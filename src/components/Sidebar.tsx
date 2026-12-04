@@ -1,7 +1,6 @@
 import {
   useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
   type DragEvent,
@@ -361,11 +360,9 @@ export function Sidebar({
   onQuickNote,
   onOpenTodaySal,
 }: Props) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
-  /** Startup collapse defaults applied once per app open. */
-  const [defaultsReady, setDefaultsReady] = useState(false)
-  const defaultsAppliedRef = useRef(false)
 
   const allProjects = useMemo(
     () =>
@@ -398,39 +395,29 @@ export function Sidebar({
   )
   const allIds = useMemo(() => collectProjectTreeIds(projects), [projects])
 
-  // Until defaults land, keep everything collapsed (avoids expand-all flash).
-  const expanded = (id: string) =>
-    defaultsReady ? collapsed[id] !== true : false
+  const expanded = (id: string) => expandedIds[id] === true
 
   const toggle = (id: string) => {
-    setCollapsed((prev) => ({ ...prev, [id]: prev[id] !== true }))
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
   const collapseIds = (ids: string[]) => {
-    setCollapsed((prev) => {
-      const next = { ...prev }
-      for (const id of ids) next[id] = true
-      return next
-    })
-  }
-
-  const expandIds = (ids: string[]) => {
-    setCollapsed((prev) => {
+    setExpandedIds((prev) => {
       const next = { ...prev }
       for (const id of ids) delete next[id]
       return next
     })
   }
 
-  useEffect(() => {
-    if (defaultsAppliedRef.current || projects.length === 0) return
-    defaultsAppliedRef.current = true
-    const next: Record<string, boolean> = {}
-    for (const id of collectProjectTreeIds(projects)) next[id] = true
-    setCollapsed(next)
-    setDefaultsReady(true)
-  }, [projects])
+  const expandIds = (ids: string[]) => {
+    setExpandedIds((prev) => {
+      const next = { ...prev }
+      for (const id of ids) next[id] = true
+      return next
+    })
+  }
 
+  // Reveal ancestors only when the current selection is nested (not on cold start).
   useEffect(() => {
     if (selection.kind === 'tema') {
       for (const p of projects) {
