@@ -684,6 +684,9 @@ export default function App() {
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
             onOpenItem={(id) => navigate({ kind: 'item', id })}
+            onCreateItem={(projectId, temaId) =>
+              setDialog({ type: 'item', projectId, temaId })
+            }
             onChanged={refresh}
           />
         )}

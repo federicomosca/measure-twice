@@ -5,6 +5,7 @@ import {
   type SchematicGroup,
   type SchematicTemaSection,
 } from '../db/queries'
+import { IconPlus } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
 
@@ -14,6 +15,8 @@ type Props = {
   onBack: () => void
   onOpenProject: (id: string) => void
   onOpenItem: (id: string) => void
+  /** Create item already bound to project + Tema (temaId null = Quick Items). */
+  onCreateItem: (projectId: string, temaId: string | null) => void
   onChanged: () => void
 }
 
@@ -22,6 +25,7 @@ export function SchematicView({
   onBack,
   onOpenProject,
   onOpenItem,
+  onCreateItem,
   onChanged,
 }: Props) {
   const groups = useMemo(() => listSchematicOpenTasks(), [tick])
@@ -52,6 +56,7 @@ export function SchematicView({
                   group={g}
                   onOpenProject={onOpenProject}
                   onOpenItem={onOpenItem}
+                  onCreateItem={onCreateItem}
                   onToggleHot={() => {
                     setProjectHot(g.project.id, false)
                     onChanged()
@@ -67,6 +72,7 @@ export function SchematicView({
                 group={g}
                 onOpenProject={onOpenProject}
                 onOpenItem={onOpenItem}
+                onCreateItem={onCreateItem}
                 onToggleHot={() => {
                   setProjectHot(g.project.id, !g.project.hot)
                   onChanged()
@@ -87,11 +93,13 @@ function SchematicProject({
   group,
   onOpenProject,
   onOpenItem,
+  onCreateItem,
   onToggleHot,
 }: {
   group: SchematicGroup
   onOpenProject: (id: string) => void
   onOpenItem: (id: string) => void
+  onCreateItem: (projectId: string, temaId: string | null) => void
   onToggleHot: () => void
 }) {
   return (
@@ -124,8 +132,10 @@ function SchematicProject({
           {group.sections.map((section) => (
             <SchematicTemaBlock
               key={section.temaId ?? 'quick-items'}
+              projectId={group.project.id}
               section={section}
               onOpenItem={onOpenItem}
+              onCreateItem={onCreateItem}
             />
           ))}
         </div>
@@ -135,12 +145,17 @@ function SchematicProject({
 }
 
 function SchematicTemaBlock({
+  projectId,
   section,
   onOpenItem,
+  onCreateItem,
 }: {
+  projectId: string
   section: SchematicTemaSection
   onOpenItem: (id: string) => void
+  onCreateItem: (projectId: string, temaId: string | null) => void
 }) {
+  const isTema = section.temaId != null
   return (
     <div className="schematic-tema">
       <h3 className="schematic-tema-heading">{section.temaTitle}</h3>
@@ -154,6 +169,18 @@ function SchematicTemaBlock({
             </button>
           </li>
         ))}
+        {isTema ? (
+          <li>
+            <button
+              type="button"
+              className="add-inline add-action"
+              onClick={() => onCreateItem(projectId, section.temaId)}
+            >
+              <IconPlus className="kind-icon" />
+              New item
+            </button>
+          </li>
+        ) : null}
       </ul>
     </div>
   )
