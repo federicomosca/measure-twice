@@ -557,7 +557,7 @@ export default function App() {
                 aria-label="Time"
               >
                 <IconTimeline />
-                <span className="home-nav-label">Last 7 days</span>
+                <span className="home-nav-label">Time</span>
               </button>
               <button
                 type="button"
