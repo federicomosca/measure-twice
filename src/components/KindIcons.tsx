@@ -131,24 +131,35 @@ export function IconSchematic(props: IconProps) {
   )
 }
 
-/** SAL nav — hammer (work log / day’s craft) */
+/** SAL nav — clean proportional hammer (work log / day’s craft) */
 export function IconSal(props: IconProps) {
   return (
     <Svg {...props}>
       {/* head */}
-      <path
-        d="M3.2 4.1h6.2l.9 1.6H8.4L7.2 8.2H4.4L3.2 5.7Z"
+      <rect
+        x="1.8"
+        y="3.6"
+        width="8.4"
+        height="3.4"
+        rx="0.85"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
+        strokeWidth="1.25"
       />
-      {/* handle */}
+      {/* cheek / neck */}
       <path
-        d="M7.8 7.6 12.6 13.2"
+        d="M5.4 7v1.6"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      {/* handle */}
+      <path
+        d="M5.4 8.6 12.6 13.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
         strokeLinecap="round"
       />
     </Svg>
