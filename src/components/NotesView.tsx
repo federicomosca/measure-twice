@@ -105,6 +105,7 @@ type EditorProps = {
   tree: TreeAccount[]
   onChange: (patch: Partial<Pick<Note, 'title' | 'body' | 'project_id'>>) => void
   onBack: () => void
+  backLabel?: string
   onDelete?: () => void
   /** When true, focus the body for fast capture. */
   focusBody?: boolean
@@ -115,6 +116,7 @@ export function NoteEditorView({
   tree,
   onChange,
   onBack,
+  backLabel = 'Notes',
   onDelete,
   focusBody = false,
 }: EditorProps) {
@@ -129,7 +131,7 @@ export function NoteEditorView({
     <div className="pane">
       <header className="pane-header">
         <div>
-          <PaneBackNav kind="Note" backLabel="Notes" onBack={onBack} />
+          <PaneBackNav kind="Note" backLabel={backLabel} onBack={onBack} />
           <TitleInput
             value={note.title}
             aria-label="Note title"

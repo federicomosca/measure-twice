@@ -43,6 +43,7 @@ type EditorProps = {
   sourceItem: Item | null
   onChange: (patch: Partial<Pick<Lesson, 'title' | 'body'>>) => void
   onBack: () => void
+  backLabel?: string
   onDelete?: () => void
   onOpenSourceItem: (id: string) => void
 }
@@ -52,6 +53,7 @@ export function LessonEditorView({
   sourceItem,
   onChange,
   onBack,
+  backLabel = 'Lessons',
   onDelete,
   onOpenSourceItem,
 }: EditorProps) {
@@ -59,7 +61,7 @@ export function LessonEditorView({
     <div className="pane">
       <header className="pane-header">
         <div>
-          <PaneBackNav kind="Lesson" backLabel="Lessons" onBack={onBack} />
+          <PaneBackNav kind="Lesson" backLabel={backLabel} onBack={onBack} />
           <TitleInput
             value={lesson.title}
             aria-label="Lesson title"

@@ -34,7 +34,7 @@ export function SchematicView({
           <button type="button" className="linkish" onClick={onBack}>
             ← Workspace
           </button>
-          <h1>Schematic</h1>
+          <h1>Next steps</h1>
           <p className="muted small">Open tasks by project. Mark projects Hot to pin them.</p>
         </div>
       </header>

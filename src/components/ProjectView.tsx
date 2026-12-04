@@ -16,7 +16,10 @@ type Props = {
   account: Account | null
   temi: Array<Tema & { items: Item[] }>
   looseItems: Item[]
+  /** History Back; crumbs use onOpenAccount for tree ascent. */
   onBackToAccount?: () => void
+  backLabel?: string
+  onOpenAccount?: () => void
   onOpenItem: (id: string) => void
   onOpenTema: (id: string) => void
   onCreateTema: () => void
@@ -34,6 +37,8 @@ export function ProjectView({
   temi,
   looseItems,
   onBackToAccount,
+  backLabel,
+  onOpenAccount,
   onOpenItem,
   onOpenTema,
   onCreateTema,
@@ -57,9 +62,14 @@ export function ProjectView({
             <PaneBackNav
               kind="Project"
               kindIcon={<IconProject className="kind-icon" />}
-              backLabel={account.name}
+              backLabel={backLabel ?? account.name}
               onBack={onBackToAccount}
-              crumbs={[{ label: account.name, onClick: onBackToAccount }]}
+              crumbs={[
+                {
+                  label: account.name,
+                  onClick: onOpenAccount ?? onBackToAccount,
+                },
+              ]}
             />
           ) : (
             <p className="eyebrow">{account?.name ?? 'Account'}</p>

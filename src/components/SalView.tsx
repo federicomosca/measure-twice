@@ -70,6 +70,7 @@ type EditorProps = {
   tree: TreeAccount[]
   tick: number
   onBack: () => void
+  backLabel?: string
   onOpenTema: (id: string) => void
   onOpenProject: (id: string) => void
   onChanged: () => void
@@ -80,6 +81,7 @@ export function SalEditorView({
   tree,
   tick,
   onBack,
+  backLabel = 'SAL history',
   onOpenTema,
   onOpenProject,
   onChanged,
@@ -99,7 +101,7 @@ export function SalEditorView({
 
   return (
     <div className="pane sal-pane">
-      <PaneBackNav kind="SAL" backLabel="SAL history" onBack={onBack} />
+      <PaneBackNav kind="SAL" backLabel={backLabel} onBack={onBack} />
       <h1 className="sal-day-title">{sal.title}</h1>
       <p className="muted small">Day {sal.day}</p>
 

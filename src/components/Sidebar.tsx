@@ -10,6 +10,8 @@ import {
   IconPipeline,
   IconProject,
   IconSal,
+  IconCollapse,
+  IconExpand,
   IconSchematic,
   IconSettings,
   IconTema,
@@ -64,54 +66,6 @@ function ItemStatusIcon({
 
 function Chevron({ open }: { open: boolean }) {
   return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
-}
-
-/** Obsidian-style collapse — chevrons converging (Lucide chevrons-down-up). */
-function IconCollapse() {
-  return (
-    <svg className="toolbar-icon" viewBox="0 0 16 16" aria-hidden>
-      <path
-        d="M4.5 10.75 8 7.25l3.5 3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M4.5 5.25 8 8.75l3.5-3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-/** Obsidian-style expand — chevrons diverging (Lucide chevrons-up-down). */
-function IconExpand() {
-  return (
-    <svg className="toolbar-icon" viewBox="0 0 16 16" aria-hidden>
-      <path
-        d="M4.5 6.75 8 3.25l3.5 3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M4.5 9.25 8 12.75l3.5-3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
 }
 
 function collectTreeIds(tree: TreeAccount[]): string[] {
@@ -335,8 +289,8 @@ export function Sidebar({
           type="button"
           className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'schematic' })}
-          title="Schematic"
-          aria-label="Schematic"
+          title="Next steps"
+          aria-label="Next steps"
         >
           <IconSchematic />
         </button>
@@ -398,7 +352,7 @@ export function Sidebar({
             title="Collapse all"
             aria-label="Collapse all"
           >
-            <IconCollapse />
+            <IconCollapse className="toolbar-icon" />
           </button>
           <button
             type="button"
@@ -407,7 +361,7 @@ export function Sidebar({
             title="Expand all"
             aria-label="Expand all"
           >
-            <IconExpand />
+            <IconExpand className="toolbar-icon" />
           </button>
           <button type="button" className="ghost" onClick={onCreateAccount} title="New account">
             +
@@ -456,7 +410,7 @@ export function Sidebar({
                   aria-label="Collapse this account"
                   onClick={() => collapseAccount(account)}
                 >
-                  <IconCollapse />
+                  <IconCollapse className="toolbar-icon" />
                 </button>
                 <button
                   type="button"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
 import { ItemEditor } from './components/ItemEditor'
@@ -90,6 +90,7 @@ import {
   formatDateTime,
   formatNoteTitleNow,
 } from './lib/formatDate'
+import { navKey, navTitle } from './lib/navLabel'
 import {
   applyLifecycleFollowUpPref,
   createLifecycleFollowUp,
@@ -128,12 +129,48 @@ export default function App() {
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
+  /** Length mirror so Back labels re-render; stack lives in the ref. */
+  const [navHistoryLen, setNavHistoryLen] = useState(0)
+  const navHistoryRef = useRef<NavSelection[]>([])
   const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(() => {
     setTree(listTree())
     setTick((t) => t + 1)
   }, [])
+
+  /** Push current view, then open next (Obsidian-like history). */
+  const navigate = useCallback((next: NavSelection) => {
+    setSelection((curr) => {
+      if (navKey(curr) === navKey(next)) return curr
+      navHistoryRef.current = [...navHistoryRef.current, curr]
+      setNavHistoryLen(navHistoryRef.current.length)
+      return next
+    })
+  }, [])
+
+  /** Change selection without pushing (delete-after, seed reset). */
+  const replaceNav = useCallback((next: NavSelection) => {
+    setSelection(next)
+  }, [])
+
+  /** Pop history; if empty, run hierarchical/default fallback. */
+  const goBack = useCallback((fallback?: () => void) => {
+    const stack = navHistoryRef.current
+    if (stack.length === 0) {
+      fallback?.()
+      return
+    }
+    const prev = stack[stack.length - 1]!
+    navHistoryRef.current = stack.slice(0, -1)
+    setNavHistoryLen(navHistoryRef.current.length)
+    setSelection(prev)
+  }, [])
+
+  const historyBackLabel =
+    navHistoryLen > 0
+      ? navTitle(navHistoryRef.current[navHistoryLen - 1]!)
+      : null
 
   useEffect(() => {
     let cancelled = false
@@ -189,7 +226,7 @@ export default function App() {
   const openTodaySal = useCallback(() => {
     const { sal, created, prefilled } = getOrCreateTodaySal()
     refresh()
-    setSelection({ kind: 'sal', id: sal.id })
+    navigate({ kind: 'sal', id: sal.id })
     showFlash(
       created
         ? prefilled
@@ -197,19 +234,19 @@ export default function App() {
           : 'Created today’s SAL'
         : 'Opened today’s SAL',
     )
-  }, [refresh, showFlash])
+  }, [navigate, refresh, showFlash])
 
   const openQuickNote = useCallback(() => {
     const { note, created } = getOrCreateTodayQuickNote()
     refresh()
     setNoteFocusBody(true)
-    setSelection({ kind: 'note', id: note.id })
+    navigate({ kind: 'note', id: note.id })
     showFlash(
       created
         ? 'Created today’s Quick Note'
         : 'Opened today’s Quick Note',
     )
-  }, [refresh, showFlash])
+  }, [navigate, refresh, showFlash])
 
   useAppShortcuts({
     enabled: ready && !error,
@@ -222,7 +259,7 @@ export default function App() {
     onCreate: setDialog,
     onFlash: showFlash,
     onSal: openTodaySal,
-    onLessons: () => setSelection({ kind: 'lessons' }),
+    onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openQuickNote,
     onQuickSwitcher: () => {
       if (dialog != null || lifecyclePrompt != null || deletePrompt != null) {
@@ -240,15 +277,15 @@ export default function App() {
     if (dialog.type === 'account') {
       const acc = createAccount(value)
       refresh()
-      setSelection({ kind: 'account', id: acc.id })
+      navigate({ kind: 'account', id: acc.id })
     } else if (dialog.type === 'project') {
       const prj = createProject({ account_id: dialog.accountId, name: value })
       refresh()
-      setSelection({ kind: 'project', id: prj.id })
+      navigate({ kind: 'project', id: prj.id })
     } else if (dialog.type === 'tema') {
       const tema = createTema(dialog.projectId, value)
       refresh()
-      setSelection({ kind: 'tema', id: tema.id })
+      navigate({ kind: 'tema', id: tema.id })
     } else if (dialog.type === 'item') {
       const itm = createItem({
         project_id: dialog.projectId,
@@ -256,12 +293,12 @@ export default function App() {
         title: value,
       })
       refresh()
-      setSelection({ kind: 'item', id: itm.id })
+      navigate({ kind: 'item', id: itm.id })
     } else if (dialog.type === 'note') {
       const n = createNote(value.trim() || formatNoteTitleNow(), '', null)
       refresh()
       setNoteFocusBody(false)
-      setSelection({ kind: 'note', id: n.id })
+      navigate({ kind: 'note', id: n.id })
     }
     setDialog(null)
   }
@@ -289,7 +326,7 @@ export default function App() {
       <Sidebar
         tree={tree}
         selection={selection}
-        onSelect={setSelection}
+        onSelect={navigate}
         onCreateAccount={() => setDialog({ type: 'account' })}
         onCreateProject={(accountId) => setDialog({ type: 'project', accountId })}
         onCreateTema={(projectId) => setDialog({ type: 'tema', projectId })}
@@ -355,16 +392,16 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => setSelection({ kind: 'schematic' })}
-                title="Schematic"
-                aria-label="Schematic"
+                onClick={() => navigate({ kind: 'schematic' })}
+                title="Next steps"
+                aria-label="Next steps"
               >
                 <IconSchematic />
               </button>
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => setSelection({ kind: 'pipeline' })}
+                onClick={() => navigate({ kind: 'pipeline' })}
                 title="Pipeline"
                 aria-label="Pipeline"
               >
@@ -373,7 +410,7 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => setSelection({ kind: 'timeline' })}
+                onClick={() => navigate({ kind: 'timeline' })}
                 title="Timeline"
                 aria-label="Timeline"
               >
@@ -382,7 +419,7 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => setSelection({ kind: 'sals' })}
+                onClick={() => navigate({ kind: 'sals' })}
                 title="SAL"
                 aria-label="SAL"
               >
@@ -391,7 +428,7 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => setSelection({ kind: 'settings' })}
+                onClick={() => navigate({ kind: 'settings' })}
                 title="Settings"
                 aria-label="Settings"
               >
@@ -400,7 +437,7 @@ export default function App() {
               <button
                 type="button"
                 className="ghost"
-                onClick={() => setSelection({ kind: 'notes' })}
+                onClick={() => navigate({ kind: 'notes' })}
               >
                 Notes
               </button>
@@ -410,7 +447,7 @@ export default function App() {
               <button
                 type="button"
                 className="ghost"
-                onClick={() => setSelection({ kind: 'lessons' })}
+                onClick={() => navigate({ kind: 'lessons' })}
               >
                 Lessons
               </button>
@@ -435,7 +472,9 @@ export default function App() {
                   ) {
                     resetDatabase()
                     refresh()
-                    setSelection({ kind: 'schematic' })
+                    navHistoryRef.current = []
+                    setNavHistoryLen(0)
+                    replaceNav({ kind: 'schematic' })
                   }
                 }}
               >
@@ -484,9 +523,9 @@ export default function App() {
         {selection.kind === 'schematic' && (
           <SchematicView
             tick={tick}
-            onBack={() => setSelection({ kind: 'home' })}
-            onOpenProject={(id) => setSelection({ kind: 'project', id })}
-            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenProject={(id) => navigate({ kind: 'project', id })}
+            onOpenItem={(id) => navigate({ kind: 'item', id })}
             onChanged={refresh}
           />
         )}
@@ -494,8 +533,8 @@ export default function App() {
         {selection.kind === 'sals' && (
           <SalListView
             tick={tick}
-            onBack={() => setSelection({ kind: 'home' })}
-            onOpen={(id) => setSelection({ kind: 'sal', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpen={(id) => navigate({ kind: 'sal', id })}
             onOpenToday={openTodaySal}
           />
         )}
@@ -505,9 +544,10 @@ export default function App() {
             sal={getSal(selection.id)!}
             tree={tree}
             tick={tick}
-            onBack={() => setSelection({ kind: 'sals' })}
-            onOpenProject={(id) => setSelection({ kind: 'project', id })}
-            onOpenTema={(id) => setSelection({ kind: 'tema', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'sals' }))}
+            backLabel={historyBackLabel ?? 'SAL history'}
+            onOpenProject={(id) => navigate({ kind: 'project', id })}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
             onChanged={refresh}
           />
         )}
@@ -515,16 +555,16 @@ export default function App() {
         {selection.kind === 'pipeline' && (
           <PipelineView
             tree={tree}
-            onBack={() => setSelection({ kind: 'home' })}
-            onOpenItem={(id) => setSelection({ kind: 'item', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenItem={(id) => navigate({ kind: 'item', id })}
           />
         )}
 
         {selection.kind === 'timeline' && (
           <TimelineView
             tree={tree}
-            onBack={() => setSelection({ kind: 'home' })}
-            onOpenProject={(id) => setSelection({ kind: 'project', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenProject={(id) => navigate({ kind: 'project', id })}
           />
         )}
 
@@ -532,12 +572,12 @@ export default function App() {
           <SettingsView
             theme={theme}
             onThemeChange={setTheme}
-            onBack={() => setSelection({ kind: 'home' })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onDataLoaded={() => {
               const fix = repairImportedAccounts()
               const sal = migrateLeftoverSalProjects()
               refresh()
-              setSelection({ kind: 'schematic' })
+              replaceNav({ kind: 'schematic' })
               const bits = ['Local vault seed loaded (browser only)']
               if (fix.moved) {
                 bits.push(`moved ${fix.moved} project(s) off Imported`)
@@ -556,10 +596,10 @@ export default function App() {
           <NotesListView
             notes={notes}
             tree={tree}
-            onBack={() => setSelection({ kind: 'home' })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpen={(id) => {
               setNoteFocusBody(false)
-              setSelection({ kind: 'note', id })
+              navigate({ kind: 'note', id })
             }}
             onCreate={() => setDialog({ type: 'note' })}
             onQuickNote={openQuickNote}
@@ -573,8 +613,9 @@ export default function App() {
             focusBody={noteFocusBody}
             onBack={() => {
               setNoteFocusBody(false)
-              setSelection({ kind: 'notes' })
+              goBack(() => replaceNav({ kind: 'notes' }))
             }}
+            backLabel={historyBackLabel ?? 'Notes'}
             onDelete={() => {
               const note = getNote(selection.id)!
               setDeletePrompt({
@@ -595,8 +636,8 @@ export default function App() {
         {selection.kind === 'lessons' && (
           <LessonsListView
             lessons={lessons}
-            onBack={() => setSelection({ kind: 'home' })}
-            onOpen={(id) => setSelection({ kind: 'lesson', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpen={(id) => navigate({ kind: 'lesson', id })}
           />
         )}
 
@@ -608,8 +649,9 @@ export default function App() {
                 ? getItem(getLesson(selection.id)!.source_item_id!)
                 : null
             }
-            onBack={() => setSelection({ kind: 'lessons' })}
-            onOpenSourceItem={(id) => setSelection({ kind: 'item', id })}
+            onBack={() => goBack(() => replaceNav({ kind: 'lessons' }))}
+            backLabel={historyBackLabel ?? 'Lessons'}
+            onOpenSourceItem={(id) => navigate({ kind: 'item', id })}
             onDelete={() => {
               const lesson = getLesson(selection.id)!
               setDeletePrompt({
@@ -635,8 +677,8 @@ export default function App() {
                 <PaneBackNav
                   kind="Account"
                   kindIcon={<IconAccount className="kind-icon" />}
-                  backLabel="Workspace"
-                  onBack={() => setSelection({ kind: 'schematic' })}
+                  backLabel={historyBackLabel ?? 'Next steps'}
+                  onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
                 />
                 <TitleInput
                   value={selectedAccount.name}
@@ -696,7 +738,7 @@ export default function App() {
 
             <section className="moc-section">
               <div className="section-head">
-                <h2>Progetti</h2>
+                <h2>Projects</h2>
                 <button
                   type="button"
                   className="ghost"
@@ -719,7 +761,7 @@ export default function App() {
                         <button
                           type="button"
                           className="project-list-btn"
-                          onClick={() => setSelection({ kind: 'project', id: p.id })}
+                          onClick={() => navigate({ kind: 'project', id: p.id })}
                         >
                           <IconProject className="kind-icon" />
                           <span>{p.name}</span>
@@ -744,14 +786,28 @@ export default function App() {
             onBackToAccount={
               projectBundle.account
                 ? () =>
-                    setSelection({
+                    goBack(() =>
+                      replaceNav({
+                        kind: 'account',
+                        id: projectBundle.account!.id,
+                      }),
+                    )
+                : undefined
+            }
+            backLabel={
+              historyBackLabel ?? projectBundle.account?.name ?? undefined
+            }
+            onOpenAccount={
+              projectBundle.account
+                ? () =>
+                    navigate({
                       kind: 'account',
                       id: projectBundle.account!.id,
                     })
                 : undefined
             }
-            onOpenItem={(id) => setSelection({ kind: 'item', id })}
-            onOpenTema={(id) => setSelection({ kind: 'tema', id })}
+            onOpenItem={(id) => navigate({ kind: 'item', id })}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
             onCreateTema={() =>
               setDialog({ type: 'tema', projectId: projectBundle.project.id })
             }
@@ -802,12 +858,16 @@ export default function App() {
                 <PaneBackNav
                   kind="Tema"
                   kindIcon={<IconTema className="kind-icon" />}
-                  backLabel={projectBundle.project.name}
+                  backLabel={
+                    historyBackLabel ?? projectBundle.project.name
+                  }
                   onBack={() =>
-                    setSelection({
-                      kind: 'project',
-                      id: selectedTema.project_id,
-                    })
+                    goBack(() =>
+                      replaceNav({
+                        kind: 'project',
+                        id: selectedTema.project_id,
+                      }),
+                    )
                   }
                   crumbs={[
                     ...(projectBundle.account
@@ -815,7 +875,7 @@ export default function App() {
                           {
                             label: projectBundle.account.name,
                             onClick: () =>
-                              setSelection({
+                              navigate({
                                 kind: 'account',
                                 id: projectBundle.account!.id,
                               }),
@@ -825,7 +885,7 @@ export default function App() {
                     {
                       label: projectBundle.project.name,
                       onClick: () =>
-                        setSelection({
+                        navigate({
                           kind: 'project',
                           id: selectedTema.project_id,
                         }),
@@ -886,7 +946,7 @@ export default function App() {
                   <li key={item.id}>
                     <button
                       type="button"
-                      onClick={() => setSelection({ kind: 'item', id: item.id })}
+                      onClick={() => navigate({ kind: 'item', id: item.id })}
                     >
                       <StatusMark
                         status={item.status}
@@ -931,12 +991,25 @@ export default function App() {
                 ? getItem(selectedItem.source_item_id)
                 : null
             }
-            onOpenSourceItem={(id) => setSelection({ kind: 'item', id })}
-            onOpenAccount={(id) => setSelection({ kind: 'account', id })}
-            onBackToProject={() =>
-              setSelection({ kind: 'project', id: selectedItem.project_id })
+            onOpenSourceItem={(id) => navigate({ kind: 'item', id })}
+            onOpenAccount={(id) => navigate({ kind: 'account', id })}
+            backLabel={historyBackLabel ?? undefined}
+            onBack={() =>
+              goBack(() => {
+                if (selectedItem.tema_id) {
+                  replaceNav({ kind: 'tema', id: selectedItem.tema_id })
+                } else {
+                  replaceNav({
+                    kind: 'project',
+                    id: selectedItem.project_id,
+                  })
+                }
+              })
             }
-            onBackToTema={(id) => setSelection({ kind: 'tema', id })}
+            onBackToProject={() =>
+              navigate({ kind: 'project', id: selectedItem.project_id })
+            }
+            onBackToTema={(id) => navigate({ kind: 'tema', id })}
             onDelete={() => {
               const after: NavSelection = selectedItem.tema_id
                 ? { kind: 'tema', id: selectedItem.tema_id }
@@ -953,13 +1026,13 @@ export default function App() {
               const tema = promoteItemToTema(selectedItem)
               refresh()
               showFlash('Promoted to Tema — item kept under it')
-              setSelection({ kind: 'tema', id: tema.id })
+              navigate({ kind: 'tema', id: tema.id })
             }}
             onMarkAsLesson={() => {
               const lesson = markItemAsLesson(selectedItem)
               refresh()
               showFlash('Lesson created')
-              setSelection({ kind: 'lesson', id: lesson.id })
+              navigate({ kind: 'lesson', id: lesson.id })
             }}
             onChange={(patch) => {
               if (patch.status && patch.status !== selectedItem.status) {
@@ -1009,7 +1082,7 @@ export default function App() {
             else deleteItem(id)
             setDeletePrompt(null)
             refresh()
-            setSelection(after)
+            replaceNav(after)
             showFlash(
               kind === 'account'
                 ? 'Account deleted'
@@ -1044,7 +1117,7 @@ export default function App() {
                 ? 'UAT follow-up created'
                 : 'Production follow-up created',
             )
-            setSelection({ kind: 'item', id: created.id })
+            navigate({ kind: 'item', id: created.id })
           }}
           onNo={(pref: UatFollowUpPref) => {
             applyLifecycleFollowUpPref(pref)
@@ -1094,7 +1167,7 @@ export default function App() {
         <QuickSwitcher
           tree={tree}
           tick={tick}
-          onOpen={setSelection}
+          onOpen={navigate}
           onClose={() => setQuickSwitcherOpen(false)}
         />
       )}

@@ -30,7 +30,12 @@ type Props = {
   temi: Tema[]
   sourceItem?: Item | null
   onChange: (patch: Partial<Item>) => void
+  /** History Back (previous view); falls back to tree parent if omitted. */
+  onBack?: () => void
+  backLabel?: string
+  /** Breadcrumb: open project (tree ascent). */
   onBackToProject: () => void
+  /** Breadcrumb: open tema (tree ascent). */
   onBackToTema?: (temaId: string) => void
   onOpenAccount?: (accountId: string) => void
   onDelete?: () => void
@@ -116,6 +121,8 @@ export function ItemEditor({
   temi,
   sourceItem = null,
   onChange,
+  onBack: onNavigateBack,
+  backLabel: navigateBackLabel,
   onBackToProject,
   onBackToTema,
   onOpenAccount,
@@ -139,12 +146,14 @@ export function ItemEditor({
   const parentTema = item.tema_id
     ? temi.find((t) => t.id === item.tema_id) ?? null
     : null
-  const backToTema = Boolean(parentTema && onBackToTema)
-  const backLabel = backToTema
-    ? parentTema!.title
-    : (project?.name ?? 'Project')
+  const treeBackLabel = parentTema?.title ?? project?.name ?? 'Project'
+  const backLabel = navigateBackLabel ?? treeBackLabel
   const onBack = () => {
-    if (backToTema && parentTema) onBackToTema!(parentTema.id)
+    if (onNavigateBack) {
+      onNavigateBack()
+      return
+    }
+    if (parentTema && onBackToTema) onBackToTema(parentTema.id)
     else onBackToProject()
   }
 
