@@ -426,8 +426,8 @@ export default function App() {
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => navigate({ kind: 'timeline' })}
-                title="Timeline"
-                aria-label="Timeline"
+                title="Last 7 days"
+                aria-label="Last 7 days"
               >
                 <IconTimeline />
               </button>
