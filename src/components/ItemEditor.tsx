@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
 import {
+  deleteTimeEntry,
   getRunningTimer,
   listTimeEntriesForItem,
   startTimer,
   stopTimer,
+  updateTimeEntry,
   type TimeEntry,
 } from '../db/timeAndActivity'
-import { formatDateTime } from '../lib/formatDate'
+import {
+  formatDateTime,
+  fromDatetimeLocalValue,
+  toDatetimeLocalValue,
+} from '../lib/formatDate'
 import type { Account, Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
 import { ITEM_TYPES } from '../lib/itemType'
+import { ConfirmDialog } from './ConfirmDialog'
 import { IconItem } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
@@ -29,6 +36,8 @@ type Props = {
   onPromoteToTema?: () => void
   onMarkAsLesson?: () => void
   onOpenSourceItem?: (id: string) => void
+  /** Called after timer start/stop/edit/delete so rollups refresh. */
+  onTimeChanged?: () => void
 }
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
@@ -113,10 +122,16 @@ export function ItemEditor({
   onPromoteToTema,
   onMarkAsLesson,
   onOpenSourceItem,
+  onTimeChanged,
 }: Props) {
   const [running, setRunning] = useState<TimeEntry | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [history, setHistory] = useState<TimeEntry[]>([])
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editStart, setEditStart] = useState('')
+  const [editEnd, setEditEnd] = useState('')
+  const [editError, setEditError] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<TimeEntry | null>(null)
   const showPriority = item.status === 'todo'
   const parentTema = item.tema_id
     ? temi.find((t) => t.id === item.tema_id) ?? null
@@ -130,9 +145,17 @@ export function ItemEditor({
     else onBackToProject()
   }
 
+  const reloadTimers = () => {
+    setRunning(getRunningTimer(item.id))
+    setHistory(listTimeEntriesForItem(item.id))
+  }
+
   useEffect(() => {
     setRunning(getRunningTimer(item.id))
     setHistory(listTimeEntriesForItem(item.id))
+    setEditingId(null)
+    setPendingDelete(null)
+    setEditError(null)
   }, [item.id])
 
   useEffect(() => {
@@ -141,6 +164,10 @@ export function ItemEditor({
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [running])
+
+  const notifyTimeChanged = () => {
+    onTimeChanged?.()
+  }
 
   const toggleTimer = () => {
     if (running) {
@@ -152,6 +179,53 @@ export function ItemEditor({
       setNow(Date.now())
       setHistory(listTimeEntriesForItem(item.id))
     }
+    notifyTimeChanged()
+  }
+
+  const beginEdit = (entry: TimeEntry) => {
+    setEditingId(entry.id)
+    setEditStart(toDatetimeLocalValue(entry.started_at))
+    setEditEnd(entry.ended_at ? toDatetimeLocalValue(entry.ended_at) : '')
+    setEditError(null)
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setEditError(null)
+  }
+
+  const saveEdit = (entryId: string) => {
+    const started_at = fromDatetimeLocalValue(editStart)
+    if (!started_at) {
+      setEditError('Start is required')
+      return
+    }
+    const ended_at = editEnd.trim()
+      ? fromDatetimeLocalValue(editEnd)
+      : null
+    if (editEnd.trim() && !ended_at) {
+      setEditError('End datetime is invalid')
+      return
+    }
+    const updated = updateTimeEntry(entryId, { started_at, ended_at })
+    if (!updated) {
+      setEditError('End must be after start')
+      return
+    }
+    setEditingId(null)
+    setEditError(null)
+    reloadTimers()
+    notifyTimeChanged()
+  }
+
+  const confirmDeleteEntry = () => {
+    if (!pendingDelete) return
+    const id = pendingDelete.id
+    deleteTimeEntry(id)
+    if (editingId === id) setEditingId(null)
+    setPendingDelete(null)
+    reloadTimers()
+    notifyTimeChanged()
   }
 
   const elapsedMs = running ? now - parseEntryMs(running.started_at) : 0
@@ -375,16 +449,86 @@ export function ItemEditor({
         </div>
         {history.length > 0 && (
           <ul className="timer-history">
-            {history.slice(0, 5).map((entry) => {
+            {history.map((entry) => {
               const start = parseEntryMs(entry.started_at)
               const end = entry.ended_at ? parseEntryMs(entry.ended_at) : null
-              const label = end
+              const durationLabel = end
                 ? formatElapsed(end - start)
                 : 'running'
+              const isEditing = editingId === entry.id
               return (
-                <li key={entry.id}>
-                  <span className="muted">{formatDateTime(entry.started_at)}</span>
-                  <span>{label}</span>
+                <li key={entry.id} className={isEditing ? 'editing' : undefined}>
+                  {isEditing ? (
+                    <div className="timer-edit">
+                      <label>
+                        <span>Start</span>
+                        <input
+                          type="datetime-local"
+                          value={editStart}
+                          onChange={(e) => {
+                            setEditStart(e.target.value)
+                            setEditError(null)
+                          }}
+                        />
+                      </label>
+                      <label>
+                        <span>End</span>
+                        <input
+                          type="datetime-local"
+                          value={editEnd}
+                          onChange={(e) => {
+                            setEditEnd(e.target.value)
+                            setEditError(null)
+                          }}
+                        />
+                      </label>
+                      {editError ? (
+                        <p className="timer-edit-error">{editError}</p>
+                      ) : null}
+                      <div className="timer-edit-actions">
+                        <button
+                          type="button"
+                          className="ghost"
+                          onClick={cancelEdit}
+                        >
+                          Cancel
+                        </button>
+                        <button type="button" onClick={() => saveEdit(entry.id)}>
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="timer-history-main">
+                        <span className="muted">
+                          {formatDateTime(entry.started_at)}
+                          {entry.ended_at
+                            ? ` → ${formatDateTime(entry.ended_at)}`
+                            : ''}
+                        </span>
+                        <span className="timer-history-duration">
+                          {durationLabel}
+                        </span>
+                      </div>
+                      <div className="timer-history-actions">
+                        <button
+                          type="button"
+                          className="ghost tiny-label"
+                          onClick={() => beginEdit(entry)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost tiny-label danger"
+                          onClick={() => setPendingDelete(entry)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </li>
               )
             })}
@@ -432,6 +576,20 @@ export function ItemEditor({
         <span>created {formatDateTime(item.created_at)}</span>
         <span>updated {formatDateTime(item.updated_at)}</span>
       </footer>
+
+      {pendingDelete ? (
+        <ConfirmDialog
+          title="Delete time entry?"
+          message={`Remove the record from ${formatDateTime(pendingDelete.started_at)}${
+            pendingDelete.ended_at
+              ? ` → ${formatDateTime(pendingDelete.ended_at)}`
+              : ' (running)'
+          }?`}
+          confirmLabel="Delete"
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmDeleteEntry}
+        />
+      ) : null}
     </div>
   )
 }

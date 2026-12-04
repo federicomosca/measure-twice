@@ -97,7 +97,7 @@ export function ProjectView({
           </a>
         )}
         <span>{openCount} open</span>
-        <span className="tracked-total" title="Sum of temi (and Quick Items)">
+        <span className="tracked-total">
           tracked {formatTrackedDuration(projectTrackedMs)}
         </span>
       </div>

@@ -1086,14 +1086,81 @@ a {
 
 .timer-history li {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.35rem 0;
+  gap: 0.35rem 0.75rem;
+  padding: 0.4rem 0;
   font-size: 0.78rem;
 }
 
 .timer-history li + li {
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.timer-history-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.timer-history-duration {
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-history-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.timer-history-actions .ghost.tiny-label {
+  opacity: 1;
+  min-width: 0;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.72rem;
+}
+
+.timer-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.timer-edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.timer-edit input[type='datetime-local'] {
+  width: 100%;
+  max-width: 280px;
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.25rem 0.4rem;
+}
+
+.timer-edit-error {
+  margin: 0;
+  color: var(--danger, #b33);
+  font-size: 0.72rem;
+}
+
+.timer-edit-actions {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
 }
 
 @media (max-width: 900px) {

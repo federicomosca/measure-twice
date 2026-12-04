@@ -134,6 +134,53 @@ export function stopTimer(entryId: string): TimeEntry | null {
   return mapTime({ ...rows[0], ended_at: ended })
 }
 
+export function deleteTimeEntry(entryId: string): boolean {
+  const rows = allRows(`SELECT * FROM time_entries WHERE id = :id`, { ':id': entryId })
+  if (!rows[0]) return false
+  const itemId = String(rows[0].item_id)
+  const db = getDatabase()
+  db.run(`DELETE FROM time_entries WHERE id = :id`, { ':id': entryId })
+  logActivity('timer_delete', itemId, '')
+  persistDatabase()
+  return true
+}
+
+export function updateTimeEntry(
+  entryId: string,
+  patch: { started_at: string; ended_at: string | null },
+): TimeEntry | null {
+  const rows = allRows(`SELECT * FROM time_entries WHERE id = :id`, { ':id': entryId })
+  if (!rows[0]) return null
+  const started = patch.started_at.trim()
+  if (!started) return null
+  const ended =
+    patch.ended_at == null || patch.ended_at.trim() === ''
+      ? null
+      : patch.ended_at.trim()
+  if (ended) {
+    const startMs = parseEntryMs(started)
+    const endMs = parseEntryMs(ended)
+    if (endMs < startMs) return null
+  }
+  const db = getDatabase()
+  db.run(
+    `UPDATE time_entries SET started_at = :started_at, ended_at = :ended_at WHERE id = :id`,
+    {
+      ':started_at': started,
+      ':ended_at': ended,
+      ':id': entryId,
+    },
+  )
+  const itemId = String(rows[0].item_id)
+  logActivity('timer_edit', itemId, '')
+  persistDatabase()
+  return mapTime({
+    ...rows[0],
+    started_at: started,
+    ended_at: ended,
+  })
+}
+
 export function listTimeEntriesForItem(itemId: string): TimeEntry[] {
   return allRows(
     `SELECT * FROM time_entries WHERE item_id = :item_id ORDER BY started_at DESC`,

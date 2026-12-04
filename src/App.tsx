@@ -651,8 +651,7 @@ export default function App() {
 
             <p className="tracked-total muted">
               tracked{' '}
-              {formatTrackedDuration(sumTrackedMsForAccount(selectedAccount.id))}{' '}
-              <span className="small">(sum of projects)</span>
+              {formatTrackedDuration(sumTrackedMsForAccount(selectedAccount.id))}
             </p>
 
             <section className="moc-section">
@@ -805,18 +804,6 @@ export default function App() {
               <div className="pane-actions">
                 <button
                   type="button"
-                  onClick={() =>
-                    setDialog({
-                      type: 'item',
-                      projectId: selectedTema.project_id,
-                      temaId: selectedTema.id,
-                    })
-                  }
-                >
-                  + Item
-                </button>
-                <button
-                  type="button"
                   className="ghost danger"
                   onClick={() => {
                     const c = countTemaChildren(selectedTema.id)
@@ -837,9 +824,7 @@ export default function App() {
               </div>
             </header>
             <p className="tracked-total muted">
-              tracked{' '}
-              {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}{' '}
-              <span className="small">(sum of items)</span>
+              tracked {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
             </p>
             <label className="body-field">
               <span>Notes</span>
@@ -872,6 +857,21 @@ export default function App() {
                     </button>
                   </li>
                 ))}
+              <li>
+                <button
+                  type="button"
+                  className="add-inline"
+                  onClick={() =>
+                    setDialog({
+                      type: 'item',
+                      projectId: selectedTema.project_id,
+                      temaId: selectedTema.id,
+                    })
+                  }
+                >
+                  + Item
+                </button>
+              </li>
             </ul>
             <footer className="editor-meta">
               <span>created {formatDateTime(selectedTema.created_at)}</span>
@@ -946,6 +946,7 @@ export default function App() {
                 refresh()
               }
             }}
+            onTimeChanged={refresh}
           />
         )}
       </main>
