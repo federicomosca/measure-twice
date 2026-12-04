@@ -670,12 +670,6 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
                 </li>
               </ul>
-              <p className="muted small">
-                Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
-                (creates only if none exists for today). Alt+N opens today’s Daily
-                Note the same way. Alt+O opens the quick switcher (chosen over
-                Ctrl/Cmd+O/P so it does not fight browser Open/Print).
-              </p>
             </div>
           </div>
         )}
