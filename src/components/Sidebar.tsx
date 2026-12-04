@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type DragEvent,
@@ -139,11 +140,16 @@ export function Sidebar({
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
+  /** Todo-only expand defaults applied once per app open. */
+  const [defaultsReady, setDefaultsReady] = useState(false)
+  const defaultsAppliedRef = useRef(false)
 
   const projects = useMemo(() => flattenProjects(tree), [tree])
   const allIds = useMemo(() => collectProjectTreeIds(projects), [projects])
 
-  const expanded = (id: string) => collapsed[id] !== true
+  // Until defaults land, keep everything collapsed (avoids expand-all flash).
+  const expanded = (id: string) =>
+    defaultsReady ? collapsed[id] !== true : false
 
   const toggle = (id: string) => {
     setCollapsed((prev) => ({ ...prev, [id]: prev[id] !== true }))
@@ -164,6 +170,24 @@ export function Sidebar({
       return next
     })
   }
+
+  useEffect(() => {
+    if (defaultsAppliedRef.current || projects.length === 0) return
+    defaultsAppliedRef.current = true
+    const next: Record<string, boolean> = {}
+    for (const project of projects) {
+      const projectHasTodo =
+        project.looseItems.some((i) => i.status === 'todo') ||
+        project.temi.some((t) => t.items.some((i) => i.status === 'todo'))
+      if (!projectHasTodo) next[project.id] = true
+      for (const tema of project.temi) {
+        const temaHasTodo = tema.items.some((i) => i.status === 'todo')
+        if (!temaHasTodo) next[tema.id] = true
+      }
+    }
+    setCollapsed(next)
+    setDefaultsReady(true)
+  }, [projects])
 
   useEffect(() => {
     if (selection.kind === 'tema') {
