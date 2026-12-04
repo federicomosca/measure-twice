@@ -9,9 +9,9 @@ type Props = {
   /** Entity kind shown in the header, e.g. Tema / Project / Item */
   kind: string
   kindIcon?: ReactNode
-  /** Destination name for the back control */
-  backLabel: string
-  onBack: () => void
+  /** Destination name for the back control (omit with onBack to hide) */
+  backLabel?: string
+  onBack?: () => void
   /** Parent path above the title (Account › Project …) */
   crumbs?: PaneCrumb[]
 }
@@ -27,17 +27,20 @@ export function PaneBackNav({
   onBack,
   crumbs = [],
 }: Props) {
+  const showBack = Boolean(onBack && backLabel)
   return (
     <div className="pane-back-nav">
-      <button type="button" className="pane-back" onClick={onBack}>
-        <span className="pane-back-arrow" aria-hidden>
-          ←
-        </span>
-        <span className="pane-back-text">
-          <span className="pane-back-hint">Back to</span>
-          <span className="pane-back-label">{backLabel}</span>
-        </span>
-      </button>
+      {showBack ? (
+        <button type="button" className="pane-back" onClick={onBack}>
+          <span className="pane-back-arrow" aria-hidden>
+            ←
+          </span>
+          <span className="pane-back-text">
+            <span className="pane-back-hint">Back to</span>
+            <span className="pane-back-label">{backLabel}</span>
+          </span>
+        </button>
+      ) : null}
 
       <div className="pane-context">
         <p className="pane-kind">

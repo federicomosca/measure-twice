@@ -19,6 +19,7 @@ type Props = {
   onOpenTema: (id: string) => void
   onCreateTema: () => void
   onCreateItem: (temaId: string | null) => void
+  onDelete?: () => void
   onExport: () => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
@@ -35,6 +36,7 @@ export function ProjectView({
   onOpenTema,
   onCreateTema,
   onCreateItem,
+  onDelete,
   onExport,
   onNameChange,
   onNotesChange,
@@ -71,6 +73,11 @@ export function ProjectView({
           <button type="button" className="ghost" onClick={onExport}>
             Export Markdown
           </button>
+          {onDelete ? (
+            <button type="button" className="ghost danger" onClick={onDelete}>
+              Delete
+            </button>
+          ) : null}
         </div>
       </header>
 

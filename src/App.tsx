@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
+  IconAccount,
   IconPipeline,
   IconProject,
   IconSal,
@@ -34,12 +36,20 @@ import {
   sumTrackedMsForTema,
 } from './db/timeAndActivity'
 import {
+  countAccountChildren,
+  countProjectChildren,
+  countTemaChildren,
   createAccount,
   createItem,
   createNote,
   createScratchNote,
   createProject,
   createTema,
+  deleteAccount,
+  deleteItem,
+  deleteProject,
+  deleteTema,
+  migrateLeftoverSalProjects,
   getAccount,
   getItem,
   getLesson,
@@ -83,12 +93,25 @@ type DialogState = ShortcutCreate | null
 
 type LifecyclePrompt = { source: Item; plan: LifecycleFollowUpPlan }
 
+type DeletePrompt = {
+  kind: 'account' | 'project' | 'tema' | 'item'
+  id: string
+  title: string
+  message: string
+  after: NavSelection
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tree, setTree] = useState<TreeAccount[]>([])
   const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [deletePrompt, setDeletePrompt] = useState<DeletePrompt | null>(null)
   const [lifecyclePrompt, setLifecyclePrompt] = useState<LifecyclePrompt | null>(
     null,
   )
@@ -109,6 +132,7 @@ export default function App() {
         await openDatabase()
         if (cancelled) return
         repairImportedAccounts()
+        migrateLeftoverSalProjects()
         setTree(listTree())
         setReady(true)
       } catch (e) {
@@ -476,13 +500,19 @@ export default function App() {
             onBack={() => setSelection({ kind: 'home' })}
             onDataLoaded={() => {
               const fix = repairImportedAccounts()
+              const sal = migrateLeftoverSalProjects()
               refresh()
               setSelection({ kind: 'schematic' })
-              showFlash(
-                fix.moved
-                  ? `Local vault seed loaded · moved ${fix.moved} project(s) off Imported`
-                  : 'Local vault seed loaded (browser only)',
-              )
+              const bits = ['Local vault seed loaded (browser only)']
+              if (fix.moved) {
+                bits.push(`moved ${fix.moved} project(s) off Imported`)
+              }
+              if (sal.salsCreated) {
+                bits.push(
+                  `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
+                )
+              }
+              showFlash(bits.join(' · '))
             }}
           />
         )}
@@ -546,7 +576,12 @@ export default function App() {
           <div className="pane account-pane">
             <header className="pane-header">
               <div>
-                <p className="eyebrow">Account</p>
+                <PaneBackNav
+                  kind="Account"
+                  kindIcon={<IconAccount className="kind-icon" />}
+                  backLabel="Workspace"
+                  onBack={() => setSelection({ kind: 'schematic' })}
+                />
                 <input
                   className="title-input"
                   value={selectedAccount.name}
@@ -557,12 +592,32 @@ export default function App() {
                   }}
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setDialog({ type: 'project', accountId: selectedAccount.id })}
-              >
-                + Project
-              </button>
+              <div className="pane-actions">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDialog({ type: 'project', accountId: selectedAccount.id })
+                  }
+                >
+                  + Project
+                </button>
+                <button
+                  type="button"
+                  className="ghost danger"
+                  onClick={() => {
+                    const c = countAccountChildren(selectedAccount.id)
+                    setDeletePrompt({
+                      kind: 'account',
+                      id: selectedAccount.id,
+                      title: `Delete account “${selectedAccount.name}”?`,
+                      message: `This permanently removes the account and ${plural(c.projects, 'project', 'projects')}, ${plural(c.temi, 'tema', 'temi')}, and ${plural(c.items, 'item', 'items')}.`,
+                      after: { kind: 'schematic' },
+                    })
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
             </header>
 
             <label className="summary-field">
@@ -653,6 +708,18 @@ export default function App() {
                 temaId,
               })
             }
+            onDelete={() => {
+              const c = countProjectChildren(projectBundle.project.id)
+              setDeletePrompt({
+                kind: 'project',
+                id: projectBundle.project.id,
+                title: `Delete project “${projectBundle.project.name}”?`,
+                message: `This permanently removes the project and ${plural(c.temi, 'tema', 'temi')} and ${plural(c.items, 'item', 'items')}.`,
+                after: projectBundle.account
+                  ? { kind: 'account', id: projectBundle.account.id }
+                  : { kind: 'schematic' },
+              })
+            }}
             onExport={() => {
               const file = exportProjectAsMarkdown(projectBundle.project.id)
               downloadTextFile(file.filename, file.content)
@@ -721,18 +788,39 @@ export default function App() {
                   }}
                 />
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setDialog({
-                    type: 'item',
-                    projectId: selectedTema.project_id,
-                    temaId: selectedTema.id,
-                  })
-                }
-              >
-                + Item
-              </button>
+              <div className="pane-actions">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDialog({
+                      type: 'item',
+                      projectId: selectedTema.project_id,
+                      temaId: selectedTema.id,
+                    })
+                  }
+                >
+                  + Item
+                </button>
+                <button
+                  type="button"
+                  className="ghost danger"
+                  onClick={() => {
+                    const c = countTemaChildren(selectedTema.id)
+                    setDeletePrompt({
+                      kind: 'tema',
+                      id: selectedTema.id,
+                      title: `Delete tema “${selectedTema.title}”?`,
+                      message: `This permanently removes the tema and ${plural(c.items, 'item', 'items')} inside it.`,
+                      after: {
+                        kind: 'project',
+                        id: selectedTema.project_id,
+                      },
+                    })
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
             </header>
             <p className="tracked-total muted">
               tracked{' '}
@@ -794,6 +882,18 @@ export default function App() {
               setSelection({ kind: 'project', id: selectedItem.project_id })
             }
             onBackToTema={(id) => setSelection({ kind: 'tema', id })}
+            onDelete={() => {
+              const after: NavSelection = selectedItem.tema_id
+                ? { kind: 'tema', id: selectedItem.tema_id }
+                : { kind: 'project', id: selectedItem.project_id }
+              setDeletePrompt({
+                kind: 'item',
+                id: selectedItem.id,
+                title: `Delete item “${selectedItem.title}”?`,
+                message: 'This permanently removes the item and its tracked time.',
+                after,
+              })
+            }}
             onMarkAsLesson={() => {
               const lesson = markItemAsLesson(selectedItem)
               refresh()
@@ -830,6 +930,34 @@ export default function App() {
       </main>
 
       {flash && <div className="flash-toast">{flash}</div>}
+
+      {deletePrompt && (
+        <ConfirmDialog
+          title={deletePrompt.title}
+          message={deletePrompt.message}
+          confirmLabel="Delete"
+          onCancel={() => setDeletePrompt(null)}
+          onConfirm={() => {
+            const { kind, id, after } = deletePrompt
+            if (kind === 'account') deleteAccount(id)
+            else if (kind === 'project') deleteProject(id)
+            else if (kind === 'tema') deleteTema(id)
+            else deleteItem(id)
+            setDeletePrompt(null)
+            refresh()
+            setSelection(after)
+            showFlash(
+              kind === 'account'
+                ? 'Account deleted'
+                : kind === 'project'
+                  ? 'Project deleted'
+                  : kind === 'tema'
+                    ? 'Tema deleted'
+                    : 'Item deleted',
+            )
+          }}
+        />
+      )}
 
       {lifecyclePrompt && (
         <LifecycleFollowUpDialog

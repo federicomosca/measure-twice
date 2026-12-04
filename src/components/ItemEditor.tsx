@@ -23,6 +23,7 @@ type Props = {
   onBackToProject: () => void
   onBackToTema?: (temaId: string) => void
   onOpenAccount?: (accountId: string) => void
+  onDelete?: () => void
   onMarkAsLesson?: () => void
   onOpenSourceItem?: (id: string) => void
 }
@@ -105,6 +106,7 @@ export function ItemEditor({
   onBackToProject,
   onBackToTema,
   onOpenAccount,
+  onDelete,
   onMarkAsLesson,
   onOpenSourceItem,
 }: Props) {
@@ -378,11 +380,18 @@ export function ItemEditor({
         />
       </label>
 
-      {onMarkAsLesson ? (
+      {onMarkAsLesson || onDelete ? (
         <div className="home-actions" style={{ marginTop: '0.5rem' }}>
-          <button type="button" className="ghost" onClick={onMarkAsLesson}>
-            Mark as lesson
-          </button>
+          {onMarkAsLesson ? (
+            <button type="button" className="ghost" onClick={onMarkAsLesson}>
+              Mark as lesson
+            </button>
+          ) : null}
+          {onDelete ? (
+            <button type="button" className="ghost danger" onClick={onDelete}>
+              Delete
+            </button>
+          ) : null}
         </div>
       ) : null}
 

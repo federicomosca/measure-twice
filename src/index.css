@@ -106,6 +106,27 @@ button.ghost:hover {
   background: var(--sidebar-hover);
 }
 
+button.danger {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line-strong));
+  background: color-mix(in srgb, var(--danger) 12%, var(--paper-2));
+  color: var(--danger);
+}
+
+button.danger:hover {
+  background: color-mix(in srgb, var(--danger) 22%, var(--paper-2));
+  border-color: var(--danger);
+}
+
+button.ghost.danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--danger);
+}
+
+button.ghost.danger:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
 button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -1707,6 +1728,14 @@ kbd {
   display: flex;
   justify-content: flex-end;
   gap: 0.4rem;
+}
+
+.confirm-message {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
 }
 
 .status-bar {
