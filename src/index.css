@@ -1869,6 +1869,7 @@ h2 {
 }
 
 .inline-field input[type='date'],
+.inline-field input[type='url'],
 .inline-field select {
   padding: 0.15rem 0.3rem;
   font-size: 0.8rem;
@@ -1876,6 +1877,30 @@ h2 {
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);
+}
+
+.repo-field-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: -0.35rem 0 0.95rem;
+  flex-wrap: wrap;
+}
+
+.repo-field {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.repo-field input[type='url'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.repo-open-link {
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .modal label select {

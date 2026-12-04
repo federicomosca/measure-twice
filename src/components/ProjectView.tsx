@@ -40,7 +40,16 @@ type Props = {
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
+  onGitlabUrlChange: (gitlabUrl: string | null) => void
   onAccountChange: (accountId: string) => void
+}
+
+/** Make typed repo URLs safe for target=_blank navigation. */
+function repositoryHref(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return trimmed
+  return `https://${trimmed}`
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -69,8 +78,11 @@ export function ProjectView({
   onNameChange,
   onNotesChange,
   onStartDateChange,
+  onGitlabUrlChange,
   onAccountChange,
 }: Props) {
+  const repoUrl = project.gitlab_url?.trim() ?? ''
+  const repoHref = repoUrl ? repositoryHref(repoUrl) : ''
   const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
     (i) => i.status === 'todo',
   ).length
@@ -180,16 +192,39 @@ export function ProjectView({
           />
           <span>CRM</span>
         </label>
-        {project.gitlab_url && (
-          <a href={project.gitlab_url} target="_blank" rel="noreferrer">
-            GitLab
-          </a>
-        )}
         <span>{openCount} open</span>
         <span className="tracked-total">
           tracked {formatTrackedDuration(projectTrackedMs)}
         </span>
       </div>
+
+      {project.crm ? (
+        <div className="repo-field-row">
+          <label className="inline-field repo-field">
+            <span>Repository</span>
+            <input
+              type="url"
+              value={project.gitlab_url ?? ''}
+              placeholder="https://gitlab.com/…"
+              aria-label="Repository URL"
+              onChange={(e) => {
+                const next = e.target.value.trim()
+                onGitlabUrlChange(next || null)
+              }}
+            />
+          </label>
+          {repoHref ? (
+            <a
+              className="repo-open-link"
+              href={repoHref}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       <label className="summary-field">
         <span>Notes</span>

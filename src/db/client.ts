@@ -54,6 +54,11 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   try {
+    database.run('ALTER TABLE projects ADD COLUMN gitlab_url TEXT')
+  } catch {
+    /* column already exists */
+  }
+  try {
     // Known non-CRM seed project
     database.run(`UPDATE projects SET crm = 0 WHERE id = 'prj-iso'`)
   } catch {

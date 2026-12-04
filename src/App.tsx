@@ -952,6 +952,10 @@ export default function App() {
               })
               refresh()
             }}
+            onGitlabUrlChange={(gitlab_url) => {
+              updateProject(projectBundle.project.id, { gitlab_url })
+              refresh()
+            }}
             onAccountChange={(accountId) => {
               moveProject(projectBundle.project.id, accountId)
               refresh()
