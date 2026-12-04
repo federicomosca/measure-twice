@@ -1025,8 +1025,9 @@ export default function App() {
             onPromoteToTema={() => {
               const tema = promoteItemToTema(selectedItem)
               refresh()
-              showFlash('Promoted to Tema — item kept under it')
-              navigate({ kind: 'tema', id: tema.id })
+              showFlash('Converted to Tema — item removed')
+              // Replace current item in history with the new Tema
+              replaceNav({ kind: 'tema', id: tema.id })
             }}
             onMarkAsLesson={() => {
               const lesson = markItemAsLesson(selectedItem)

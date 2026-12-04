@@ -1310,12 +1310,12 @@ export function markItemAsLesson(item: Item): Lesson {
 }
 
 /**
- * Promote an item into a Tema under the same project:
- * copy title + notes onto a new Tema, then move the item under it
- * so the work stays linked as the Tema’s first item.
+ * Convert an item into a Tema under the same project:
+ * create Tema with the item’s title + notes, then delete the item
+ * so only the Tema remains (not a copy kept under it).
  */
 export function promoteItemToTema(item: Item): Tema {
   const tema = createTema(item.project_id, item.title, item.body)
-  updateItem(item.id, { tema_id: tema.id })
+  deleteItem(item.id)
   return getTema(tema.id)!
 }

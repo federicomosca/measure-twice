@@ -609,7 +609,7 @@ export function ItemEditor({
             <button
               type="button"
               className="ghost"
-              title="Create a Tema from this item’s title and notes, then place the item under it"
+              title="Turn this item into a Tema (same title and notes); the item is removed"
               onClick={onPromoteToTema}
             >
               Make it a Tema
