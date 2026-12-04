@@ -948,12 +948,16 @@ export function cloneSalEntriesFrom(
 }
 
 /** Create today's SAL only if missing; otherwise return the existing one. */
-export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
+export function getOrCreateTodaySal(): {
+  sal: Sal
+  created: boolean
+  prefilled: boolean
+} {
   const day = todayLocalDay()
   const existing = getSalForDay(day)
   if (existing) {
     syncSalEntries(existing.id)
-    return { sal: existing, created: false }
+    return { sal: existing, created: false, prefilled: false }
   }
 
   const previous = getLatestSalBefore(day)
@@ -973,13 +977,14 @@ export function getOrCreateTodaySal(): { sal: Sal; created: boolean } {
     },
   )
   // Prefill tiles from the previous SAL (Obsidian: clone last SAL forward).
+  let prefilled = false
   if (previous) {
-    cloneSalEntriesFrom(previous.id, id)
+    prefilled = cloneSalEntriesFrom(previous.id, id) > 0 || Boolean(previous.body)
   }
   // Add any projects that did not exist on the previous SAL.
   syncSalEntries(id)
   persistDatabase()
-  return { sal: getSal(id)!, created: true }
+  return { sal: getSal(id)!, created: true, prefilled }
 }
 
 export function updateSal(

@@ -177,12 +177,14 @@ export default function App() {
   }, [])
 
   const openTodaySal = useCallback(() => {
-    const { sal, created } = getOrCreateTodaySal()
+    const { sal, created, prefilled } = getOrCreateTodaySal()
     refresh()
     setSelection({ kind: 'sal', id: sal.id })
     showFlash(
       created
-        ? 'Created today’s SAL (carried forward from previous)'
+        ? prefilled
+          ? 'Created today’s SAL (carried forward from previous)'
+          : 'Created today’s SAL'
         : 'Opened today’s SAL',
     )
   }, [refresh, showFlash])
