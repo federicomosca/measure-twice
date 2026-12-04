@@ -1401,6 +1401,140 @@ textarea {
   background: transparent;
 }
 
+.pane-back-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+  width: 100%;
+}
+
+.pane-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink);
+  padding: 0.45rem 0.75rem 0.45rem 0.6rem;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  max-width: 100%;
+  text-align: left;
+}
+
+.pane-back:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper-2));
+  color: var(--accent);
+}
+
+.pane-back-arrow {
+  flex: 0 0 auto;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.pane-back-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.pane-back-hint {
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pane-back:hover .pane-back-hint {
+  color: color-mix(in srgb, var(--accent) 70%, var(--muted));
+}
+
+.pane-back-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(28rem, 70vw);
+}
+
+.pane-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  width: 100%;
+}
+
+.pane-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.12rem 0.4rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pane-kind .kind-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.pane-crumbs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pane-crumb-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.pane-crumb-sep {
+  opacity: 0.55;
+  padding: 0 0.1rem;
+}
+
+.pane-crumb {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  font-size: inherit;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.pane-crumb:hover {
+  color: var(--accent);
+  background: transparent;
+}
+
+.pane-crumb.current {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
 /* Obsidian-like property rows */
 .props {
   border: 1px solid var(--line);

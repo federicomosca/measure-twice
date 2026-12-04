@@ -1,5 +1,6 @@
 import type { Item, Lesson } from '../db/types'
 import { NotesEditor } from './NotesEditor'
+import { PaneBackNav } from './PaneBackNav'
 
 type ListProps = {
   lessons: Lesson[]
@@ -53,9 +54,7 @@ export function LessonEditorView({
 }: EditorProps) {
   return (
     <div className="pane">
-      <button type="button" className="linkish" onClick={onBack}>
-        ← Lessons
-      </button>
+      <PaneBackNav kind="Lesson" backLabel="Lessons" onBack={onBack} />
       <input
         className="title-input"
         value={lesson.title}

@@ -7,11 +7,13 @@ import {
   IconSal,
   IconSchematic,
   IconSettings,
+  IconTema,
   IconTimeline,
 } from './components/KindIcons'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
 import { NoteEditorView, NotesListView } from './components/NotesView'
+import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
 import { SalEditorView, SalListView } from './components/SalView'
@@ -630,6 +632,15 @@ export default function App() {
             account={projectBundle.account}
             temi={projectBundle.temi}
             looseItems={projectBundle.looseItems}
+            onBackToAccount={
+              projectBundle.account
+                ? () =>
+                    setSelection({
+                      kind: 'account',
+                      id: projectBundle.account!.id,
+                    })
+                : undefined
+            }
             onOpenItem={(id) => setSelection({ kind: 'item', id })}
             onOpenTema={(id) => setSelection({ kind: 'tema', id })}
             onCreateTema={() =>
@@ -667,15 +678,39 @@ export default function App() {
           <div className="pane">
             <header className="pane-header">
               <div>
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() =>
-                    setSelection({ kind: 'project', id: selectedTema.project_id })
+                <PaneBackNav
+                  kind="Tema"
+                  kindIcon={<IconTema className="kind-icon" />}
+                  backLabel={projectBundle.project.name}
+                  onBack={() =>
+                    setSelection({
+                      kind: 'project',
+                      id: selectedTema.project_id,
+                    })
                   }
-                >
-                  ← {projectBundle.project.name}
-                </button>
+                  crumbs={[
+                    ...(projectBundle.account
+                      ? [
+                          {
+                            label: projectBundle.account.name,
+                            onClick: () =>
+                              setSelection({
+                                kind: 'account',
+                                id: projectBundle.account!.id,
+                              }),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: projectBundle.project.name,
+                      onClick: () =>
+                        setSelection({
+                          kind: 'project',
+                          id: selectedTema.project_id,
+                        }),
+                    },
+                  ]}
+                />
                 <input
                   className="title-input"
                   value={selectedTema.title}
@@ -745,17 +780,20 @@ export default function App() {
         {selection.kind === 'item' && selectedItem && (
           <ItemEditor
             item={selectedItem}
-            project={getProject(selectedItem.project_id)}
-            temi={listTemiForProject(selectedItem.project_id)}
+            project={projectBundle?.project ?? getProject(selectedItem.project_id)}
+            account={projectBundle?.account ?? null}
+            temi={projectBundle?.allTemi ?? listTemiForProject(selectedItem.project_id)}
             sourceItem={
               selectedItem.source_item_id
                 ? getItem(selectedItem.source_item_id)
                 : null
             }
             onOpenSourceItem={(id) => setSelection({ kind: 'item', id })}
+            onOpenAccount={(id) => setSelection({ kind: 'account', id })}
             onBackToProject={() =>
               setSelection({ kind: 'project', id: selectedItem.project_id })
             }
+            onBackToTema={(id) => setSelection({ kind: 'tema', id })}
             onMarkAsLesson={() => {
               const lesson = markItemAsLesson(selectedItem)
               refresh()

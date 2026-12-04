@@ -10,6 +10,7 @@ import {
 import type { Sal, SalEntry, TreeAccount } from '../db/types'
 import { SAL_TILE_COLORS } from '../db/types'
 import { NotesEditor } from './NotesEditor'
+import { PaneBackNav } from './PaneBackNav'
 
 type ListProps = {
   onOpen: (id: string) => void
@@ -99,9 +100,7 @@ export function SalEditorView({
 
   return (
     <div className="pane sal-pane">
-      <button type="button" className="linkish" onClick={onBack}>
-        ← SAL history
-      </button>
+      <PaneBackNav kind="SAL" backLabel="SAL history" onBack={onBack} />
       <h1 className="sal-day-title">{sal.title}</h1>
       <p className="muted small">Day {sal.day}</p>
 

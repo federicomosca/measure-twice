@@ -4,7 +4,9 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
+import { IconProject } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
+import { PaneBackNav } from './PaneBackNav'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -12,6 +14,7 @@ type Props = {
   account: Account | null
   temi: Array<Tema & { items: Item[] }>
   looseItems: Item[]
+  onBackToAccount?: () => void
   onOpenItem: (id: string) => void
   onOpenTema: (id: string) => void
   onCreateTema: () => void
@@ -27,6 +30,7 @@ export function ProjectView({
   account,
   temi,
   looseItems,
+  onBackToAccount,
   onOpenItem,
   onOpenTema,
   onCreateTema,
@@ -45,7 +49,17 @@ export function ProjectView({
     <div className="pane project-pane">
       <header className="pane-header">
         <div>
-          <p className="eyebrow">{account?.name ?? 'Account'}</p>
+          {account && onBackToAccount ? (
+            <PaneBackNav
+              kind="Project"
+              kindIcon={<IconProject className="kind-icon" />}
+              backLabel={account.name}
+              onBack={onBackToAccount}
+              crumbs={[{ label: account.name, onClick: onBackToAccount }]}
+            />
+          ) : (
+            <p className="eyebrow">{account?.name ?? 'Account'}</p>
+          )}
           <input
             className="title-input"
             value={project.name}

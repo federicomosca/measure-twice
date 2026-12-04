@@ -1,0 +1,74 @@
+import type { ReactNode } from 'react'
+
+export type PaneCrumb = {
+  label: string
+  onClick?: () => void
+}
+
+type Props = {
+  /** Entity kind shown in the header, e.g. Tema / Project / Item */
+  kind: string
+  kindIcon?: ReactNode
+  /** Destination name for the back control */
+  backLabel: string
+  onBack: () => void
+  /** Parent path above the title (Account › Project …) */
+  crumbs?: PaneCrumb[]
+}
+
+/**
+ * Large back control + kind label + optional breadcrumb so nested
+ * panes (Tema, Item, Project) are easy to place in the hierarchy.
+ */
+export function PaneBackNav({
+  kind,
+  kindIcon,
+  backLabel,
+  onBack,
+  crumbs = [],
+}: Props) {
+  return (
+    <div className="pane-back-nav">
+      <button type="button" className="pane-back" onClick={onBack}>
+        <span className="pane-back-arrow" aria-hidden>
+          ←
+        </span>
+        <span className="pane-back-text">
+          <span className="pane-back-hint">Back to</span>
+          <span className="pane-back-label">{backLabel}</span>
+        </span>
+      </button>
+
+      <div className="pane-context">
+        <p className="pane-kind">
+          {kindIcon}
+          <span>{kind}</span>
+        </p>
+        {crumbs.length > 0 ? (
+          <nav className="pane-crumbs" aria-label="Breadcrumb">
+            {crumbs.map((crumb, i) => (
+              <span key={`${crumb.label}-${i}`} className="pane-crumb-wrap">
+                {i > 0 ? (
+                  <span className="pane-crumb-sep" aria-hidden>
+                    /
+                  </span>
+                ) : null}
+                {crumb.onClick ? (
+                  <button
+                    type="button"
+                    className="pane-crumb"
+                    onClick={crumb.onClick}
+                  >
+                    {crumb.label}
+                  </button>
+                ) : (
+                  <span className="pane-crumb current">{crumb.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
+        ) : null}
+      </div>
+    </div>
+  )
+}

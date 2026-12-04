@@ -7,17 +7,22 @@ import {
   type TimeEntry,
 } from '../db/timeAndActivity'
 import { formatDateTime } from '../lib/formatDate'
-import type { Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
+import type { Account, Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
+import { IconItem } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
+import { PaneBackNav } from './PaneBackNav'
 import { PriorityMark } from './PriorityMark'
 
 type Props = {
   item: Item
   project: Project | null
+  account?: Account | null
   temi: Tema[]
   sourceItem?: Item | null
   onChange: (patch: Partial<Item>) => void
   onBackToProject: () => void
+  onBackToTema?: (temaId: string) => void
+  onOpenAccount?: (accountId: string) => void
   onMarkAsLesson?: () => void
   onOpenSourceItem?: (id: string) => void
 }
@@ -93,10 +98,13 @@ function IconTimer({ running }: { running: boolean }) {
 export function ItemEditor({
   item,
   project,
+  account = null,
   temi,
   sourceItem = null,
   onChange,
   onBackToProject,
+  onBackToTema,
+  onOpenAccount,
   onMarkAsLesson,
   onOpenSourceItem,
 }: Props) {
@@ -104,6 +112,17 @@ export function ItemEditor({
   const [now, setNow] = useState(() => Date.now())
   const [history, setHistory] = useState<TimeEntry[]>([])
   const showPriority = item.status === 'todo'
+  const parentTema = item.tema_id
+    ? temi.find((t) => t.id === item.tema_id) ?? null
+    : null
+  const backToTema = Boolean(parentTema && onBackToTema)
+  const backLabel = backToTema
+    ? parentTema!.title
+    : (project?.name ?? 'Project')
+  const onBack = () => {
+    if (backToTema && parentTema) onBackToTema!(parentTema.id)
+    else onBackToProject()
+  }
 
   useEffect(() => {
     setRunning(getRunningTimer(item.id))
@@ -134,9 +153,48 @@ export function ItemEditor({
 
   return (
     <div className="pane item-pane">
-      <button type="button" className="linkish" onClick={onBackToProject}>
-        ← {project?.name ?? 'Project'}
-      </button>
+      <PaneBackNav
+        kind="Item"
+        kindIcon={
+          <IconItem
+            className="kind-icon"
+            status={item.status}
+            priority={item.top_priority}
+          />
+        }
+        backLabel={backLabel}
+        onBack={onBack}
+        crumbs={[
+          ...(account
+            ? [
+                {
+                  label: account.name,
+                  onClick: onOpenAccount
+                    ? () => onOpenAccount(account.id)
+                    : undefined,
+                },
+              ]
+            : []),
+          ...(project
+            ? [
+                {
+                  label: project.name,
+                  onClick: onBackToProject,
+                },
+              ]
+            : []),
+          ...(parentTema
+            ? [
+                {
+                  label: parentTema.title,
+                  onClick: onBackToTema
+                    ? () => onBackToTema(parentTema.id)
+                    : undefined,
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <div className="title-row">
         {showPriority ? (

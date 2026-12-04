@@ -1,6 +1,7 @@
 import type { Note, TreeAccount } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
 import { NotesEditor } from './NotesEditor'
+import { PaneBackNav } from './PaneBackNav'
 
 type ListProps = {
   notes: Note[]
@@ -120,9 +121,7 @@ export function NoteEditorView({
 
   return (
     <div className="pane">
-      <button type="button" className="linkish" onClick={onBack}>
-        ← Notes
-      </button>
+      <PaneBackNav kind="Note" backLabel="Notes" onBack={onBack} />
       <input
         className="title-input"
         value={note.title}
