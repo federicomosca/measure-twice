@@ -145,8 +145,7 @@ export function NoteEditorView({
         {formatDateTime(note.updated_at)}
       </p>
 
-      <label className="body-field">
-        <span>Body</span>
+      <div className="body-field">
         <NotesEditor
           value={note.body}
           rows={16}
@@ -155,7 +154,7 @@ export function NoteEditorView({
           autoFocus={focusBody}
           onChange={(body) => onChange({ body })}
         />
-      </label>
+      </div>
     </div>
   )
 }
