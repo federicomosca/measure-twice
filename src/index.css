@@ -1129,6 +1129,9 @@ h2 {
 }
 
 .project-list-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 650;
   font-size: 0.92rem;
   color: var(--ink);
@@ -1446,12 +1449,6 @@ textarea {
 
 .tracked-total {
   font-variant-numeric: tabular-nums;
-}
-
-.project-list-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .project-list-btn span:last-child {
