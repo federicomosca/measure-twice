@@ -316,6 +316,10 @@ a {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
+.settings-data-actions {
+  margin-top: 0.75rem;
+}
+
 .settings-option span {
   display: flex;
   flex-direction: column;

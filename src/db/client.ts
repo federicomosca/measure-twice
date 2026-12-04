@@ -4,7 +4,7 @@ import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
 /** Bump when schema breaks older localStorage dumps (user data stays local). */
-const STORAGE_KEY = 'mtco.sqlite.v5'
+export const STORAGE_KEY = 'mtco.sqlite.v5'
 
 let SQL: SqlJsStatic | null = null
 let db: Database | null = null
@@ -94,6 +94,25 @@ export function resetDatabase(): Database {
   db.run(SCHEMA_SQL)
   migrateSchema(db)
   seedDatabase(db)
+  persistDatabase()
+  return db
+}
+
+/**
+ * Replace the in-browser DB from a local-only base64 dump
+ * (e.g. `/tmp/mtco-local-seed.b64` from `scripts/seed-local-from-zip.mjs`).
+ * Never commit those dumps.
+ */
+export function loadDatabaseFromBase64(b64: string): Database {
+  if (!SQL) throw new Error('sql.js not loaded')
+  const cleaned = b64.replace(/\s+/g, '')
+  if (!cleaned) throw new Error('Empty seed dump')
+  const bytes = base64ToUint8(cleaned)
+  if (db) db.close()
+  db = new SQL.Database(bytes)
+  db.run('PRAGMA foreign_keys = ON')
+  db.run(SCHEMA_SQL)
+  migrateSchema(db)
   persistDatabase()
   return db
 }

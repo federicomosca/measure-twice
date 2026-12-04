@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { loadDatabaseFromBase64 } from '../db/client'
 import {
   loadUatFollowUpPref,
   saveUatFollowUpPref,
@@ -10,14 +11,34 @@ type Props = {
   onBack: () => void
   theme: ThemeMode
   onThemeChange: (mode: ThemeMode) => void
+  onDataLoaded?: () => void
 }
 
-export function SettingsView({ onBack, theme, onThemeChange }: Props) {
+export function SettingsView({
+  onBack,
+  theme,
+  onThemeChange,
+  onDataLoaded,
+}: Props) {
   const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
+  const [loadMsg, setLoadMsg] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const setPref = (pref: UatFollowUpPref) => {
     saveUatFollowUpPref(pref)
     setUatPref(pref)
+  }
+
+  const onPickSeed = async (file: File | null) => {
+    if (!file) return
+    try {
+      const text = await file.text()
+      loadDatabaseFromBase64(text)
+      setLoadMsg(`Loaded ${file.name} into this browser only.`)
+      onDataLoaded?.()
+    } catch (err) {
+      setLoadMsg(err instanceof Error ? err.message : 'Failed to load seed dump')
+    }
   }
 
   return (
@@ -110,6 +131,25 @@ export function SettingsView({ onBack, theme, onThemeChange }: Props) {
           is synced to the cloud. Export JSON or Markdown from Home when you need a
           USB copy.
         </p>
+        <p className="muted small">
+          To fill the demo from a sanitized vault: run{' '}
+          <code>node scripts/seed-local-from-zip.mjs</code> locally (writes{' '}
+          <code>/tmp/mtco-local-seed.b64</code> — never commit), then load that file
+          here. Vault zip / DB dumps must not go to GitHub.
+        </p>
+        <div className="settings-data-actions">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".b64,text/plain"
+            hidden
+            onChange={(e) => onPickSeed(e.target.files?.[0] ?? null)}
+          />
+          <button type="button" onClick={() => fileRef.current?.click()}>
+            Load local seed dump…
+          </button>
+        </div>
+        {loadMsg ? <p className="muted small">{loadMsg}</p> : null}
       </section>
     </div>
   )

@@ -446,6 +446,11 @@ export default function App() {
             theme={theme}
             onThemeChange={setTheme}
             onBack={() => setSelection({ kind: 'home' })}
+            onDataLoaded={() => {
+              refresh()
+              setSelection({ kind: 'schematic' })
+              showFlash('Local vault seed loaded (browser only)')
+            }}
           />
         )}
 
