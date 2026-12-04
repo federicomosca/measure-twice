@@ -25,8 +25,13 @@ import {
   IconSettings,
   IconTema,
   IconTimeline,
+  IconTreeCollapsed,
+  IconTreeExpanded,
+  IconUpdateAvailable,
 } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher'
+import type { WorkspaceMeta } from '../lib/workspaces'
 
 type FlatProject = TreeAccount['projects'][number]
 
@@ -54,6 +59,14 @@ type Props = {
   onOpenTodaySal?: () => void
   /** Opens Import / Export dialog (vault .b64). */
   onOpenImportExport?: () => void
+  workspaces: WorkspaceMeta[]
+  activeWorkspaceId: string
+  onSwitchWorkspace: (id: string) => void
+  onCreateWorkspace: () => void
+  workspaceBusy?: boolean
+  /** When set, show a discreet update badge next to Settings. */
+  updateAvailableVersion?: string | null
+  onUpdateAvailableClick?: () => void
 }
 
 type DragPayload =
@@ -85,7 +98,8 @@ function ItemStatusIcon({
 }
 
 function Chevron({ open }: { open: boolean }) {
-  return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
+  const Icon = open ? IconTreeExpanded : IconTreeCollapsed
+  return <Icon className={`chevron kind-icon ${open ? 'open' : ''}`} />
 }
 
 /** Visual Account groups with projects A–Z inside each (Account stays an attribute). */
@@ -361,6 +375,13 @@ export function Sidebar({
   onOpenNotes,
   onOpenTodaySal,
   onOpenImportExport,
+  workspaces,
+  activeWorkspaceId,
+  onSwitchWorkspace,
+  onCreateWorkspace,
+  workspaceBusy = false,
+  updateAvailableVersion,
+  onUpdateAvailableClick,
 }: Props) {
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
@@ -507,17 +528,17 @@ export function Sidebar({
           type="button"
           className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'home' })}
+          title="MTCO — measure twice, cut once"
+          aria-label="Workspace home"
         >
           <img
             className="brand-logo"
             src={mtcoLogo}
             alt=""
-            title="MTCO — measure twice, cut once"
             width={24}
             height={24}
             draggable={false}
           />
-          <span className="brand-mark">MTCO</span>
         </button>
         <div className="brand-nav">
           <button
@@ -530,6 +551,17 @@ export function Sidebar({
           >
             <IconImportExport />
           </button>
+          {updateAvailableVersion ? (
+            <button
+              type="button"
+              className="nav-icon-btn update-available-btn"
+              onClick={onUpdateAvailableClick}
+              title={`Update available: v${updateAvailableVersion}`}
+              aria-label={`Update available: version ${updateAvailableVersion}`}
+            >
+              <IconUpdateAvailable />
+            </button>
+          ) : null}
           <button
             type="button"
             className={`nav-icon-btn ${selection.kind === 'settings' ? 'active' : ''}`}
@@ -541,6 +573,14 @@ export function Sidebar({
           </button>
         </div>
       </div>
+
+      <WorkspaceSwitcher
+        workspaces={workspaces}
+        activeId={activeWorkspaceId}
+        onSwitch={onSwitchWorkspace}
+        onCreate={onCreateWorkspace}
+        disabled={workspaceBusy}
+      />
 
       <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
         <button

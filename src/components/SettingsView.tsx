@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadDatabaseFromBase64 } from '../db/client'
+import { getStorageKey, loadDatabaseFromBase64 } from '../db/client'
 import { getDesktopDataDir, isDesktopApp } from '../db/desktopStore'
+import {
+  getActiveWorkspace,
+  workspaceFolderName,
+} from '../lib/workspaces'
 import {
   downloadJsonFile,
   exportWorkspaceDump,
@@ -32,6 +36,8 @@ type Props = {
   theme: ThemeMode
   onThemeChange: (mode: ThemeMode) => void
   onDataLoaded?: () => void
+  /** Notify the shell badge when a manual check finds (or clears) an update. */
+  onUpdateCheckResult?: (result: UpdateCheckResult) => void
 }
 
 export function SettingsView({
@@ -39,6 +45,7 @@ export function SettingsView({
   theme,
   onThemeChange,
   onDataLoaded,
+  onUpdateCheckResult,
 }: Props) {
   const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
   const { spellcheck, setSpellcheck } = useSpellcheck()
@@ -69,6 +76,7 @@ export function SettingsView({
     setPendingUpdate(null)
     const result = await checkForAppUpdate()
     setPendingUpdate(result)
+    onUpdateCheckResult?.(result)
     if (result.status === 'up-to-date') {
       setUpdateMsg(`Up to date (v${result.currentVersion}).`)
     } else if (result.status === 'available') {
@@ -306,16 +314,18 @@ export function SettingsView({
         <p className="muted small">
           {desktop ? (
             <>
-              Workspace data stays on this PC only (sql.js dump under AppData).
-              Nothing is synced to the cloud. The file survives app updates and
-              reinstalls of the same identifier. Browser (Vite) localStorage is
-              a separate vault — use Export/Import to move data.
+              Each workspace is a separate local vault (sql.js dump under
+              AppData <code>workspaces/&lt;id&gt;</code>). Nothing is synced to
+              the cloud. Switch or create workspaces from the sidebar dropdown.
+              Browser (Vite) localStorage is a separate store — use
+              Export/Import to move data.
             </>
           ) : (
             <>
-              Workspace data stays in this browser only (sql.js /{' '}
-              <code>localStorage</code> key <code>mtco.sqlite.v5</code> — not
-              IndexedDB). Origin matters:{' '}
+              Each workspace is a separate vault in this browser (
+              <code>localStorage</code> key{' '}
+              <code>{getStorageKey()}</code> — not IndexedDB). Registry:{' '}
+              <code>mtco.workspaces.v1</code>. Origin matters:{' '}
               <code>http://127.0.0.1:5173</code> ≠{' '}
               <code>http://localhost:5173</code>. Use Export for a{' '}
               <code>.b64</code> dump you can Import in the desktop app.
@@ -326,7 +336,13 @@ export function SettingsView({
           <p className="muted small">
             Data folder: <code>{dataDir}</code>
             <br />
-            Database file: <code>mtco.sqlite.v5.b64</code>
+            Active workspace: <code>{getActiveWorkspace().name}</code>
+            <br />
+            Database file:{' '}
+            <code>
+              workspaces\{workspaceFolderName(getActiveWorkspace().id)}
+              \mtco.sqlite.v5.b64
+            </code>
             <br />
             Crash log:{' '}
             <code>{logPath ?? `${dataDir}\\mtco.log`}</code>

@@ -205,6 +205,30 @@ export function IconMoon(props: IconProps) {
   )
 }
 
+/** Update available — discreet download arrow in a circle (sidebar badge). */
+export function IconUpdateAvailable(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle
+        cx="8"
+        cy="8"
+        r="6.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M8 4.75v5M5.75 8.25 8 10.5l2.25-2.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </Svg>
+  )
+}
+
 /** Settings — Federico’s gear (settings-icon-user.png) */
 export function IconSettings(props: IconProps) {
   return (
@@ -312,6 +336,44 @@ export function IconCollapse(props: IconProps) {
         <path d="M4600 7360 l0 -40 -35 0 -35 0 0 -35 0 -35 -40 0 -40 0 0 -40 0 -40 -35 0 -35 0 0 -40 0 -40 -40 0 -40 0 0 -35 0 -35 -35 0 -35 0 0 -1020 0 -1020 35 0 35 0 0 -115 0 -115 40 0 40 0 0 -75 0 -75 35 0 35 0 0 -35 0 -35 40 0 40 0 0 -40 0 -40 35 0 35 0 0 -35 0 -35 75 0 75 0 0 -40 0 -40 115 0 115 0 0 -35 0 -35 1020 0 1020 0 0 35 0 35 35 0 35 0 0 40 0 40 40 0 40 0 0 35 0 35 40 0 40 0 0 40 0 40 35 0 35 0 0 35 0 35 40 0 40 0 0 305 0 305 -40 0 -40 0 0 35 0 35 -35 0 -35 0 0 75 0 75 -80 0 -80 0 0 40 0 40 -35 0 -35 0 0 35 0 35 -380 0 -380 0 0 40 0 40 -150 0 -150 0 0 40 0 40 -75 0 -75 0 0 75 0 75 -35 0 -35 0 0 35 0 35 -40 0 -40 0 0 150 0 150 -40 0 -40 0 0 380 0 380 -35 0 -35 0 0 35 0 35 -40 0 -40 0 0 40 0 40 -35 0 -35 0 0 40 0 40 -40 0 -40 0 0 35 0 35 -35 0 -35 0 0 40 0 40 -305 0 -305 0 0 -40z" />
         <path d="M980 3735 l0 -35 -35 0 -35 0 0 -40 0 -40 -40 0 -40 0 0 -35 0 -35 -40 0 -40 0 0 -40 0 -40 -35 0 -35 0 0 -35 0 -35 -40 0 -40 0 0 -305 0 -305 40 0 40 0 0 -35 0 -35 35 0 35 0 0 -75 0 -75 80 0 80 0 0 -40 0 -40 35 0 35 0 0 -35 0 -35 380 0 380 0 0 -40 0 -40 150 0 150 0 0 -40 0 -40 35 0 35 0 0 -35 0 -35 75 0 75 0 0 -75 0 -75 40 0 40 0 0 -150 0 -150 40 0 40 0 0 -380 0 -380 35 0 35 0 0 -35 0 -35 40 0 40 0 0 -40 0 -40 35 0 35 0 0 -40 0 -40 40 0 40 0 0 -35 0 -35 35 0 35 0 0 -40 0 -40 305 0 305 0 0 40 0 40 35 0 35 0 0 35 0 35 40 0 40 0 0 40 0 40 35 0 35 0 0 40 0 40 40 0 40 0 0 35 0 35 35 0 35 0 0 1020 0 1020 -35 0 -35 0 0 115 0 115 -40 0 -40 0 0 75 0 75 -35 0 -35 0 0 35 0 35 -40 0 -40 0 0 40 0 40 -35 0 -35 0 0 35 0 35 -75 0 -75 0 0 40 0 40 -115 0 -115 0 0 35 0 35 -1020 0 -1020 0 0 -35z" />
       </g>
+    </Svg>
+  )
+}
+
+/**
+ * List-tree twisty collapsed (points right) — Federico
+ * (collapse-expand-collapsed-user.png). Outline rounded triangle.
+ */
+export function IconTreeCollapsed(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M4.2 3.55 12.15 8 4.2 12.45Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
+/**
+ * List-tree twisty expanded (points down) — Federico
+ * (collapse-expand-expanded-user.png). Outline rounded triangle.
+ */
+export function IconTreeExpanded(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M3.55 4.2 8 12.15 12.45 4.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   )
 }

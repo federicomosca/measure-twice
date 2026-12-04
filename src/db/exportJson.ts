@@ -1,5 +1,5 @@
 import { listTree } from './queries'
-import { exportDatabaseBase64, getDatabase, STORAGE_KEY } from './client'
+import { exportDatabaseBase64, getDatabase, getStorageKey } from './client'
 
 export type WorkspaceExport = {
   exported_at: string
@@ -10,13 +10,13 @@ export type WorkspaceExport = {
 }
 
 /**
- * Full sql.js dump for Import / USB (same format as AppData `mtco.sqlite.v5.b64`).
+ * Full sql.js dump for Import / USB (same format as AppData workspace vault `.b64`).
  * Prefer this over JSON for restore into the desktop app.
  */
 export function exportWorkspaceDump(): { filename: string; content: string } {
   const stamp = new Date().toISOString().slice(0, 10)
   return {
-    filename: `${STORAGE_KEY}-${stamp}.b64`,
+    filename: `${getStorageKey()}-${stamp}.b64`,
     content: exportDatabaseBase64(),
   }
 }
