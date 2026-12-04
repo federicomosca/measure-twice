@@ -66,17 +66,18 @@ export function KnowledgeListView({
           />
           <h1>Knowledge</h1>
         </div>
-        <div className="pane-actions">
-          <button
-            type="button"
-            className="ghost add-action"
-            onClick={onCreate}
-          >
-            <IconPlus className="kind-icon" />
-            Note
-          </button>
-        </div>
       </header>
+
+      <div className="notes-list-top">
+        <button
+          type="button"
+          className="ghost add-action notes-new-btn"
+          onClick={onCreate}
+        >
+          <IconPlus className="kind-icon" />
+          New knowledge
+        </button>
+      </div>
 
       {notes.length === 0 ? (
         <p className="empty-hint">
