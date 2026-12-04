@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Account, Item, Project, Tema } from '../db/types'
 import {
   formatTrackedDuration,
@@ -87,15 +87,22 @@ export function ProjectView({
     (i) => i.status === 'todo',
   ).length
   const projectTrackedMs = sumTrackedMsForProject(project.id)
-  /** Collapsed tema ids — open by default, like an expanded sidebar branch. */
-  const [collapsedTemi, setCollapsedTemi] = useState<Record<string, boolean>>(
-    {},
-  )
+  /** Temi with ≥1 todo first; relative order otherwise preserved. */
+  const sortedTemi = useMemo(() => {
+    return [...temi].sort((a, b) => {
+      const aOpen = a.items.some((i) => i.status === 'todo')
+      const bOpen = b.items.some((i) => i.status === 'todo')
+      if (aOpen === bOpen) return 0
+      return aOpen ? -1 : 1
+    })
+  }, [temi])
+  /** Expanded tema ids — all collapsed by default. */
+  const [expandedTemi, setExpandedTemi] = useState<Record<string, boolean>>({})
 
-  const temaExpanded = (id: string) => collapsedTemi[id] !== true
+  const temaExpanded = (id: string) => expandedTemi[id] === true
 
   const toggleTema = (id: string) => {
-    setCollapsedTemi((prev) => ({ ...prev, [id]: prev[id] !== true }))
+    setExpandedTemi((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
   return (
@@ -251,7 +258,7 @@ export function ProjectView({
         )}
 
         <ul className="moc-list">
-          {temi.map((tema) => {
+          {sortedTemi.map((tema) => {
             const open = tema.items.filter((i) => i.status === 'todo').length
             const temaMs = sumTrackedMsForTema(tema.id)
             const itemsOpen = temaExpanded(tema.id)
