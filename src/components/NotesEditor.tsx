@@ -58,6 +58,19 @@ export function NotesEditor({
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      // Select only this editor’s contents — not the whole page.
+      e.preventDefault()
+      e.stopPropagation()
+      const el = ref.current
+      if (!el) return
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const sel = window.getSelection()
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+      return
+    }
     if (e.key !== 'Tab') return
     e.preventDefault()
     const cmd = e.shiftKey ? 'outdent' : 'indent'

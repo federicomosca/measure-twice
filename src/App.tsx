@@ -1058,8 +1058,7 @@ export default function App() {
                 ))}
               </div>
             </div>
-            <label className="body-field">
-              <span>Notes</span>
+            <div className="body-field">
               <NotesEditor
                 value={selectedTema.notes}
                 rows={8}
@@ -1070,7 +1069,7 @@ export default function App() {
                   refresh()
                 }}
               />
-            </label>
+            </div>
             {(() => {
               const temaItems =
                 projectBundle.temi.find((t) => t.id === selectedTema.id)
