@@ -24,11 +24,6 @@ import {
   saveGithubUpdaterToken,
 } from '../lib/updaterPrefs'
 import { useSpellcheck } from '../hooks/useSpellcheck'
-import {
-  loadUatFollowUpPref,
-  saveUatFollowUpPref,
-  type UatFollowUpPref,
-} from '../lib/uatFollowUpPref'
 import type { ThemeMode } from '../hooks/useTheme'
 
 type Props = {
@@ -47,7 +42,6 @@ export function SettingsView({
   onDataLoaded,
   onUpdateCheckResult,
 }: Props) {
-  const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
   const { spellcheck, setSpellcheck } = useSpellcheck()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
@@ -100,11 +94,6 @@ export function SettingsView({
       setUpdateBusy(false)
     }
     // On success the app relaunches.
-  }
-
-  const setPref = (pref: UatFollowUpPref) => {
-    saveUatFollowUpPref(pref)
-    setUatPref(pref)
   }
 
   const onPickSeed = async (file: File | null) => {
@@ -191,50 +180,6 @@ export function SettingsView({
                 name="spellcheck-pref"
                 checked={spellcheck === opt.value}
                 onChange={() => setSpellcheck(opt.value)}
-              />
-              <span>
-                <strong>{opt.label}</strong>
-                <span className="muted small">{opt.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <section className="moc-section">
-        <h2>Lifecycle follow-up</h2>
-        <p className="muted small">
-          When you mark an item Done in a Development Tema, MTCO can create “portare
-          in ambiente di collaudo” and move the Tema to UAT. When the Tema is in UAT,
-          it can create “portare in ambiente di produzione” and move it to Production.
-          Choose how that prompt behaves.
-        </p>
-        <div className="settings-options">
-          {(
-            [
-              {
-                value: 'ask' as const,
-                label: 'Ask',
-                hint: 'Prompt each time',
-              },
-              {
-                value: 'always' as const,
-                label: 'Always',
-                hint: 'Create without asking',
-              },
-              {
-                value: 'never' as const,
-                label: 'Never',
-                hint: 'Do not create or prompt',
-              },
-            ] as const
-          ).map((opt) => (
-            <label key={opt.value} className={`settings-option ${uatPref === opt.value ? 'on' : ''}`}>
-              <input
-                type="radio"
-                name="uat-pref"
-                checked={uatPref === opt.value}
-                onChange={() => setPref(opt.value)}
               />
               <span>
                 <strong>{opt.label}</strong>

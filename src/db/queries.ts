@@ -5,10 +5,12 @@ import {
   parseSalMarkdown,
 } from '../lib/salMarkdown'
 import { getDatabase, persistDatabase } from './client'
+import { parseCrmArtifact } from '../lib/crmArtifact'
 import { parseItemType } from '../lib/itemType'
 import { mergeSalPhasePatch, salPhaseFlags, resolveSalPhase } from '../lib/salPhase'
 import type {
   Account,
+  CrmArtifact,
   Item,
   ItemStatus,
   ItemType,
@@ -94,6 +96,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     body: String(r.body ?? ''),
     status: String(r.status) as ItemStatus,
     item_type: parseItemType(r.item_type),
+    crm_artifact: parseCrmArtifact(r.crm_artifact),
     top_priority: bool(Number(r.top_priority)),
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
     start_at: r.start_at == null ? null : String(r.start_at),
@@ -404,6 +407,7 @@ export function createItem(input: {
   body?: string
   status?: ItemStatus
   item_type?: ItemType | null
+  crm_artifact?: CrmArtifact | null
   source_item_id?: string | null
 }): Item {
   const db = getDatabase()
@@ -412,10 +416,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      item_type, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      item_type, crm_artifact, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :item_type, :crm_artifact, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -425,6 +429,7 @@ export function createItem(input: {
       ':body': input.body ?? '',
       ':status': input.status ?? 'todo',
       ':item_type': input.item_type ?? null,
+      ':crm_artifact': input.crm_artifact ?? null,
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
       ':created_at': created_at,
@@ -444,6 +449,7 @@ export function updateItem(
       | 'body'
       | 'status'
       | 'item_type'
+      | 'crm_artifact'
       | 'top_priority'
       | 'tema_id'
       | 'end_at'
@@ -478,6 +484,7 @@ export function updateItem(
       body = :body,
       status = :status,
       item_type = :item_type,
+      crm_artifact = :crm_artifact,
       top_priority = :top_priority,
       tema_id = :tema_id,
       end_at = :end_at,
@@ -490,6 +497,7 @@ export function updateItem(
       ':body': next.body,
       ':status': next.status,
       ':item_type': next.item_type,
+      ':crm_artifact': next.crm_artifact,
       ':top_priority': next.top_priority ? 1 : 0,
       ':tema_id': next.tema_id,
       ':end_at': next.end_at,

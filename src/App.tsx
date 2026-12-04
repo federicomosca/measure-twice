@@ -45,7 +45,6 @@ import { ItemTypeTag } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
-import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import {
   loadDatabaseFromBase64,
   openDatabase,
@@ -119,7 +118,7 @@ import {
   updateProject,
   updateTema,
 } from './db/queries'
-import type { Item, NavSelection, TemaStage, TreeAccount } from './db/types'
+import type { NavSelection, TemaStage, TreeAccount } from './db/types'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -131,20 +130,11 @@ import {
 } from './lib/formatDate'
 import { navKey, navTitle } from './lib/navLabel'
 import {
-  applyLifecycleFollowUpPref,
-  createLifecycleFollowUp,
-  handleDoneLifecycleFollowUp,
-  type LifecycleFollowUpPlan,
-} from './lib/lifecycleFollowUp'
-import type { UatFollowUpPref } from './lib/uatFollowUpPref'
-import {
   loadTemaNotesOpenPref,
   saveTemaNotesOpenPref,
 } from './lib/temaNotesOpenPref'
 
 type DialogState = ShortcutCreate | null
-
-type LifecyclePrompt = { source: Item; plan: LifecycleFollowUpPlan }
 
 type DeletePrompt = {
   kind: 'account' | 'project' | 'tema' | 'item' | 'note' | 'lesson'
@@ -179,9 +169,6 @@ export default function App() {
   )
   const [workspaceBusy, setWorkspaceBusy] = useState(false)
   const [deletePrompt, setDeletePrompt] = useState<DeletePrompt | null>(null)
-  const [lifecyclePrompt, setLifecyclePrompt] = useState<LifecyclePrompt | null>(
-    null,
-  )
   const [flash, setFlash] = useState<string | null>(null)
   const [importHint, setImportHint] = useState(false)
   const [tick, setTick] = useState(0)
@@ -218,7 +205,6 @@ export default function App() {
     setSelection({ kind: 'schematic' })
     setDialog(null)
     setDeletePrompt(null)
-    setLifecyclePrompt(null)
     setNoteFocusBody(false)
     setQuickSwitcherOpen(false)
     repairImportedAccounts()
@@ -482,7 +468,6 @@ export default function App() {
     selection,
     dialogOpen:
       dialog != null ||
-      lifecyclePrompt != null ||
       deletePrompt != null ||
       quickSwitcherOpen ||
       importExportOpen,
@@ -498,12 +483,7 @@ export default function App() {
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
     onQuickSwitcher: () => {
-      if (
-        dialog != null ||
-        lifecyclePrompt != null ||
-        deletePrompt != null ||
-        importExportOpen
-      ) {
+      if (dialog != null || deletePrompt != null || importExportOpen) {
         return
       }
       setQuickSwitcherOpen((open) => !open)
@@ -1535,22 +1515,8 @@ export default function App() {
                   `${selectedItem.status} → ${patch.status}`,
                 )
               }
-              const { action, plan } = handleDoneLifecycleFollowUp(
-                selectedItem,
-                patch.status,
-              )
               updateItem(selectedItem.id, patch)
               refresh()
-              if (action === 'prompt' && plan) {
-                setLifecyclePrompt({ source: selectedItem, plan })
-              } else if (action === 'created' && plan) {
-                showFlash(
-                  plan.kind === 'uat'
-                    ? 'UAT follow-up created'
-                    : 'Production follow-up created',
-                )
-                refresh()
-              }
             }}
             onTimeChanged={refresh}
           />
@@ -1612,32 +1578,6 @@ export default function App() {
                         ? 'Lesson deleted'
                         : 'Item deleted',
             )
-          }}
-        />
-      )}
-
-      {lifecyclePrompt && (
-        <LifecycleFollowUpDialog
-          prompt={lifecyclePrompt.plan.prompt}
-          itemTitle={lifecyclePrompt.source.title}
-          onYes={(pref: UatFollowUpPref) => {
-            applyLifecycleFollowUpPref(pref)
-            const created = createLifecycleFollowUp(
-              lifecyclePrompt.source,
-              lifecyclePrompt.plan,
-            )
-            setLifecyclePrompt(null)
-            refresh()
-            showFlash(
-              lifecyclePrompt.plan.kind === 'uat'
-                ? 'UAT follow-up created'
-                : 'Production follow-up created',
-            )
-            navigate({ kind: 'item', id: created.id })
-          }}
-          onNo={(pref: UatFollowUpPref) => {
-            applyLifecycleFollowUpPref(pref)
-            setLifecyclePrompt(null)
           }}
         />
       )}

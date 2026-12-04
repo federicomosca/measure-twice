@@ -6,6 +6,21 @@ export type TemaStage = 'sviluppo' | 'collaudo' | 'produzione'
 /** Work kind — UI: Bug fix / Evo / CR. */
 export type ItemType = 'bug_fix' | 'evo' | 'cr'
 
+/** Dynamics CRM solution artifact on an Item (CRM projects only). */
+export type CrmArtifact =
+  | 'plugin'
+  | 'custom_api_action'
+  | 'web_resource'
+  | 'form'
+  | 'view'
+  | 'ribbon_solution'
+  | 'workflow'
+  | 'business_rule'
+  | 'security_role'
+  | 'role'
+  | 'record_global_config'
+  | 'solution_component_generic'
+
 export type Account = {
   id: string
   name: string
@@ -99,8 +114,10 @@ export type Item = {
   status: ItemStatus
   /** null = unset; bug_fix | evo | cr. */
   item_type: ItemType | null
+  /** null = unset; CRM artifact kind (hidden when project.crm is false). */
+  crm_artifact: CrmArtifact | null
   top_priority: boolean
-  /** Lifecycle follow-up / lesson provenance. */
+  /** Lesson / provenance link to another item. */
   source_item_id: string | null
   start_at: string | null
   end_at: string | null
