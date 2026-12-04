@@ -603,7 +603,7 @@ export function ItemEditor({
               title="Create a Tema from this item’s title and notes, then place the item under it"
               onClick={onPromoteToTema}
             >
-              Promote to Tema
+              Make it a Tema
             </button>
           ) : null}
           {onMarkAsLesson ? (
