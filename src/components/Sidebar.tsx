@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react'
+import { getNote } from '../db/queries'
 import type { NavSelection, TreeAccount } from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
@@ -589,7 +590,9 @@ export function Sidebar({
         <button
           type="button"
           className={`side-icon-btn ${
-            selection.kind === 'knowledge' || selection.kind === 'note'
+            selection.kind === 'knowledge' ||
+            (selection.kind === 'note' &&
+              getNote(selection.id)?.kind === 'knowledge')
               ? 'active'
               : ''
           }`}
@@ -618,7 +621,13 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${selection.kind === 'notes' ? 'active' : ''}`}
+          className={`side-icon-btn ${
+            selection.kind === 'notes' ||
+            (selection.kind === 'note' &&
+              getNote(selection.id)?.kind === 'daily')
+              ? 'active'
+              : ''
+          }`}
           onClick={() => onOpenNotes?.()}
           disabled={!onOpenNotes}
           title="Notes"

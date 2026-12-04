@@ -1411,15 +1411,17 @@ export function listKnowledgeNotes(): Note[] {
   return listNotes().filter((n) => n.kind === 'knowledge')
 }
 
-/** Past Daily Notes for the Notes page list (excludes today’s Daily Note). */
+/**
+ * Notes-page list: all `daily` notes except today’s Daily Note shell
+ * (shown in the textarea above). Includes notes created via “+ New note”
+ * (also `kind = 'daily'`), even if titled with today’s date.
+ * Knowledge notes never appear here.
+ */
 export function listPastDailyNotes(): Note[] {
   const today = todayLocalDay()
-  const titles = new Set(dailyTitlesForDay(today))
+  const todayShellTitles = new Set(dailyTitlesForDay(today))
   return listNotes().filter(
-    (n) =>
-      n.kind === 'daily' &&
-      !titles.has(n.title) &&
-      !n.title.startsWith(`${today} `),
+    (n) => n.kind === 'daily' && !todayShellTitles.has(n.title),
   )
 }
 

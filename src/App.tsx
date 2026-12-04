@@ -396,7 +396,7 @@ export default function App() {
         value.trim() || formatNoteTitleNow(),
         '',
         null,
-        'knowledge',
+        dialog.noteKind,
       )
       refresh()
       setNoteFocusBody(false)
@@ -764,7 +764,7 @@ export default function App() {
               setNoteFocusBody(false)
               navigate({ kind: 'note', id })
             }}
-            onCreateNote={() => setDialog({ type: 'note' })}
+            onCreateNote={() => setDialog({ type: 'note', noteKind: 'daily' })}
           />
         )}
 
@@ -776,7 +776,9 @@ export default function App() {
               setNoteFocusBody(false)
               navigate({ kind: 'note', id })
             }}
-            onCreate={() => setDialog({ type: 'note' })}
+            onCreate={() =>
+              setDialog({ type: 'note', noteKind: 'knowledge' })
+            }
           />
         )}
 
@@ -1454,7 +1456,9 @@ export default function App() {
                 : dialog.type === 'tema'
                   ? 'New tema'
                   : dialog.type === 'note'
-                    ? 'New note'
+                    ? dialog.noteKind === 'knowledge'
+                      ? 'New knowledge'
+                      : 'New note'
                     : 'New item'
           }
           label={
@@ -1465,7 +1469,9 @@ export default function App() {
                 : dialog.type === 'tema'
                   ? 'Tema title'
                   : dialog.type === 'note'
-                    ? 'Note title'
+                    ? dialog.noteKind === 'knowledge'
+                      ? 'Knowledge title'
+                      : 'Note title'
                     : 'Item title'
           }
           placeholder={

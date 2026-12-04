@@ -60,7 +60,7 @@ export function DailyNotesView({
       </div>
 
       {pastDailyNotes.length === 0 ? (
-        <p className="empty-hint">No earlier Daily Notes yet.</p>
+        <p className="empty-hint">No other Notes yet.</p>
       ) : (
         <ol className="notes-numbered-list" start={1}>
           {pastDailyNotes.map((n, index) => (
