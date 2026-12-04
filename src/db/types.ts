@@ -68,6 +68,7 @@ export type Tema = {
   title: string
   notes: string
   created_at: string
+  updated_at: string
 }
 
 export type Item = {

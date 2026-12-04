@@ -42,6 +42,18 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  try {
+    database.run('ALTER TABLE temi ADD COLUMN updated_at TEXT NOT NULL DEFAULT \'\'')
+  } catch {
+    /* column already exists */
+  }
+  try {
+    database.run(
+      `UPDATE temi SET updated_at = created_at WHERE updated_at IS NULL OR updated_at = ''`,
+    )
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function openDatabase(): Promise<Database> {

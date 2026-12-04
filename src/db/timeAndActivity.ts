@@ -150,3 +150,62 @@ export function listTimeEntriesLastDays(days: number): TimeEntry[] {
     { ':since': since },
   ).map(mapTime)
 }
+
+function parseEntryMs(iso: string): number {
+  const withZ = /Z$|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`
+  const t = Date.parse(withZ)
+  return Number.isFinite(t) ? t : Date.now()
+}
+
+/** Duration of one timer entry (running timers count until now). */
+export function timeEntryMs(entry: TimeEntry, now = Date.now()): number {
+  const start = parseEntryMs(entry.started_at)
+  const end = entry.ended_at ? parseEntryMs(entry.ended_at) : now
+  return Math.max(0, end - start)
+}
+
+export function formatTrackedDuration(ms: number): string {
+  const mins = Math.round(ms / 60000)
+  if (mins < 1) return ms > 0 ? '<1m' : '0m'
+  if (mins < 60) return `${mins}m`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m === 0 ? `${h}h` : `${h}h ${m}m`
+}
+
+/** Sum tracked time for the given item ids (all history). */
+export function sumTrackedMsForItems(itemIds: string[], now = Date.now()): number {
+  if (itemIds.length === 0) return 0
+  const idSet = new Set(itemIds)
+  const rows = allRows(`SELECT * FROM time_entries`).map(mapTime)
+  let total = 0
+  for (const entry of rows) {
+    if (!idSet.has(entry.item_id)) continue
+    total += timeEntryMs(entry, now)
+  }
+  return total
+}
+
+export function sumTrackedMsForTema(temaId: string): number {
+  const ids = allRows(`SELECT id FROM items WHERE tema_id = :tid`, {
+    ':tid': temaId,
+  }).map((r) => String(r.id))
+  return sumTrackedMsForItems(ids)
+}
+
+export function sumTrackedMsForProject(projectId: string): number {
+  const ids = allRows(`SELECT id FROM items WHERE project_id = :pid`, {
+    ':pid': projectId,
+  }).map((r) => String(r.id))
+  return sumTrackedMsForItems(ids)
+}
+
+export function sumTrackedMsForAccount(accountId: string): number {
+  const ids = allRows(
+    `SELECT i.id FROM items i
+     JOIN projects p ON p.id = i.project_id
+     WHERE p.account_id = :aid`,
+    { ':aid': accountId },
+  ).map((r) => String(r.id))
+  return sumTrackedMsForItems(ids)
+}

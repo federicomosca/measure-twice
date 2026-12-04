@@ -1444,6 +1444,20 @@ textarea {
   color: var(--ink-soft);
 }
 
+.tracked-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.project-list-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.project-list-btn span:last-child {
+  margin-left: auto;
+}
+
 .editor-meta {
   display: flex;
   flex-wrap: wrap;

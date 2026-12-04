@@ -1,4 +1,9 @@
 import type { Account, Item, Project, Tema } from '../db/types'
+import {
+  formatTrackedDuration,
+  sumTrackedMsForProject,
+  sumTrackedMsForTema,
+} from '../db/timeAndActivity'
 import { NotesEditor } from './NotesEditor'
 import { StatusMark } from './StatusMark'
 
@@ -32,6 +37,7 @@ export function ProjectView({
   const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
     (i) => i.status === 'todo',
   ).length
+  const projectTrackedMs = sumTrackedMsForProject(project.id)
 
   return (
     <div className="pane project-pane">
@@ -62,6 +68,9 @@ export function ProjectView({
           </a>
         )}
         <span>{openCount} open</span>
+        <span className="tracked-total" title="Sum of temi (and Quick Items)">
+          tracked {formatTrackedDuration(projectTrackedMs)}
+        </span>
       </div>
 
       <label className="summary-field">
@@ -90,13 +99,14 @@ export function ProjectView({
         <ul className="moc-list">
           {temi.map((tema) => {
             const open = tema.items.filter((i) => i.status === 'todo').length
+            const temaMs = sumTrackedMsForTema(tema.id)
             return (
               <li key={tema.id}>
                 <button type="button" className="moc-cluster" onClick={() => onOpenTema(tema.id)}>
                   <strong>{tema.title}</strong>
                   <span>
                     {tema.items.length} {tema.items.length === 1 ? 'item' : 'items'} · {open}{' '}
-                    open
+                    open · tracked {formatTrackedDuration(temaMs)}
                   </span>
                 </button>
                 <ul className="moc-items">

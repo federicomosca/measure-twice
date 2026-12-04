@@ -45,12 +45,15 @@ function mapProject(r: Record<string, SqlValue>): Project {
 }
 
 function mapTema(r: Record<string, SqlValue>): Tema {
+  const created_at = String(r.created_at)
+  const updated = r.updated_at == null || r.updated_at === '' ? created_at : String(r.updated_at)
   return {
     id: String(r.id),
     project_id: String(r.project_id),
     title: String(r.title),
     notes: String(r.notes ?? ''),
-    created_at: String(r.created_at),
+    created_at,
+    updated_at: updated,
   }
 }
 
@@ -238,14 +241,15 @@ export function createTema(project_id: string, title: string, notes = ''): Tema 
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, created_at)
-     VALUES (:id, :project_id, :title, :notes, :created_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
       ':title': title.trim(),
       ':notes': notes,
       ':created_at': created_at,
+      ':updated_at': created_at,
     },
   )
   persistDatabase()
@@ -258,11 +262,16 @@ export function updateTema(
 ): Tema {
   const current = getTema(id)
   if (!current) throw new Error('Tema not found')
-  const next = { ...current, ...patch }
+  const next = { ...current, ...patch, updated_at: nowIso() }
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes WHERE id = :id`,
-    { ':id': id, ':title': next.title, ':notes': next.notes },
+    `UPDATE temi SET title = :title, notes = :notes, updated_at = :updated_at WHERE id = :id`,
+    {
+      ':id': id,
+      ':title': next.title,
+      ':notes': next.notes,
+      ':updated_at': next.updated_at,
+    },
   )
   persistDatabase()
   return getTema(id)!

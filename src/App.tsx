@@ -24,7 +24,13 @@ import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import { openDatabase, resetDatabase } from './db/client'
 import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
-import { logActivity } from './db/timeAndActivity'
+import {
+  formatTrackedDuration,
+  logActivity,
+  sumTrackedMsForAccount,
+  sumTrackedMsForProject,
+  sumTrackedMsForTema,
+} from './db/timeAndActivity'
 import {
   createAccount,
   createItem,
@@ -538,6 +544,12 @@ export default function App() {
               />
             </label>
 
+            <p className="tracked-total muted">
+              tracked{' '}
+              {formatTrackedDuration(sumTrackedMsForAccount(selectedAccount.id))}{' '}
+              <span className="small">(sum of projects)</span>
+            </p>
+
             <section className="moc-section">
               <div className="section-head">
                 <h2>Progetti</h2>
@@ -567,6 +579,9 @@ export default function App() {
                         >
                           <IconProject className="kind-icon" />
                           <span>{p.name}</span>
+                          <span className="muted small">
+                            {formatTrackedDuration(sumTrackedMsForProject(p.id))}
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -647,7 +662,11 @@ export default function App() {
                 + Item
               </button>
             </header>
-            <p className="muted">created {formatDateTime(selectedTema.created_at)}</p>
+            <p className="tracked-total muted">
+              tracked{' '}
+              {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}{' '}
+              <span className="small">(sum of items)</span>
+            </p>
             <label className="body-field">
               <span>Notes</span>
               <NotesEditor
@@ -679,6 +698,10 @@ export default function App() {
                   </li>
                 ))}
             </ul>
+            <footer className="editor-meta">
+              <span>created {formatDateTime(selectedTema.created_at)}</span>
+              <span>updated {formatDateTime(selectedTema.updated_at)}</span>
+            </footer>
           </div>
         )}
 

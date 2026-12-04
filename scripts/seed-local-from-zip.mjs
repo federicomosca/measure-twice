@@ -166,9 +166,10 @@ for (const f of files) {
   if (!projectId) continue
   const temaId = uuid()
   const title = file.replace(/\.md$/i, '').replace(/^_?K\s+/i, '').replace(/^\d{4}-\d{2}-\d{2}\s+\d{4}\s+/, '')
+  const t = nowIso()
   run(
-    `INSERT INTO temi (id, project_id, title, notes, created_at) VALUES (?, ?, ?, ?, ?)`,
-    [temaId, projectId, title || file, scrub(f.content).slice(0, 8000), nowIso()],
+    `INSERT INTO temi (id, project_id, title, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    [temaId, projectId, title || file, scrub(f.content).slice(0, 8000), t, t],
   )
   temaIdByFolder.set(parts.slice(0, -1).join('/'), temaId)
   temi += 1

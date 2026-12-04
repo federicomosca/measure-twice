@@ -231,16 +231,19 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
         .replace(/^\d{4}-\d{2}-\d{2}\s+\d{4}\s+/, '')
         .trim() || stripExt(file)
     const temaId = uuid()
-    const created = asString(data.created_at) || nowIso()
+    const createdRaw = asString(data.created_at) || nowIso()
+    const created =
+      createdRaw.length === 10 ? `${createdRaw}T00:00:00` : createdRaw
     run(
-      `INSERT INTO temi (id, project_id, title, notes, created_at)
-       VALUES (:id, :project_id, :title, :notes, :created_at)`,
+      `INSERT INTO temi (id, project_id, title, notes, created_at, updated_at)
+       VALUES (:id, :project_id, :title, :notes, :created_at, :updated_at)`,
       {
         ':id': temaId,
         ':project_id': projectId,
         ':title': title,
         ':notes': scrubSecrets(body.trim()).slice(0, 8000),
-        ':created_at': created.length === 10 ? `${created}T00:00:00` : created,
+        ':created_at': created,
+        ':updated_at': created,
       },
     )
     const clusterFolder = parts.length >= 3 ? parts.slice(0, -1).join('/') : folder
