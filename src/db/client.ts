@@ -38,6 +38,11 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   try {
+    database.run('ALTER TABLE items ADD COLUMN item_type TEXT')
+  } catch {
+    /* column already exists */
+  }
+  try {
     database.run('ALTER TABLE notes ADD COLUMN project_id TEXT')
   } catch {
     /* column already exists */

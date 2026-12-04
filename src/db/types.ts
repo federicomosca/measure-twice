@@ -3,6 +3,9 @@ export type ItemStatus = 'todo' | 'done' | 'suspended'
 /** Pipeline item: sviluppo → collaudo → produzione (vista dedicata in slice successiva). */
 export type ItemStage = 'sviluppo' | 'collaudo' | 'produzione'
 
+/** Work kind — UI: Bug fix / Evo / CR. */
+export type ItemType = 'bug_fix' | 'evo' | 'cr'
+
 export type Account = {
   id: string
   name: string
@@ -80,6 +83,8 @@ export type Item = {
   status: ItemStatus
   /** null = non assegnato; un solo stadio. */
   stage: ItemStage | null
+  /** null = unset; bug_fix | evo | cr. */
+  item_type: ItemType | null
   top_priority: boolean
   /** Lifecycle follow-up / lesson provenance. */
   source_item_id: string | null

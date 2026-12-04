@@ -7,6 +7,7 @@ import {
 import { IconProject } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
+import { ItemTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
 import { TitleInput } from './TitleInput'
 
@@ -145,6 +146,7 @@ export function ProjectView({
                           status={item.status}
                           priority={item.top_priority}
                         />
+                        <ItemTypeTag type={item.item_type} />
                         {item.title}
                       </button>
                     </li>
@@ -183,6 +185,7 @@ export function ProjectView({
                     status={item.status}
                     priority={item.top_priority}
                   />
+                  <ItemTypeTag type={item.item_type} />
                   {item.title}
                 </button>
               </li>

@@ -1492,6 +1492,36 @@ textarea.title-input {
   margin-right: 0.2rem;
 }
 
+.item-type-tag {
+  display: inline-block;
+  flex: 0 0 auto;
+  margin-right: 0.35rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  vertical-align: 0.05em;
+}
+
+.item-type-tag.type-bug_fix {
+  color: color-mix(in srgb, var(--todo) 75%, var(--muted));
+  background: color-mix(in srgb, var(--todo) 12%, transparent);
+}
+
+.item-type-tag.type-evo {
+  color: color-mix(in srgb, var(--accent) 70%, var(--muted));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.item-type-tag.type-cr {
+  color: color-mix(in srgb, var(--priority) 65%, var(--muted));
+  background: color-mix(in srgb, var(--priority) 10%, transparent);
+}
+
 .priority-btn {
   display: inline-flex;
   align-items: center;

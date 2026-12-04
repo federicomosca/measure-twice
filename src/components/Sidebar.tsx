@@ -15,6 +15,7 @@ import {
   IconTema,
   IconTimeline,
 } from './KindIcons'
+import { ItemTypeTag } from './ItemTypeTag'
 
 type Props = {
   tree: TreeAccount[]
@@ -575,6 +576,7 @@ export function Sidebar({
                                             status={item.status}
                                             priority={item.top_priority}
                                           />
+                                          <ItemTypeTag type={item.item_type} />
                                           <span className="item-title">{item.title}</span>
                                         </button>
                                       ))}
@@ -612,6 +614,7 @@ export function Sidebar({
                                           status={item.status}
                                           priority={item.top_priority}
                                         />
+                                        <ItemTypeTag type={item.item_type} />
                                         <span className="item-title">{item.title}</span>
                                       </button>
                                     ))}

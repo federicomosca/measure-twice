@@ -5,11 +5,13 @@ import {
   parseSalMarkdown,
 } from '../lib/salMarkdown'
 import { getDatabase, persistDatabase } from './client'
+import { parseItemType } from '../lib/itemType'
 import type {
   Account,
   Item,
   ItemStage,
   ItemStatus,
+  ItemType,
   Lesson,
   Note,
   Project,
@@ -77,6 +79,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     body: String(r.body ?? ''),
     status: String(r.status) as ItemStatus,
     stage: mapStage(r.stage),
+    item_type: parseItemType(r.item_type),
     top_priority: bool(Number(r.top_priority)),
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
     start_at: r.start_at == null ? null : String(r.start_at),
@@ -372,6 +375,7 @@ export function createItem(input: {
   body?: string
   status?: ItemStatus
   stage?: ItemStage | null
+  item_type?: ItemType | null
   source_item_id?: string | null
 }): Item {
   const db = getDatabase()
@@ -380,10 +384,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      stage, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      stage, item_type, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :stage, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :stage, :item_type, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -393,6 +397,7 @@ export function createItem(input: {
       ':body': input.body ?? '',
       ':status': input.status ?? 'todo',
       ':stage': input.stage ?? null,
+      ':item_type': input.item_type ?? null,
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
       ':created_at': created_at,
@@ -412,6 +417,7 @@ export function updateItem(
       | 'body'
       | 'status'
       | 'stage'
+      | 'item_type'
       | 'top_priority'
       | 'tema_id'
       | 'end_at'
@@ -446,6 +452,7 @@ export function updateItem(
       body = :body,
       status = :status,
       stage = :stage,
+      item_type = :item_type,
       top_priority = :top_priority,
       tema_id = :tema_id,
       end_at = :end_at,
@@ -458,6 +465,7 @@ export function updateItem(
       ':body': next.body,
       ':status': next.status,
       ':stage': next.stage,
+      ':item_type': next.item_type,
       ':top_priority': next.top_priority ? 1 : 0,
       ':tema_id': next.tema_id,
       ':end_at': next.end_at,

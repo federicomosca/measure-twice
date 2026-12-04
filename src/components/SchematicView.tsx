@@ -4,6 +4,7 @@ import {
   setProjectHot,
   type SchematicGroup,
 } from '../db/queries'
+import { ItemTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -128,6 +129,7 @@ function SchematicProject({
                   status={item.status}
                   priority={item.top_priority}
                 />
+                <ItemTypeTag type={item.item_type} />
                 {item.title}
               </button>
             </li>

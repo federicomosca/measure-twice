@@ -22,6 +22,7 @@ import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
+import { ItemTypeTag } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
@@ -859,6 +860,7 @@ export default function App() {
                         status={item.status}
                         priority={item.top_priority}
                       />
+                      <ItemTypeTag type={item.item_type} />
                       {item.title}
                     </button>
                   </li>

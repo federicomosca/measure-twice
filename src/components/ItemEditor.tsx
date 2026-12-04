@@ -8,6 +8,7 @@ import {
 } from '../db/timeAndActivity'
 import { formatDateTime } from '../lib/formatDate'
 import type { Account, Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
+import { ITEM_TYPES } from '../lib/itemType'
 import { IconItem } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
@@ -272,6 +273,26 @@ export function ItemEditor({
                   }
                 />
                 {s.label}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="prop-row">
+          <div className="prop-key">type</div>
+          <div className="prop-val">
+            {ITEM_TYPES.map((t) => (
+              <label key={t.value} className="check">
+                <input
+                  type="checkbox"
+                  checked={item.item_type === t.value}
+                  onChange={() =>
+                    onChange({
+                      item_type: item.item_type === t.value ? null : t.value,
+                    })
+                  }
+                />
+                {t.label}
               </label>
             ))}
           </div>

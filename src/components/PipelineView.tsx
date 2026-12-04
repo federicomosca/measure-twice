@@ -1,4 +1,5 @@
 import type { Item, ItemStage, TreeAccount } from '../db/types'
+import { ItemTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -64,6 +65,7 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
                     <button type="button" onClick={() => onOpenItem(item.id)}>
                       <StatusMark status={item.status} priority={item.top_priority} />
                       <span className="pipeline-item-text">
+                        <ItemTypeTag type={item.item_type} />
                         {item.title}
                         <span className="muted small">
                           {item.accountName} · {item.projectName}
@@ -89,6 +91,7 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <StatusMark status={item.status} priority={item.top_priority} />
+                  <ItemTypeTag type={item.item_type} />
                   {item.title}
                 </button>
               </li>

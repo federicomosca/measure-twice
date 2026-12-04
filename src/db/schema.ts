@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS items (
   body TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
   stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
+  item_type TEXT CHECK (item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr')),
   top_priority INTEGER NOT NULL DEFAULT 0,
   source_item_id TEXT,
   start_at TEXT,
