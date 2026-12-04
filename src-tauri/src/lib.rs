@@ -141,24 +141,41 @@ fn save_db_dump(app: AppHandle, data: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn get_app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             get_data_dir,
             get_log_path,
             append_log,
             load_db_dump,
-            save_db_dump
+            save_db_dump,
+            get_app_version
         ])
         .setup(|app| {
+            #[cfg(desktop)]
+            {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
+
             let handle = app.handle().clone();
             if let Ok(path) = log_file_path(&handle) {
                 set_cached_log_path(path.clone());
                 append_log_to_path(
                     &path,
                     "INFO",
-                    &format!("MTCO starting (log={})", path.display()),
+                    &format!(
+                        "MTCO {} starting (log={})",
+                        env!("CARGO_PKG_VERSION"),
+                        path.display()
+                    ),
                 );
             }
 

@@ -32,21 +32,86 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Disable updater artifacts if signing key missing
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY not set — building installers without updater signatures"
+            node -e "
+              const fs=require('fs');
+              const p='src-tauri/tauri.conf.json';
+              const j=JSON.parse(fs.readFileSync(p,'utf8'));
+              delete j.bundle.createUpdaterArtifacts;
+              fs.writeFileSync(p, JSON.stringify(j, null, 2) + '\n');
+            "
+          else
+            echo "Updater signing enabled"
+          fi
+
       - name: Build Windows installers (MSI + NSIS)
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
-          releaseName: MTCO ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.4' }}
+          releaseName: MTCO ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.4' }}
           releaseBody: |
-            First Windows desktop release of MTCO.
+            Windows desktop release of MTCO.
 
-            **Install:** download the `.msi` or `-setup.exe` (NSIS) asset for your PC.
-            Prefer the NSIS `-setup.exe` for a simple per-user install.
-
-            **Data (local only):** `%APPDATA%\com.federicomosca.mtco\mtco.sqlite.v5.b64`
-            That folder survives app updates and reinstalls of the same identifier.
+            **Install:** prefer NSIS `-setup.exe` (per-user).
+            **Data:** `%APPDATA%\com.federicomosca.mtco\mtco.sqlite.v5.b64`
+            **Crash log:** `%APPDATA%\com.federicomosca.mtco\mtco.log`
+            **Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).
           releaseDraft: false
           prerelease: false
+          updaterJsonPreferNsis: true
           args: --bundles msi,nsis
+
+      - name: Publish updater/latest.json for private-repo endpoint
+        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          mkdir -p updater
+          # Prefer the latest.json asset from the release (written by tauri-action)
+          gh release download "$TAG" --pattern 'latest.json' --dir /tmp/mtco-upd || true
+          if [ -f /tmp/mtco-upd/latest.json ]; then
+            cp /tmp/mtco-upd/latest.json updater/latest.json
+          else
+            echo "No latest.json on release — skipping updater/ commit"
+            exit 0
+          fi
+          # Rewrite github.com download URLs → API asset URLs (private-repo friendly with PAT)
+          node <<'NODE'
+          const fs = require('fs');
+          const { execSync } = require('child_process');
+          const tag = process.env.GITHUB_REF_NAME;
+          const j = JSON.parse(fs.readFileSync('/tmp/mtco-upd/latest.json', 'utf8'));
+          const release = JSON.parse(execSync(`gh api repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`, { encoding: 'utf8' }));
+          const byName = Object.fromEntries((release.assets || []).map(a => [a.name, a]));
+          for (const [plat, info] of Object.entries(j.platforms || {})) {
+            if (!info || !info.url) continue;
+            const name = info.url.split('/').pop();
+            const asset = byName[name];
+            if (asset && asset.url) {
+              info.url = asset.url; // api.github.com/.../releases/assets/ID
+            }
+          }
+          fs.writeFileSync('updater/latest.json', JSON.stringify(j, null, 2) + '\n');
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updater/latest.json
+          if git diff --cached --quiet; then
+            echo "updater/latest.json unchanged"
+          else
+            git commit -m "chore: refresh updater/latest.json for ${TAG}"
+            git push origin HEAD:main
+          fi
