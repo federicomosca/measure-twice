@@ -37,20 +37,18 @@ export function ArchiveView({
       ) : (
         <ul className="moc-items flat project-list archive-list">
           {projects.map((project) => (
-            <li key={project.id} className="archive-list-card">
+            <li key={project.id} className="archive-list-row">
               <button
                 type="button"
                 className="project-list-btn archive-tile-btn"
                 onClick={() => onOpen(project.id)}
               >
-                <IconProject className="kind-icon account-tile-icon" />
-                <strong className="account-tile-name">{project.name}</strong>
-                <span className="account-tile-stats">
-                  <span className="muted small account-tile-projects">
-                    {project.account_name}
-                  </span>
-                  <span className="muted small account-tile-tracked">
-                    <IconTimeline className="kind-icon account-tile-clock" />
+                <IconProject className="kind-icon" />
+                <span className="archive-tile-name">{project.name}</span>
+                <span className="archive-tile-meta">
+                  <span className="muted small">{project.account_name}</span>
+                  <span className="muted small archive-tile-time">
+                    <IconTimeline className="kind-icon archive-tile-clock" />
                     {formatTrackedDuration(sumTrackedMsForProject(project.id))}
                   </span>
                 </span>

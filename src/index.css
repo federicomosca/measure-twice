@@ -445,6 +445,17 @@ a {
   background: var(--paper);
 }
 
+/* Discreet “update available” badge — accent, next to Settings */
+.nav-icon-btn.update-available-btn {
+  color: var(--accent);
+}
+
+.nav-icon-btn.update-available-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+
 .theme-toggle {
   border: 1px solid var(--line);
   background: var(--paper);
@@ -2274,31 +2285,66 @@ h2 {
   margin-top: 0.35rem;
 }
 
-/* Match Accounts tiles: icon + name on one axis, fixed meta columns, trailing action */
-.archive-list-card {
+/* Archive rows: project-list-btn chrome (like Projects) + Restore outside */
+.archive-list-row {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.35rem 0.55rem 0.35rem 0.2rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
 }
 
-.archive-list-card .project-list-btn,
-.archive-list-card .archive-tile-btn {
+.archive-list-row .archive-tile-btn {
   flex: 1 1 auto;
   min-width: 0;
   width: auto; /* override .moc-items button { width: 100% } */
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0.35rem 0.4rem !important;
+  gap: 0.5rem;
 }
 
-.archive-list-card .archive-restore-btn {
+.archive-tile-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* Code/abbrev + time on one horizontal line (Accounts-style meta, not stacked) */
+.archive-tile-meta {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.9rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.archive-tile-time {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-tile-clock {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+  color: var(--muted);
+  opacity: 0.9;
+}
+
+.archive-list-row .archive-restore-btn {
   flex: 0 0 auto;
   width: auto;
   white-space: nowrap;

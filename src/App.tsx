@@ -57,8 +57,7 @@ import {
   type WorkspaceMeta,
 } from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
-import { checkForAppUpdate } from './lib/appUpdater'
-import { loadCheckOnStartup } from './lib/updaterPrefs'
+import { useUpdateAvailable } from './hooks/useUpdateAvailable'
 import {
   downloadJsonFile,
   exportWorkspaceDump,
@@ -186,6 +185,7 @@ export default function App() {
   const [noteFocusBody, setNoteFocusBody] = useState(false)
   const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -193,6 +193,12 @@ export default function App() {
   selectionRef.current = selection
   const importFileRef = useRef<HTMLInputElement>(null)
   const { theme, setTheme } = useTheme()
+  const {
+    available: availableUpdate,
+    installing: updateInstalling,
+    install: installAvailableUpdate,
+    reportFromSettings,
+  } = useUpdateAvailable(ready)
 
   const refresh = useCallback(() => {
     setTree(listTree())
@@ -369,22 +375,6 @@ export default function App() {
     setFlash(message)
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
-
-  useEffect(() => {
-    if (!ready || !isDesktopApp() || !loadCheckOnStartup()) return
-    let cancelled = false
-    void checkForAppUpdate().then((result) => {
-      if (cancelled) return
-      if (result.status === 'available') {
-        showFlash(
-          `Update available: v${result.version} — open Settings → Updates`,
-        )
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [ready, showFlash])
 
   const openTodaySal = useCallback(() => {
     const { sal, created, prefilled } = getOrCreateTodaySal()
@@ -570,6 +560,8 @@ export default function App() {
         }}
         onCreateWorkspace={() => setWorkspaceDialogOpen(true)}
         workspaceBusy={workspaceBusy}
+        updateAvailableVersion={availableUpdate?.version ?? null}
+        onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
       />
 
       <main className="main">
@@ -881,6 +873,7 @@ export default function App() {
             theme={theme}
             onThemeChange={setTheme}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onUpdateCheckResult={reportFromSettings}
             onDataLoaded={() => {
               const fix = repairImportedAccounts()
               const sal = migrateLeftoverSalProjects()
@@ -1541,6 +1534,29 @@ export default function App() {
       </main>
 
       {flash && <div className="flash-toast">{flash}</div>}
+
+      {updatePromptOpen && availableUpdate ? (
+        <ConfirmDialog
+          title="Update available"
+          message={`Version ${availableUpdate.version} is ready (you have ${availableUpdate.currentVersion}). Download and install now? The app will relaunch when finished.`}
+          confirmLabel={updateInstalling ? 'Installing…' : 'Download & install'}
+          cancelLabel="Later"
+          danger={false}
+          onCancel={() => {
+            if (!updateInstalling) setUpdatePromptOpen(false)
+          }}
+          onConfirm={() => {
+            if (updateInstalling) return
+            showFlash('Downloading and installing…')
+            void installAvailableUpdate().then((result) => {
+              if (!result.ok) {
+                setUpdatePromptOpen(false)
+                showFlash(`Install failed: ${result.message}`)
+              }
+            })
+          }}
+        />
+      ) : null}
 
       {deletePrompt && (
         <ConfirmDialog
