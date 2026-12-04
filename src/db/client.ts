@@ -1,6 +1,13 @@
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import {
+  DEFAULT_WORKSPACE_ID,
+  LEGACY_STORAGE_KEY,
+  getActiveWorkspaceId,
+  loadWorkspaceRegistry,
+  vaultStorageKey,
+} from '../lib/workspaces'
+import {
   isDesktopApp,
   loadDesktopDbDump,
   saveDesktopDbDump,
@@ -8,16 +15,36 @@ import {
 import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
-/** Bump when schema breaks older localStorage dumps (user data stays local). */
-export const STORAGE_KEY = 'mtco.sqlite.v5'
+/**
+ * Active vault localStorage key (workspace-scoped).
+ * Legacy single-key `mtco.sqlite.v5` is still read once for the default workspace.
+ */
+export function getStorageKey(workspaceId = getActiveWorkspaceId()): string {
+  return vaultStorageKey(workspaceId)
+}
+
+/** @deprecated Prefer getStorageKey() — kept for export filenames. */
+export const STORAGE_KEY = LEGACY_STORAGE_KEY
 
 let SQL: SqlJsStatic | null = null
 let db: Database | null = null
+let activeVaultId: string | null = null
 let desktopPersistChain: Promise<void> = Promise.resolve()
 
 export type OpenDatabaseResult = {
   /** Desktop had no AppData dump — fictional demo seed was created. */
   freshDesktopSeed: boolean
+  workspaceId: string
+}
+
+export type OpenDatabaseOptions = {
+  /** Open this workspace (defaults to registry active id). */
+  workspaceId?: string
+  /**
+   * When no dump exists: seed demo data (true) or empty schema only (false).
+   * Default: seed only for the legacy default workspace.
+   */
+  seedIfEmpty?: boolean
 }
 
 function uint8ToBase64(bytes: Uint8Array): string {
@@ -287,22 +314,46 @@ function ensureDistinctAccountColors(database: Database): void {
   }
 }
 
-export async function openDatabase(): Promise<OpenDatabaseResult> {
-  if (db) return { freshDesktopSeed: false }
-
-  SQL = await initSqlJs({ locateFile: () => wasmUrl })
-
-  // Desktop: prefer AppData file (survives updates). Browser: localStorage.
-  // These are separate stores — Vite browser data does NOT auto-move into Tauri.
+async function loadVaultDump(workspaceId: string): Promise<{
+  saved: string | null
+  hadDesktopFile: boolean
+}> {
   let saved: string | null = null
   let hadDesktopFile = false
   if (isDesktopApp()) {
-    saved = await loadDesktopDbDump()
+    saved = await loadDesktopDbDump(workspaceId)
     hadDesktopFile = Boolean(saved)
   }
   if (!saved) {
-    saved = localStorage.getItem(STORAGE_KEY)
+    saved = localStorage.getItem(vaultStorageKey(workspaceId))
   }
+  // Legacy single-vault key — only for the default workspace.
+  if (!saved && workspaceId === DEFAULT_WORKSPACE_ID) {
+    saved = localStorage.getItem(LEGACY_STORAGE_KEY)
+  }
+  return { saved, hadDesktopFile }
+}
+
+export async function openDatabase(
+  options: OpenDatabaseOptions = {},
+): Promise<OpenDatabaseResult> {
+  loadWorkspaceRegistry()
+  const workspaceId = options.workspaceId ?? getActiveWorkspaceId()
+  if (db && activeVaultId === workspaceId) {
+    return { freshDesktopSeed: false, workspaceId }
+  }
+  if (db) {
+    closeDatabaseInMemory()
+  }
+
+  SQL = await initSqlJs({ locateFile: () => wasmUrl })
+  activeVaultId = workspaceId
+
+  // Desktop: prefer AppData file (survives updates). Browser: localStorage.
+  // These are separate stores — Vite browser data does NOT auto-move into Tauri.
+  const { saved, hadDesktopFile } = await loadVaultDump(workspaceId)
+  const seedIfEmpty =
+    options.seedIfEmpty ?? workspaceId === DEFAULT_WORKSPACE_ID
 
   let freshDesktopSeed = false
 
@@ -313,10 +364,19 @@ export async function openDatabase(): Promise<OpenDatabaseResult> {
     // Migrate browser/WebView dump into AppData on first desktop launch.
     if (isDesktopApp()) {
       persistDatabase()
+    } else if (
+      workspaceId === DEFAULT_WORKSPACE_ID &&
+      !localStorage.getItem(vaultStorageKey(workspaceId))
+    ) {
+      // One-time copy from legacy key into workspace-scoped key.
+      persistDatabase()
     }
   } else {
-    // One-time migrate from v4 dump if present
-    const legacy = localStorage.getItem('mtco.sqlite.v4')
+    // One-time migrate from v4 dump if present (default workspace only).
+    const legacy =
+      workspaceId === DEFAULT_WORKSPACE_ID
+        ? localStorage.getItem('mtco.sqlite.v4')
+        : null
     if (legacy) {
       db = new SQL.Database(base64ToUint8(legacy))
       db.run('PRAGMA foreign_keys = ON')
@@ -325,13 +385,52 @@ export async function openDatabase(): Promise<OpenDatabaseResult> {
     } else {
       db = new SQL.Database()
       applySchemaAndMigrate(db)
-      seedDatabase(db)
+      if (seedIfEmpty) {
+        seedDatabase(db)
+        freshDesktopSeed = isDesktopApp() && !hadDesktopFile
+      }
       persistDatabase()
-      freshDesktopSeed = isDesktopApp() && !hadDesktopFile
     }
   }
 
-  return { freshDesktopSeed }
+  return { freshDesktopSeed, workspaceId }
+}
+
+/** Close the in-memory DB without wiping persisted vault files. */
+function closeDatabaseInMemory(): void {
+  if (db) {
+    try {
+      db.close()
+    } catch {
+      /* ignore */
+    }
+  }
+  db = null
+  activeVaultId = null
+}
+
+/**
+ * Persist current vault, then open another workspace vault.
+ * New workspaces use an empty schema (no demo seed).
+ */
+export async function switchDatabaseWorkspace(
+  workspaceId: string,
+  options: { seedIfEmpty?: boolean } = {},
+): Promise<OpenDatabaseResult> {
+  if (db) {
+    persistDatabase()
+    // Wait for any in-flight desktop write before swapping files.
+    await desktopPersistChain
+  }
+  closeDatabaseInMemory()
+  return openDatabase({
+    workspaceId,
+    seedIfEmpty: options.seedIfEmpty ?? false,
+  })
+}
+
+export function getActiveVaultId(): string | null {
+  return activeVaultId
 }
 
 /** SCHEMA_SQL is additive; never let a mid-script failure skip column migrations. */
@@ -352,16 +451,18 @@ export function getDatabase(): Database {
 
 export function persistDatabase(): void {
   if (!db) return
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
   const b64 = exportDatabaseBase64()
   try {
-    localStorage.setItem(STORAGE_KEY, b64)
+    localStorage.setItem(vaultStorageKey(workspaceId), b64)
   } catch (err) {
     console.error('MTCO: localStorage persist failed', err)
   }
   if (isDesktopApp()) {
     // Serialize desktop writes so rapid edits don't race on the dump file.
+    const id = workspaceId
     desktopPersistChain = desktopPersistChain
-      .then(() => saveDesktopDbDump(b64))
+      .then(() => saveDesktopDbDump(b64, id))
       .catch((err) => {
         console.error('MTCO: AppData persist failed', err)
       })

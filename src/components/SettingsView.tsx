@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadDatabaseFromBase64 } from '../db/client'
+import { getStorageKey, loadDatabaseFromBase64 } from '../db/client'
 import { getDesktopDataDir, isDesktopApp } from '../db/desktopStore'
+import {
+  getActiveWorkspace,
+  workspaceFolderName,
+} from '../lib/workspaces'
 import {
   downloadJsonFile,
   exportWorkspaceDump,
@@ -306,16 +310,18 @@ export function SettingsView({
         <p className="muted small">
           {desktop ? (
             <>
-              Workspace data stays on this PC only (sql.js dump under AppData).
-              Nothing is synced to the cloud. The file survives app updates and
-              reinstalls of the same identifier. Browser (Vite) localStorage is
-              a separate vault — use Export/Import to move data.
+              Each workspace is a separate local vault (sql.js dump under
+              AppData <code>workspaces/&lt;id&gt;</code>). Nothing is synced to
+              the cloud. Switch or create workspaces from the sidebar dropdown.
+              Browser (Vite) localStorage is a separate store — use
+              Export/Import to move data.
             </>
           ) : (
             <>
-              Workspace data stays in this browser only (sql.js /{' '}
-              <code>localStorage</code> key <code>mtco.sqlite.v5</code> — not
-              IndexedDB). Origin matters:{' '}
+              Each workspace is a separate vault in this browser (
+              <code>localStorage</code> key{' '}
+              <code>{getStorageKey()}</code> — not IndexedDB). Registry:{' '}
+              <code>mtco.workspaces.v1</code>. Origin matters:{' '}
               <code>http://127.0.0.1:5173</code> ≠{' '}
               <code>http://localhost:5173</code>. Use Export for a{' '}
               <code>.b64</code> dump you can Import in the desktop app.
@@ -326,7 +332,13 @@ export function SettingsView({
           <p className="muted small">
             Data folder: <code>{dataDir}</code>
             <br />
-            Database file: <code>mtco.sqlite.v5.b64</code>
+            Active workspace: <code>{getActiveWorkspace().name}</code>
+            <br />
+            Database file:{' '}
+            <code>
+              workspaces\{workspaceFolderName(getActiveWorkspace().id)}
+              \mtco.sqlite.v5.b64
+            </code>
             <br />
             Crash log:{' '}
             <code>{logPath ?? `${dataDir}\\mtco.log`}</code>

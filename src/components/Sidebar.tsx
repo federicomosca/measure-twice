@@ -26,6 +26,8 @@ import {
   IconTimeline,
 } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher'
+import type { WorkspaceMeta } from '../lib/workspaces'
 
 type FlatProject = TreeAccount['projects'][number]
 
@@ -51,6 +53,11 @@ type Props = {
   onOpenNotes?: () => void
   /** Opens today’s SAL directly (sidebar SAL icon). */
   onOpenTodaySal?: () => void
+  workspaces: WorkspaceMeta[]
+  activeWorkspaceId: string
+  onSwitchWorkspace: (id: string) => void
+  onCreateWorkspace: () => void
+  workspaceBusy?: boolean
 }
 
 type DragPayload =
@@ -357,6 +364,11 @@ export function Sidebar({
   lessonsCount = 0,
   onOpenNotes,
   onOpenTodaySal,
+  workspaces,
+  activeWorkspaceId,
+  onSwitchWorkspace,
+  onCreateWorkspace,
+  workspaceBusy = false,
 }: Props) {
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
@@ -503,17 +515,17 @@ export function Sidebar({
           type="button"
           className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'home' })}
+          title="MTCO — measure twice, cut once"
+          aria-label="Workspace home"
         >
           <img
             className="brand-logo"
             src={mtcoLogo}
             alt=""
-            title="MTCO — measure twice, cut once"
             width={24}
             height={24}
             draggable={false}
           />
-          <span className="brand-mark">MTCO</span>
         </button>
         <div className="brand-nav">
           <button
@@ -540,6 +552,14 @@ export function Sidebar({
           </button>
         </div>
       </div>
+
+      <WorkspaceSwitcher
+        workspaces={workspaces}
+        activeId={activeWorkspaceId}
+        onSwitch={onSwitchWorkspace}
+        onCreate={onCreateWorkspace}
+        disabled={workspaceBusy}
+      />
 
       <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
         <button
