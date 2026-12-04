@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { TreeAccount } from '../db/types'
 import { ACCOUNT_COLORS } from '../db/types'
 import { formatTrackedDuration, sumTrackedMsForAccount } from '../db/timeAndActivity'
-import { IconAccount } from './KindIcons'
+import { IconAccount, IconTimeline } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 
 type ListProps = {
@@ -63,12 +63,15 @@ export function AccountsListView({
               >
                 <IconAccount className="kind-icon account-tile-icon" />
                 <strong className="account-tile-name">{account.name}</strong>
-                <span className="muted small account-tile-meta">
-                  {account.projects.length}{' '}
-                  {account.projects.length === 1 ? 'project' : 'projects'}
-                </span>
-                <span className="muted small account-tile-tracked">
-                  {formatTrackedDuration(sumTrackedMsForAccount(account.id))}
+                <span className="account-tile-stats" aria-hidden={false}>
+                  <span className="muted small account-tile-projects">
+                    {account.projects.length}{' '}
+                    {account.projects.length === 1 ? 'project' : 'projects'}
+                  </span>
+                  <span className="muted small account-tile-tracked">
+                    <IconTimeline className="kind-icon account-tile-clock" />
+                    {formatTrackedDuration(sumTrackedMsForAccount(account.id))}
+                  </span>
                 </span>
               </button>
               <AccountColorPicker

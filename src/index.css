@@ -895,17 +895,45 @@ a {
   white-space: nowrap;
 }
 
-.account-tile-meta,
-.account-tile-tracked {
+.account-tile-stats {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, max-content) minmax(3.75rem, max-content);
+  align-items: center;
+  column-gap: 0.85rem;
   flex: 0 0 auto;
+  margin-left: 0.75rem;
+}
+
+.account-tile-projects,
+.account-tile-tracked {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.28rem;
   line-height: 1.05rem;
+  white-space: nowrap;
+  tabular-nums: true;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-tile-projects {
+  justify-content: flex-end;
+  min-width: 5.5rem;
 }
 
 .account-tile-tracked {
-  margin-left: 0.15rem;
+  min-width: 3.75rem;
 }
 
-.account-list-card .project-list-btn .kind-icon {
+.account-tile-clock {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+  color: var(--muted);
+  opacity: 0.9;
+}
+
+.account-list-card .project-list-btn .kind-icon.account-tile-icon {
   color: var(--account-color, var(--accent));
 }
 
