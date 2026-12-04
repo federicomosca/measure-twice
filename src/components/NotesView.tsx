@@ -105,6 +105,7 @@ type EditorProps = {
   tree: TreeAccount[]
   onChange: (patch: Partial<Pick<Note, 'title' | 'body' | 'project_id'>>) => void
   onBack: () => void
+  onDelete?: () => void
   /** When true, focus the body for fast capture. */
   focusBody?: boolean
 }
@@ -114,6 +115,7 @@ export function NoteEditorView({
   tree,
   onChange,
   onBack,
+  onDelete,
   focusBody = false,
 }: EditorProps) {
   const projects = tree.flatMap((a) =>
@@ -125,12 +127,23 @@ export function NoteEditorView({
 
   return (
     <div className="pane">
-      <PaneBackNav kind="Note" backLabel="Notes" onBack={onBack} />
-      <TitleInput
-        value={note.title}
-        aria-label="Note title"
-        onChange={(title) => onChange({ title })}
-      />
+      <header className="pane-header">
+        <div>
+          <PaneBackNav kind="Note" backLabel="Notes" onBack={onBack} />
+          <TitleInput
+            value={note.title}
+            aria-label="Note title"
+            onChange={(title) => onChange({ title })}
+          />
+        </div>
+        {onDelete ? (
+          <div className="pane-actions">
+            <button type="button" className="ghost danger" onClick={onDelete}>
+              Delete
+            </button>
+          </div>
+        ) : null}
+      </header>
       <p className="muted small">
         created {formatDateTime(note.created_at)} · updated{' '}
         {formatDateTime(note.updated_at)}

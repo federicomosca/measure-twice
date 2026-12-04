@@ -1234,6 +1234,13 @@ export function updateNote(
   return getNote(id)!
 }
 
+/** Delete a single note (scratch or project-linked). */
+export function deleteNote(id: string): void {
+  if (!getNote(id)) throw new Error('Note not found')
+  getDatabase().run(`DELETE FROM notes WHERE id = :id`, { ':id': id })
+  persistDatabase()
+}
+
 export function listLessons(): Lesson[] {
   return allRows(`SELECT * FROM lessons ORDER BY updated_at DESC`).map(mapLesson)
 }
@@ -1284,6 +1291,13 @@ export function updateLesson(
   )
   persistDatabase()
   return getLesson(id)!
+}
+
+/** Delete a lesson copy (source item is left untouched). */
+export function deleteLesson(id: string): void {
+  if (!getLesson(id)) throw new Error('Lesson not found')
+  getDatabase().run(`DELETE FROM lessons WHERE id = :id`, { ':id': id })
+  persistDatabase()
 }
 
 /** Editable copy of an item under Lessons (Edu). */

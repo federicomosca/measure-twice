@@ -48,6 +48,8 @@ import {
   createTema,
   deleteAccount,
   deleteItem,
+  deleteLesson,
+  deleteNote,
   deleteProject,
   deleteTema,
   migrateLeftoverSalProjects,
@@ -100,7 +102,7 @@ type DialogState = ShortcutCreate | null
 type LifecyclePrompt = { source: Item; plan: LifecycleFollowUpPlan }
 
 type DeletePrompt = {
-  kind: 'account' | 'project' | 'tema' | 'item'
+  kind: 'account' | 'project' | 'tema' | 'item' | 'note' | 'lesson'
   id: string
   title: string
   message: string
@@ -556,6 +558,16 @@ export default function App() {
               setNoteFocusBody(false)
               setSelection({ kind: 'notes' })
             }}
+            onDelete={() => {
+              const note = getNote(selection.id)!
+              setDeletePrompt({
+                kind: 'note',
+                id: note.id,
+                title: `Delete note “${note.title}”?`,
+                message: 'This permanently removes the note.',
+                after: { kind: 'notes' },
+              })
+            }}
             onChange={(patch) => {
               updateNote(selection.id, patch)
               refresh()
@@ -581,6 +593,17 @@ export default function App() {
             }
             onBack={() => setSelection({ kind: 'lessons' })}
             onOpenSourceItem={(id) => setSelection({ kind: 'item', id })}
+            onDelete={() => {
+              const lesson = getLesson(selection.id)!
+              setDeletePrompt({
+                kind: 'lesson',
+                id: lesson.id,
+                title: `Delete lesson “${lesson.title}”?`,
+                message:
+                  'This permanently removes the lesson. The source item is left untouched.',
+                after: { kind: 'lessons' },
+              })
+            }}
             onChange={(patch) => {
               updateLesson(selection.id, patch)
               refresh()
@@ -964,6 +987,8 @@ export default function App() {
             if (kind === 'account') deleteAccount(id)
             else if (kind === 'project') deleteProject(id)
             else if (kind === 'tema') deleteTema(id)
+            else if (kind === 'note') deleteNote(id)
+            else if (kind === 'lesson') deleteLesson(id)
             else deleteItem(id)
             setDeletePrompt(null)
             refresh()
@@ -975,7 +1000,11 @@ export default function App() {
                   ? 'Project deleted'
                   : kind === 'tema'
                     ? 'Tema deleted'
-                    : 'Item deleted',
+                    : kind === 'note'
+                      ? 'Note deleted'
+                      : kind === 'lesson'
+                        ? 'Lesson deleted'
+                        : 'Item deleted',
             )
           }}
         />

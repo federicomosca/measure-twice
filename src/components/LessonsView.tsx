@@ -43,6 +43,7 @@ type EditorProps = {
   sourceItem: Item | null
   onChange: (patch: Partial<Pick<Lesson, 'title' | 'body'>>) => void
   onBack: () => void
+  onDelete?: () => void
   onOpenSourceItem: (id: string) => void
 }
 
@@ -51,16 +52,28 @@ export function LessonEditorView({
   sourceItem,
   onChange,
   onBack,
+  onDelete,
   onOpenSourceItem,
 }: EditorProps) {
   return (
     <div className="pane">
-      <PaneBackNav kind="Lesson" backLabel="Lessons" onBack={onBack} />
-      <TitleInput
-        value={lesson.title}
-        aria-label="Lesson title"
-        onChange={(title) => onChange({ title })}
-      />
+      <header className="pane-header">
+        <div>
+          <PaneBackNav kind="Lesson" backLabel="Lessons" onBack={onBack} />
+          <TitleInput
+            value={lesson.title}
+            aria-label="Lesson title"
+            onChange={(title) => onChange({ title })}
+          />
+        </div>
+        {onDelete ? (
+          <div className="pane-actions">
+            <button type="button" className="ghost danger" onClick={onDelete}>
+              Delete
+            </button>
+          </div>
+        ) : null}
+      </header>
 
       {lesson.source_item_id ? (
         <p className="lesson-source">
