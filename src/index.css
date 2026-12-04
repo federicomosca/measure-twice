@@ -981,11 +981,6 @@ a {
   color: #c45c3e;
 }
 
-.tree-hot-spacer {
-  width: 1.15rem;
-  flex: 0 0 auto;
-}
-
 .tree-hot-flame {
   width: 0.9rem;
   height: 0.9rem;
