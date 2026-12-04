@@ -36,6 +36,7 @@ type Props = {
   onArchive?: () => void
   onUnarchive?: () => void
   onToggleHot?: () => void
+  onCrmChange: (crm: boolean) => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -64,6 +65,7 @@ export function ProjectView({
   onArchive,
   onUnarchive,
   onToggleHot,
+  onCrmChange,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -168,6 +170,15 @@ export function ProjectView({
             value={project.start_date ?? ''}
             onChange={(e) => onStartDateChange(e.target.value)}
           />
+        </label>
+        <label className="inline-field check">
+          <input
+            type="checkbox"
+            checked={project.crm}
+            aria-label="CRM project"
+            onChange={(e) => onCrmChange(e.target.checked)}
+          />
+          <span>CRM</span>
         </label>
         {project.gitlab_url && (
           <a href={project.gitlab_url} target="_blank" rel="noreferrer">

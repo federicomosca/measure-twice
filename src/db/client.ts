@@ -47,6 +47,19 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   try {
+    database.run(
+      'ALTER TABLE projects ADD COLUMN crm INTEGER NOT NULL DEFAULT 1',
+    )
+  } catch {
+    /* column already exists */
+  }
+  try {
+    // Known non-CRM seed project
+    database.run(`UPDATE projects SET crm = 0 WHERE id = 'prj-iso'`)
+  } catch {
+    /* ignore */
+  }
+  try {
     database.run('ALTER TABLE items ADD COLUMN source_item_id TEXT')
   } catch {
     /* column already exists */

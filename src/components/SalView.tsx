@@ -164,49 +164,51 @@ export function SalEditorView({
           </div>
         </header>
 
-        <div className="sal-tile-flags" role="group" aria-label="Phase">
-          {PHASE_FLAGS.map((f) => (
-            <label key={f.key} className="check sal-flag">
-              <input
-                type="radio"
-                name={`sal-phase-${entry.id}`}
-                checked={entry[f.key]}
-                onChange={() => {
-                  updateSalEntry(entry.id, {
-                    developments: f.key === 'developments',
-                    uat: f.key === 'uat',
-                    in_production: f.key === 'in_production',
-                  })
-                  onChanged()
-                }}
-                onClick={(e) => {
-                  // Allow clearing the phase by clicking the active radio again.
-                  if (entry[f.key]) {
-                    e.preventDefault()
+        {project?.crm !== false ? (
+          <div className="sal-tile-flags" role="group" aria-label="Phase">
+            {PHASE_FLAGS.map((f) => (
+              <label key={f.key} className="check sal-flag">
+                <input
+                  type="radio"
+                  name={`sal-phase-${entry.id}`}
+                  checked={entry[f.key]}
+                  onChange={() => {
                     updateSalEntry(entry.id, {
-                      developments: false,
-                      uat: false,
-                      in_production: false,
+                      developments: f.key === 'developments',
+                      uat: f.key === 'uat',
+                      in_production: f.key === 'in_production',
                     })
                     onChanged()
-                  }
+                  }}
+                  onClick={(e) => {
+                    // Allow clearing the phase by clicking the active radio again.
+                    if (entry[f.key]) {
+                      e.preventDefault()
+                      updateSalEntry(entry.id, {
+                        developments: false,
+                        uat: false,
+                        in_production: false,
+                      })
+                      onChanged()
+                    }
+                  }}
+                />
+                <strong>{f.label}</strong>
+              </label>
+            ))}
+            <label className="check sal-flag">
+              <input
+                type="checkbox"
+                checked={entry.closed}
+                onChange={(e) => {
+                  updateSalEntry(entry.id, { closed: e.target.checked })
+                  onChanged()
                 }}
               />
-              <strong>{f.label}</strong>
+              <strong>CLOSED</strong>
             </label>
-          ))}
-          <label className="check sal-flag">
-            <input
-              type="checkbox"
-              checked={entry.closed}
-              onChange={(e) => {
-                updateSalEntry(entry.id, { closed: e.target.checked })
-                onChanged()
-              }}
-            />
-            <strong>CLOSED</strong>
-          </label>
-        </div>
+          </div>
+        ) : null}
 
         <label className="sal-tile-notes">
           <span className="muted small">Notes</span>

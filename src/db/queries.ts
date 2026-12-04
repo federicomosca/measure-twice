@@ -57,6 +57,8 @@ function mapProject(r: Record<string, SqlValue>): Project {
     hot: bool(Number(r.hot ?? 0)),
     online: bool(Number(r.online ?? 0)),
     archived: bool(Number(r.archived ?? 0)),
+    // Missing column / null → CRM by default
+    crm: r.crm == null ? true : bool(Number(r.crm)),
     created_at: String(r.created_at),
   }
 }
@@ -321,8 +323,8 @@ export function createProject(input: {
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, online, archived, created_at)
-     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, :created_at)`,
+    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, online, archived, crm, created_at)
+     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, 1, :created_at)`,
     {
       ':id': id,
       ':account_id': input.account_id,
@@ -519,6 +521,7 @@ export function updateProject(
       | 'hot'
       | 'online'
       | 'archived'
+      | 'crm'
     >
   >,
 ): Project {
@@ -535,7 +538,8 @@ export function updateProject(
       end_date = :end_date,
       hot = :hot,
       online = :online,
-      archived = :archived
+      archived = :archived,
+      crm = :crm
      WHERE id = :id`,
     {
       ':id': id,
@@ -547,6 +551,7 @@ export function updateProject(
       ':hot': next.hot ? 1 : 0,
       ':online': next.online ? 1 : 0,
       ':archived': next.archived ? 1 : 0,
+      ':crm': next.crm ? 1 : 0,
     },
   )
   persistDatabase()

@@ -934,6 +934,10 @@ export default function App() {
               refresh()
               showFlash(next ? 'Marked Hot' : 'Unmarked Hot')
             }}
+            onCrmChange={(crm) => {
+              updateProject(projectBundle.project.id, { crm })
+              refresh()
+            }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })
               refresh()

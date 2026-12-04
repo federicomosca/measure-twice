@@ -30,6 +30,11 @@ export type Project = {
   online: boolean
   /** Hidden from the active project tree; listed in Archive. */
   archived: boolean
+  /**
+   * CRM / Dynamics-style project: SAL shows DEV/UAT/PROD/CLOSED.
+   * false = non-CRM (e.g. ISO): SAL keeps Hot, online, notes only.
+   */
+  crm: boolean
   created_at: string
 }
 
