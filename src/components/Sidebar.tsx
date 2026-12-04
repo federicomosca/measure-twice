@@ -363,7 +363,7 @@ export function Sidebar({
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
-  /** Todo-only expand defaults applied once per app open. */
+  /** Startup collapse defaults applied once per app open. */
   const [defaultsReady, setDefaultsReady] = useState(false)
   const defaultsAppliedRef = useRef(false)
 
@@ -426,16 +426,7 @@ export function Sidebar({
     if (defaultsAppliedRef.current || projects.length === 0) return
     defaultsAppliedRef.current = true
     const next: Record<string, boolean> = {}
-    for (const project of projects) {
-      const projectHasTodo =
-        project.looseItems.some((i) => i.status === 'todo') ||
-        project.temi.some((t) => t.items.some((i) => i.status === 'todo'))
-      if (!projectHasTodo) next[project.id] = true
-      for (const tema of project.temi) {
-        const temaHasTodo = tema.items.some((i) => i.status === 'todo')
-        if (!temaHasTodo) next[tema.id] = true
-      }
-    }
+    for (const id of collectProjectTreeIds(projects)) next[id] = true
     setCollapsed(next)
     setDefaultsReady(true)
   }, [projects])
