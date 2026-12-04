@@ -1027,7 +1027,9 @@ export function cloneSalEntriesFrom(
   const source = listSalEntries(sourceSalId)
   if (source.length === 0) return 0
   const liveProjectIds = new Set(
-    allRows(`SELECT id FROM projects`).map((r) => String(r.id)),
+    allRows(`SELECT id FROM projects WHERE archived = 0`).map((r) =>
+      String(r.id),
+    ),
   )
   const existing = new Set(
     listSalEntries(targetSalId).map((e) => e.project_id),
@@ -1246,8 +1248,10 @@ function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
 
 export function listSalEntries(salId: string): SalEntry[] {
   return allRows(
-    `SELECT * FROM sal_entries WHERE sal_id = :sal_id
-     ORDER BY hot DESC, sort_order ASC, id ASC`,
+    `SELECT e.* FROM sal_entries e
+     INNER JOIN projects p ON p.id = e.project_id
+     WHERE e.sal_id = :sal_id AND p.archived = 0
+     ORDER BY e.hot DESC, e.sort_order ASC, e.id ASC`,
     { ':sal_id': salId },
   ).map(mapSalEntry)
 }
