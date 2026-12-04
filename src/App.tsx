@@ -4,7 +4,9 @@ import { ItemEditor } from './components/ItemEditor'
 import {
   IconPipeline,
   IconProject,
+  IconSal,
   IconSchematic,
+  IconSettings,
   IconTimeline,
 } from './components/KindIcons'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
@@ -279,13 +281,6 @@ export default function App() {
               </button>
               <button
                 type="button"
-                className="ghost"
-                onClick={() => setSelection({ kind: 'sals' })}
-              >
-                SAL
-              </button>
-              <button
-                type="button"
                 className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => setSelection({ kind: 'pipeline' })}
                 title="Pipeline"
@@ -304,6 +299,24 @@ export default function App() {
               </button>
               <button
                 type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={() => setSelection({ kind: 'sals' })}
+                title="SAL"
+                aria-label="SAL"
+              >
+                <IconSal />
+              </button>
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={() => setSelection({ kind: 'settings' })}
+                title="Settings"
+                aria-label="Settings"
+              >
+                <IconSettings />
+              </button>
+              <button
+                type="button"
                 className="ghost"
                 onClick={() => setSelection({ kind: 'notes' })}
               >
@@ -318,13 +331,6 @@ export default function App() {
                 onClick={() => setSelection({ kind: 'lessons' })}
               >
                 Lessons
-              </button>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => setSelection({ kind: 'settings' })}
-              >
-                Settings
               </button>
               <button
                 type="button"
