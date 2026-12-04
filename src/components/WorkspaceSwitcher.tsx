@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WorkspaceMeta } from '../lib/workspaces'
-import { IconPenLine, IconTrash } from './KindIcons'
+import { IconRename, IconTrash } from './KindIcons'
 
 type Props = {
   workspaces: WorkspaceMeta[]
@@ -110,7 +110,7 @@ export function WorkspaceSwitcher({
                       onRename(w.id)
                     }}
                   >
-                    <IconPenLine className="kind-icon" />
+                    <IconRename className="kind-icon" />
                   </button>
                   <button
                     type="button"
