@@ -48,6 +48,8 @@ export function navTitle(sel: NavSelection): string {
       return 'Accounts'
     case 'account':
       return getAccount(sel.id)?.name || 'Account'
+    case 'archive':
+      return 'Archive'
     case 'project':
       return getProject(sel.id)?.name || 'Project'
     case 'tema':

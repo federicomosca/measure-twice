@@ -20,6 +20,7 @@ import {
   IconSal,
   IconCollapse,
   IconExpand,
+  IconHotFlame,
   IconSchematic,
   IconSettings,
   IconTema,
@@ -161,6 +162,15 @@ export function Sidebar({
     () => accountGroups.flatMap((group) => group.projects),
     [accountGroups],
   )
+  const hotProjects = useMemo(
+    () =>
+      projects
+        .filter((project) => project.hot)
+        .sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+        ),
+    [projects],
+  )
   const allIds = useMemo(() => collectProjectTreeIds(projects), [projects])
 
   // Until defaults land, keep everything collapsed (avoids expand-all flash).
@@ -246,7 +256,8 @@ export function Sidebar({
       kind === 'scratch' ||
       kind === 'lessons' ||
       kind === 'sals' ||
-      kind === 'accounts'
+      kind === 'accounts' ||
+      kind === 'archive'
     ) {
       return true
     }
@@ -445,6 +456,34 @@ export function Sidebar({
             No projects yet. Add an account from the Accounts icon, then create a
             project.
           </p>
+        )}
+        {hotProjects.length > 0 && (
+          <div className="tree-account-group tree-hot-group">
+            <div className="tree-account-heading tree-hot-heading">
+              <IconHotFlame className="kind-icon tree-account-heading-icon" />
+              <span className="tree-account-heading-label">Hot</span>
+            </div>
+            {hotProjects.map((project) => (
+              <div key={`hot-${project.id}`} className="tree-project">
+                <div className="tree-row">
+                  <span className="tree-hot-spacer" aria-hidden />
+                  <button
+                    type="button"
+                    className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
+                    style={
+                      {
+                        ['--account-color']: project.accountColor,
+                      } as CSSProperties
+                    }
+                    onClick={() => onSelect({ kind: 'project', id: project.id })}
+                  >
+                    <IconHotFlame className="kind-icon tree-hot-flame" />
+                    <span className="tree-label">{project.name}</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
         {accountGroups.map((group) => (
           <div key={group.id} className="tree-account-group">
@@ -664,6 +703,13 @@ export function Sidebar({
             })}
           </div>
         ))}
+        <button
+          type="button"
+          className={`tree-archive-link ${isSel('archive') ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'archive' })}
+        >
+          Archive
+        </button>
       </nav>
     </aside>
   )

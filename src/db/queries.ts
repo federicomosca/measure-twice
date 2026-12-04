@@ -54,6 +54,7 @@ function mapProject(r: Record<string, SqlValue>): Project {
     end_date: r.end_date == null ? null : String(r.end_date),
     gitlab_url: r.gitlab_url == null ? null : String(r.gitlab_url),
     hot: bool(Number(r.hot ?? 0)),
+    archived: bool(Number(r.archived ?? 0)),
     created_at: String(r.created_at),
   }
 }
@@ -134,7 +135,7 @@ export function listTree(): TreeAccount[] {
   return accounts.map((account) => ({
     ...account,
     projects: projects
-      .filter((p) => p.account_id === account.id)
+      .filter((p) => p.account_id === account.id && !p.archived)
       .map((project) => {
         const projectTemi = temi.filter((t) => t.project_id === project.id)
         return {
@@ -318,8 +319,8 @@ export function createProject(input: {
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, created_at)
-     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, :created_at)`,
+    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, archived, created_at)
+     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, :created_at)`,
     {
       ':id': id,
       ':account_id': input.account_id,
@@ -504,7 +505,16 @@ export function deleteItem(id: string): void {
 export function updateProject(
   id: string,
   patch: Partial<
-    Pick<Project, 'name' | 'summary' | 'gitlab_url' | 'start_date' | 'end_date' | 'hot'>
+    Pick<
+      Project,
+      | 'name'
+      | 'summary'
+      | 'gitlab_url'
+      | 'start_date'
+      | 'end_date'
+      | 'hot'
+      | 'archived'
+    >
   >,
 ): Project {
   const current = getProject(id)
@@ -518,7 +528,8 @@ export function updateProject(
       gitlab_url = :gitlab_url,
       start_date = :start_date,
       end_date = :end_date,
-      hot = :hot
+      hot = :hot,
+      archived = :archived
      WHERE id = :id`,
     {
       ':id': id,
@@ -528,6 +539,7 @@ export function updateProject(
       ':start_date': next.start_date,
       ':end_date': next.end_date,
       ':hot': next.hot ? 1 : 0,
+      ':archived': next.archived ? 1 : 0,
     },
   )
   persistDatabase()
@@ -536,6 +548,30 @@ export function updateProject(
 
 export function setProjectHot(id: string, hot: boolean): Project {
   return updateProject(id, { hot })
+}
+
+export function setProjectArchived(id: string, archived: boolean): Project {
+  return updateProject(id, { archived })
+}
+
+export type ArchivedProjectRow = Project & {
+  account_name: string
+  account_color: string
+}
+
+/** Archived projects for the Archive view (not in the active sidebar tree). */
+export function listArchivedProjects(): ArchivedProjectRow[] {
+  return allRows(
+    `SELECT p.*, a.name AS account_name, a.color AS account_color
+     FROM projects p
+     JOIN accounts a ON a.id = p.account_id
+     WHERE p.archived = 1
+     ORDER BY p.name COLLATE NOCASE`,
+  ).map((r) => ({
+    ...mapProject(r),
+    account_name: String(r.account_name ?? ''),
+    account_color: String(r.account_color ?? '#3d6ea8'),
+  }))
 }
 
 /** Delete project (cascades temi/items/SAL entries); unlinks notes. */
@@ -1177,7 +1213,8 @@ function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
 
 export function listSalEntries(salId: string): SalEntry[] {
   return allRows(
-    `SELECT * FROM sal_entries WHERE sal_id = :sal_id ORDER BY sort_order ASC, id ASC`,
+    `SELECT * FROM sal_entries WHERE sal_id = :sal_id
+     ORDER BY hot DESC, sort_order ASC, id ASC`,
     { ':sal_id': salId },
   ).map(mapSalEntry)
 }

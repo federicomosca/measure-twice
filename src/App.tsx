@@ -26,6 +26,7 @@ import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
 import { AccountsListView } from './components/AccountsView'
+import { ArchiveView } from './components/ArchiveView'
 import { QuickSwitcher } from './components/QuickSwitcher'
 import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
@@ -78,9 +79,12 @@ import {
   markItemAsLesson,
   promoteItemToTema,
   moveItem,
+  listArchivedProjects,
+  listItemsForProject,
   moveProject,
   moveTema,
   repairImportedAccounts,
+  setProjectArchived,
   updateAccount,
   updateItem,
   updateLesson,
@@ -213,12 +217,25 @@ export default function App() {
     const account = getAccount(project.account_id)
     const accountNode = tree.find((a) => a.id === project.account_id)
     const projectNode = accountNode?.projects.find((p) => p.id === project.id)
+    const allTemi = listTemiForProject(project.id)
+    // Archived projects are absent from the active tree — rebuild children.
+    const temi =
+      projectNode?.temi ??
+      allTemi.map((tema) => ({
+        ...tema,
+        items: listItemsForProject(project.id).filter(
+          (item) => item.tema_id === tema.id,
+        ),
+      }))
+    const looseItems =
+      projectNode?.looseItems ??
+      listItemsForProject(project.id).filter((item) => item.tema_id == null)
     return {
       project,
       account,
-      temi: projectNode?.temi ?? [],
-      looseItems: projectNode?.looseItems ?? [],
-      allTemi: listTemiForProject(project.id),
+      temi,
+      looseItems,
+      allTemi,
     }
   }, [selectedProjectId, tree, tick])
 
@@ -286,6 +303,10 @@ export default function App() {
   })
 
   const notes = useMemo(() => (ready ? listNotes() : []), [ready, tick])
+  const archivedProjects = useMemo(
+    () => (ready ? listArchivedProjects() : []),
+    [ready, tick],
+  )
   const lessons = useMemo(() => (ready ? listLessons() : []), [ready, tick])
 
   function handleCreateConfirm(value: string, accountId?: string) {
@@ -534,9 +555,8 @@ export default function App() {
               <p className="muted small">
                 Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
                 (creates only if none exists for today). Alt+N opens today’s Quick
-                Note the same way — assign a project later if needed. Alt+O opens
-                the quick switcher (chosen over Ctrl/Cmd+O/P so it does not fight
-                browser Open/Print).
+                Note the same way. Alt+O opens the quick switcher (chosen over
+                Ctrl/Cmd+O/P so it does not fight browser Open/Print).
               </p>
             </div>
           </div>
@@ -618,7 +638,6 @@ export default function App() {
         {selection.kind === 'notes' && (
           <NotesListView
             notes={notes}
-            tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpen={(id) => {
               setNoteFocusBody(false)
@@ -632,7 +651,6 @@ export default function App() {
         {selection.kind === 'note' && getNote(selection.id) && (
           <NoteEditorView
             note={getNote(selection.id)!}
-            tree={tree}
             focusBody={noteFocusBody}
             onBack={() => {
               setNoteFocusBody(false)
@@ -703,6 +721,20 @@ export default function App() {
             onColorChange={(id, color) => {
               updateAccount(id, { color })
               refresh()
+            }}
+          />
+        )}
+
+        {selection.kind === 'archive' && (
+          <ArchiveView
+            projects={archivedProjects}
+            onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
+            backLabel={historyBackLabel ?? 'Next steps'}
+            onOpen={(id) => navigate({ kind: 'project', id })}
+            onRestore={(id) => {
+              setProjectArchived(id, false)
+              refresh()
+              showFlash('Project restored')
             }}
           />
         )}
@@ -876,6 +908,17 @@ export default function App() {
             onExport={() => {
               const file = exportProjectAsMarkdown(projectBundle.project.id)
               downloadTextFile(file.filename, file.content)
+            }}
+            onArchive={() => {
+              setProjectArchived(projectBundle.project.id, true)
+              refresh()
+              showFlash('Project archived')
+              replaceNav({ kind: 'archive' })
+            }}
+            onUnarchive={() => {
+              setProjectArchived(projectBundle.project.id, false)
+              refresh()
+              showFlash('Project restored')
             }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })

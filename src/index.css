@@ -864,6 +864,50 @@ a {
   min-width: 0;
 }
 
+.tree-hot-heading {
+  --account-color: #c45c3e;
+  color: color-mix(in srgb, #c45c3e 78%, var(--ink));
+  border-bottom-color: color-mix(in srgb, #c45c3e 32%, var(--line));
+}
+
+.tree-hot-heading .tree-account-heading-icon {
+  color: #c45c3e;
+}
+
+.tree-hot-spacer {
+  width: 1.15rem;
+  flex: 0 0 auto;
+}
+
+.tree-hot-flame {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: #c45c3e;
+}
+
+.tree-archive-link {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.35rem 0.45rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--sidebar-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tree-archive-link:hover,
+.tree-archive-link.active {
+  color: var(--ink);
+  background: var(--sidebar-active);
+}
+
 .section-head-title {
   display: inline-flex;
   align-items: center;
@@ -1629,6 +1673,35 @@ h2 {
 
 .project-list li + li {
   margin-top: 0.35rem;
+}
+
+.archive-list-card {
+  --account-color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.archive-list-card .archive-project-btn {
+  flex: 1;
+  min-width: 0;
+  background: color-mix(in srgb, var(--account-color) 10%, transparent) !important;
+  border: 1px solid
+    color-mix(in srgb, var(--account-color) 28%, transparent) !important;
+}
+
+.archive-list-card .archive-project-btn .kind-icon {
+  color: var(--account-color);
+}
+
+.archive-project-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
 }
 
 .meta-row {

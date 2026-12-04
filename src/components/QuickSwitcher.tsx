@@ -126,7 +126,7 @@ function buildHits(tree: TreeAccount[]): SwitcherHit[] {
       id: `note:${note.id}`,
       kind: 'note',
       title: note.title || 'Untitled note',
-      subtitle: note.project_id ? 'Note' : 'Quick Note',
+      subtitle: 'Note',
       selection: { kind: 'note', id: note.id },
     })
   }

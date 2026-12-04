@@ -33,6 +33,13 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   try {
+    database.run(
+      'ALTER TABLE projects ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+    )
+  } catch {
+    /* column already exists */
+  }
+  try {
     database.run('ALTER TABLE items ADD COLUMN source_item_id TEXT')
   } catch {
     /* column already exists */

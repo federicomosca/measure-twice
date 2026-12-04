@@ -27,6 +27,8 @@ type Props = {
   onCreateItem: (temaId: string | null) => void
   onDelete?: () => void
   onExport: () => void
+  onArchive?: () => void
+  onUnarchive?: () => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -52,6 +54,8 @@ export function ProjectView({
   onCreateItem,
   onDelete,
   onExport,
+  onArchive,
+  onUnarchive,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -97,6 +101,17 @@ export function ProjectView({
           <button type="button" className="ghost" onClick={onExport}>
             Export Markdown
           </button>
+          {project.archived
+            ? onUnarchive && (
+                <button type="button" className="ghost" onClick={onUnarchive}>
+                  Unarchive
+                </button>
+              )
+            : onArchive && (
+                <button type="button" className="ghost" onClick={onArchive}>
+                  Archive
+                </button>
+              )}
           {onDelete ? (
             <button type="button" className="ghost danger" onClick={onDelete}>
               Delete

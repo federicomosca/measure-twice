@@ -24,8 +24,10 @@ export type Project = {
   start_date: string | null
   end_date: string | null
   gitlab_url: string | null
-  /** Federico “Hot” flag for schematic focus. */
+  /** Federico “Hot” flag for schematic focus / sidebar Hot group. */
   hot: boolean
+  /** Hidden from the active project tree; listed in Archive. */
+  archived: boolean
   created_at: string
 }
 
@@ -105,7 +107,7 @@ export type Note = {
   id: string
   title: string
   body: string
-  /** null = scratch / Quick Note (not assigned to a project yet). */
+  /** Legacy optional link; Notes UI no longer assigns projects. */
   project_id: string | null
   created_at: string
   updated_at: string
@@ -135,6 +137,7 @@ export type NavSelection =
   | { kind: 'sal'; id: string }
   | { kind: 'accounts' }
   | { kind: 'account'; id: string }
+  | { kind: 'archive' }
   | { kind: 'project'; id: string }
   | { kind: 'tema'; id: string }
   | { kind: 'item'; id: string }
