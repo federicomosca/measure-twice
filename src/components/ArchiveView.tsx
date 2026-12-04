@@ -1,6 +1,6 @@
 import type { ArchivedProjectRow } from '../db/queries'
 import { formatTrackedDuration, sumTrackedMsForProject } from '../db/timeAndActivity'
-import { IconProject } from './KindIcons'
+import { IconProject, IconTimeline } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 
 type Props = {
@@ -40,16 +40,19 @@ export function ArchiveView({
             <li key={project.id} className="archive-list-card">
               <button
                 type="button"
-                className="project-list-btn archive-project-btn"
+                className="project-list-btn archive-tile-btn"
                 onClick={() => onOpen(project.id)}
               >
-                <IconProject className="kind-icon" />
-                <span className="archive-project-main">
-                  <strong>{project.name}</strong>
-                  <span className="muted small">{project.account_name}</span>
-                </span>
-                <span className="muted small">
-                  {formatTrackedDuration(sumTrackedMsForProject(project.id))}
+                <IconProject className="kind-icon account-tile-icon" />
+                <strong className="account-tile-name">{project.name}</strong>
+                <span className="account-tile-stats">
+                  <span className="muted small account-tile-projects">
+                    {project.account_name}
+                  </span>
+                  <span className="muted small account-tile-tracked">
+                    <IconTimeline className="kind-icon account-tile-clock" />
+                    {formatTrackedDuration(sumTrackedMsForProject(project.id))}
+                  </span>
                 </span>
               </button>
               <button

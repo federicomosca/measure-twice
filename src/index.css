@@ -2154,18 +2154,28 @@ h2 {
   margin-top: 0.35rem;
 }
 
+/* Match Accounts tiles: icon + name on one axis, fixed meta columns, trailing action */
 .archive-list-card {
   display: flex;
-  flex-direction: row;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
+  padding: 0.35rem 0.55rem 0.35rem 0.2rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
 }
 
-.archive-list-card .archive-project-btn {
+.archive-list-card .project-list-btn,
+.archive-list-card .archive-tile-btn {
   flex: 1 1 auto;
   min-width: 0;
   width: auto; /* override .moc-items button { width: 100% } */
+  align-items: center;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0.35rem 0.4rem !important;
 }
 
 .archive-list-card .archive-restore-btn {
@@ -2173,25 +2183,6 @@ h2 {
   width: auto;
   white-space: nowrap;
   align-self: center;
-}
-
-.archive-project-main {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.1rem;
-  min-width: 0;
-  flex: 1 1 auto;
-  text-align: left;
-  overflow: hidden;
-}
-
-.archive-project-main strong {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .meta-row {
