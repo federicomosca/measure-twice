@@ -82,8 +82,10 @@ CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
-  /** Optional project link — null = scratch / Daily Note. */
+  /** Optional legacy project link — unused in Notes/Knowledge UI. */
   project_id TEXT,
+  /** daily = calendar Daily Note; knowledge = general notes (URLs, scraps). */
+  kind TEXT NOT NULL DEFAULT 'knowledge' CHECK (kind IN ('daily', 'knowledge')),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

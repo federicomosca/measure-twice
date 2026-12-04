@@ -23,7 +23,11 @@ import {
 } from './components/KindIcons'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
-import { NoteEditorView, NotesListView } from './components/NotesView'
+import {
+  DailyNotesView,
+  KnowledgeListView,
+  NoteEditorView,
+} from './components/NotesView'
 import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
@@ -69,14 +73,14 @@ import {
   getItem,
   getLesson,
   getNote,
-  getOrCreateTodayQuickNote,
   getOrCreateTodaySal,
   getProject,
   getSal,
   getTema,
+  listKnowledgeNotes,
   listLessons,
-  listNotes,
   listTemiForProject,
+  rollDailyNoteIfNeeded,
   listTree,
   markItemAsLesson,
   promoteItemToTema,
@@ -276,17 +280,35 @@ export default function App() {
     )
   }, [navigate, refresh, showFlash])
 
-  const openQuickNote = useCallback(() => {
-    const { note, created } = getOrCreateTodayQuickNote()
+  const openNotes = useCallback(() => {
+    const { rolled } = rollDailyNoteIfNeeded()
     refresh()
-    setNoteFocusBody(true)
-    navigate({ kind: 'note', id: note.id })
-    showFlash(
-      created
-        ? 'Created today’s Daily Note'
-        : 'Opened today’s Daily Note',
-    )
+    navigate({ kind: 'notes' })
+    if (rolled) showFlash('New day — Daily Note rolled over')
   }, [navigate, refresh, showFlash])
+
+  useEffect(() => {
+    if (!ready) return
+    rollDailyNoteIfNeeded()
+    refresh()
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        const { rolled } = rollDailyNoteIfNeeded()
+        if (rolled) refresh()
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
+
+  // Daily notes open on the Notes page, not the Knowledge editor.
+  useEffect(() => {
+    if (!ready || selection.kind !== 'note') return
+    const note = getNote(selection.id)
+    if (note?.kind === 'daily') replaceNav({ kind: 'notes' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, selection])
 
   useAppShortcuts({
     enabled: ready && !error,
@@ -306,7 +328,7 @@ export default function App() {
     onFlash: showFlash,
     onSal: openTodaySal,
     onLessons: () => navigate({ kind: 'lessons' }),
-    onQuickNote: openQuickNote,
+    onQuickNote: openNotes,
     onQuickSwitcher: () => {
       if (dialog != null || lifecyclePrompt != null || deletePrompt != null) {
         return
@@ -315,7 +337,14 @@ export default function App() {
     },
   })
 
-  const notes = useMemo(() => (ready ? listNotes() : []), [ready, tick])
+  const knowledgeNotes = useMemo(
+    () => (ready ? listKnowledgeNotes() : []),
+    [ready, tick],
+  )
+  const todayDailyNote = useMemo(() => {
+    if (!ready) return null
+    return rollDailyNoteIfNeeded().note
+  }, [ready, tick])
   const archivedProjects = useMemo(
     () => (ready ? listArchivedProjects() : []),
     [ready, tick],
@@ -350,7 +379,12 @@ export default function App() {
       refresh()
       navigate({ kind: 'item', id: itm.id })
     } else if (dialog.type === 'note') {
-      const n = createNote(value.trim() || formatNoteTitleNow(), '', null)
+      const n = createNote(
+        value.trim() || formatNoteTitleNow(),
+        '',
+        null,
+        'knowledge',
+      )
       refresh()
       setNoteFocusBody(false)
       navigate({ kind: 'note', id: n.id })
@@ -403,9 +437,9 @@ export default function App() {
           refresh()
           showFlash(temaId ? 'Item moved' : 'Item moved to Quick Items')
         }}
-        notesCount={notes.length}
+        knowledgeCount={knowledgeNotes.length}
         lessonsCount={lessons.length}
-        onQuickNote={openQuickNote}
+        onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
       />
 
@@ -490,15 +524,15 @@ export default function App() {
               >
                 <IconSettings />
               </button>
+              <button type="button" className="ghost" onClick={openNotes}>
+                Notes
+              </button>
               <button
                 type="button"
                 className="ghost"
-                onClick={() => navigate({ kind: 'notes' })}
+                onClick={() => navigate({ kind: 'knowledge' })}
               >
-                Notes
-              </button>
-              <button type="button" className="ghost" onClick={openQuickNote}>
-                Today’s Daily Note
+                Knowledge
               </button>
               <button
                 type="button"
@@ -559,7 +593,7 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>L</kbd> Learn
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>N</kbd> Daily Note
+                  <kbd>Alt</kbd>+<kbd>N</kbd> Notes
                 </li>
                 <li>
                   <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
@@ -648,28 +682,39 @@ export default function App() {
           />
         )}
 
-        {selection.kind === 'notes' && (
-          <NotesListView
-            notes={notes}
+        {selection.kind === 'notes' && todayDailyNote && (
+          <DailyNotesView
+            note={todayDailyNote}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onChangeBody={(body) => {
+              updateNote(todayDailyNote.id, { body })
+              refresh()
+            }}
+          />
+        )}
+
+        {selection.kind === 'knowledge' && (
+          <KnowledgeListView
+            notes={knowledgeNotes}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpen={(id) => {
               setNoteFocusBody(false)
               navigate({ kind: 'note', id })
             }}
             onCreate={() => setDialog({ type: 'note' })}
-            onQuickNote={openQuickNote}
           />
         )}
 
-        {selection.kind === 'note' && getNote(selection.id) && (
+        {selection.kind === 'note' &&
+          getNote(selection.id)?.kind === 'knowledge' && (
           <NoteEditorView
             note={getNote(selection.id)!}
             focusBody={noteFocusBody}
             onBack={() => {
               setNoteFocusBody(false)
-              goBack(() => replaceNav({ kind: 'notes' }))
+              goBack(() => replaceNav({ kind: 'knowledge' }))
             }}
-            backLabel={historyBackLabel ?? 'Notes'}
+            backLabel={historyBackLabel ?? 'Knowledge'}
             onDelete={() => {
               const note = getNote(selection.id)!
               setDeletePrompt({
@@ -677,7 +722,7 @@ export default function App() {
                 id: note.id,
                 title: `Delete note “${note.title}”?`,
                 message: 'This permanently removes the note.',
-                after: { kind: 'notes' },
+                after: { kind: 'knowledge' },
               })
             }}
             onChange={(patch) => {

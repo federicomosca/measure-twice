@@ -11,7 +11,7 @@ import {
   IconAccount,
   IconBook,
   IconItem,
-  IconPage,
+  IconKnowledge,
   IconPenLine,
   IconPipeline,
   IconProject,
@@ -47,9 +47,10 @@ type Props = {
   onCreateItem: (projectId: string, temaId: string | null) => void
   onMoveTema?: (temaId: string, projectId: string) => void
   onMoveItem?: (itemId: string, projectId: string, temaId: string | null) => void
-  notesCount?: number
+  knowledgeCount?: number
   lessonsCount?: number
-  onQuickNote?: () => void
+  /** Opens Notes (today’s Daily Note page). */
+  onOpenNotes?: () => void
   /** Opens today’s SAL directly (sidebar SAL icon). */
   onOpenTodaySal?: () => void
 }
@@ -355,9 +356,9 @@ export function Sidebar({
   onCreateItem,
   onMoveTema,
   onMoveItem,
-  notesCount = 0,
+  knowledgeCount = 0,
   lessonsCount = 0,
-  onQuickNote,
+  onOpenNotes,
   onOpenTodaySal,
 }: Props) {
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
@@ -456,7 +457,7 @@ export function Sidebar({
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'notes' ||
-      kind === 'scratch' ||
+      kind === 'knowledge' ||
       kind === 'lessons' ||
       kind === 'sals' ||
       kind === 'accounts' ||
@@ -588,13 +589,19 @@ export function Sidebar({
         <button
           type="button"
           className={`side-icon-btn ${
-            selection.kind === 'notes' || selection.kind === 'note' ? 'active' : ''
+            selection.kind === 'knowledge' || selection.kind === 'note'
+              ? 'active'
+              : ''
           }`}
-          onClick={() => onSelect({ kind: 'notes' })}
-          title={notesCount ? `Notes · ${notesCount}` : 'Notes'}
-          aria-label={notesCount ? `Notes, ${notesCount}` : 'Notes'}
+          onClick={() => onSelect({ kind: 'knowledge' })}
+          title={
+            knowledgeCount ? `Knowledge · ${knowledgeCount}` : 'Knowledge'
+          }
+          aria-label={
+            knowledgeCount ? `Knowledge, ${knowledgeCount}` : 'Knowledge'
+          }
         >
-          <IconPage />
+          <IconKnowledge />
         </button>
         <button
           type="button"
@@ -611,11 +618,11 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${selection.kind === 'scratch' ? 'active' : ''}`}
-          onClick={() => onQuickNote?.()}
-          disabled={!onQuickNote}
-          title="Today’s Daily Note"
-          aria-label="Today’s Daily Note"
+          className={`side-icon-btn ${selection.kind === 'notes' ? 'active' : ''}`}
+          onClick={() => onOpenNotes?.()}
+          disabled={!onOpenNotes}
+          title="Notes"
+          aria-label="Notes"
         >
           <IconPenLine />
         </button>

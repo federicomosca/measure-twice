@@ -45,7 +45,7 @@ function resolveTemaId(selection: NavSelection): string | null {
 /**
  * Shortcuts aligned with Federico’s Obsidian vault:
  * Alt+K tema, Alt+I item, Alt+P project, Alt+A account,
- * Alt+S today’s SAL, Alt+L Learn, Alt+N Daily Note,
+ * Alt+S today’s SAL, Alt+L Learn, Alt+N Notes (Daily Note),
  * Alt+O quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings).
  */
 export function useAppShortcuts({

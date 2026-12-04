@@ -79,6 +79,7 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  ensureNoteKindColumn(database)
   try {
     database.run('ALTER TABLE temi ADD COLUMN updated_at TEXT NOT NULL DEFAULT \'\'')
   } catch {
@@ -128,6 +129,24 @@ function ensureTemaStageColumn(database: Database): void {
   }
   try {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Classify notes as daily vs knowledge for Notes / Knowledge split. */
+function ensureNoteKindColumn(database: Database): void {
+  if (!tableHasColumn(database, 'notes', 'kind')) {
+    database.run(
+      `ALTER TABLE notes ADD COLUMN kind TEXT NOT NULL DEFAULT 'knowledge'`,
+    )
+  }
+  try {
+    database.run(
+      `UPDATE notes SET kind = 'daily'
+       WHERE title GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] Daily Note'
+          OR title GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] Quick Note'`,
+    )
   } catch {
     /* ignore */
   }

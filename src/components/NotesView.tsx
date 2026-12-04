@@ -1,47 +1,25 @@
-import { useMemo } from 'react'
 import type { Note } from '../db/types'
-import {
-  formatDateTime,
-  formatLegacyQuickNoteTitle,
-  formatQuickNoteTitle,
-} from '../lib/formatDate'
-import { IconPage, IconPlus, IconTrash } from './KindIcons'
+import { formatDateTime } from '../lib/formatDate'
+import { IconKnowledge, IconPenLine, IconPlus, IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { TitleInput } from './TitleInput'
 
-type ListProps = {
-  notes: Note[]
-  onOpen: (id: string) => void
-  onCreate: () => void
-  onQuickNote: () => void
+type DailyProps = {
+  note: Note
+  onChangeBody: (body: string) => void
   onBack: () => void
 }
 
-export function NotesListView({
-  notes,
-  onOpen,
-  onCreate,
-  onQuickNote,
-  onBack,
-}: ListProps) {
-  const { todayNote, otherNotes } = useMemo(() => {
-    const todayTitles = new Set([
-      formatQuickNoteTitle(),
-      formatLegacyQuickNoteTitle(),
-    ])
-    const todayNote = notes.find((n) => todayTitles.has(n.title)) ?? null
-    const otherNotes = notes.filter((n) => n.id !== todayNote?.id)
-    return { todayNote, otherNotes }
-  }, [notes])
-
+/** Notes page: single Daily Note textarea for today (autosaved by parent). */
+export function DailyNotesView({ note, onChangeBody, onBack }: DailyProps) {
   return (
     <div className="pane">
       <header className="pane-header">
         <div>
           <PaneBackNav
             kind="Notes"
-            kindIcon={<IconPage className="kind-icon" />}
+            kindIcon={<IconPenLine className="kind-icon" />}
             backLabel="Workspace"
             onBack={onBack}
           />
@@ -49,50 +27,75 @@ export function NotesListView({
         </div>
       </header>
 
-      <div className="notes-list-top">
-        <button
-          type="button"
-          className="notes-daily-btn"
-          onClick={onQuickNote}
-        >
-          <span className="notes-list-index" aria-hidden>
-            1.
-          </span>
-          <IconPage className="kind-icon" />
-          <span className="notes-daily-btn-label">
-            <strong>Today’s Daily Note</strong>
-            {todayNote ? (
-              <span className="muted small">{todayNote.title}</span>
-            ) : (
-              <span className="muted small">Open or create today’s note</span>
-            )}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className="ghost add-action notes-new-btn"
-          onClick={onCreate}
-        >
-          <IconPlus className="kind-icon" />
-          Note
-        </button>
+      <div className="body-field daily-note-field">
+        <NotesEditor
+          value={note.body}
+          rows={20}
+          placeholder="Today’s Daily Note…"
+          aria-label="Today’s Daily Note"
+          autoFocus
+          onChange={onChangeBody}
+        />
       </div>
+    </div>
+  )
+}
 
-      {otherNotes.length > 0 ? (
-        <ol className="notes-numbered-list" start={2}>
-          {otherNotes.map((n, index) => (
+type KnowledgeListProps = {
+  notes: Note[]
+  onOpen: (id: string) => void
+  onCreate: () => void
+  onBack: () => void
+}
+
+export function KnowledgeListView({
+  notes,
+  onOpen,
+  onCreate,
+  onBack,
+}: KnowledgeListProps) {
+  return (
+    <div className="pane">
+      <header className="pane-header">
+        <div>
+          <PaneBackNav
+            kind="Knowledge"
+            kindIcon={<IconKnowledge className="kind-icon" />}
+            backLabel="Workspace"
+            onBack={onBack}
+          />
+          <h1>Knowledge</h1>
+        </div>
+        <div className="pane-actions">
+          <button
+            type="button"
+            className="ghost add-action"
+            onClick={onCreate}
+          >
+            <IconPlus className="kind-icon" />
+            Note
+          </button>
+        </div>
+      </header>
+
+      {notes.length === 0 ? (
+        <p className="empty-hint">
+          No knowledge notes yet. Capture URLs and general scraps here.
+        </p>
+      ) : (
+        <ol className="notes-numbered-list" start={1}>
+          {notes.map((n, index) => (
             <li key={n.id}>
               <button type="button" onClick={() => onOpen(n.id)}>
                 <span className="notes-list-index" aria-hidden>
-                  {index + 2}.
+                  {index + 1}.
                 </span>
                 <span className="notes-list-title">{n.title}</span>
               </button>
             </li>
           ))}
         </ol>
-      ) : null}
+      )}
     </div>
   )
 }
@@ -103,7 +106,6 @@ type EditorProps = {
   onBack: () => void
   backLabel?: string
   onDelete?: () => void
-  /** When true, focus the body for fast capture. */
   focusBody?: boolean
 }
 
@@ -111,7 +113,7 @@ export function NoteEditorView({
   note,
   onChange,
   onBack,
-  backLabel = 'Notes',
+  backLabel = 'Knowledge',
   onDelete,
   focusBody = false,
 }: EditorProps) {

@@ -5,7 +5,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { listLessons, listNotes, listSals } from '../db/queries'
+import { listKnowledgeNotes, listLessons, listSals } from '../db/queries'
 import type { NavSelection, TreeAccount } from '../db/types'
 import {
   IconAccount,
@@ -47,7 +47,7 @@ const KIND_LABEL: Record<SwitcherHit['kind'], string> = {
   project: 'Project',
   tema: 'Tema',
   item: 'Item',
-  note: 'Note',
+  note: 'Knowledge',
   lesson: 'Learn',
   sal: 'SAL',
 }
@@ -121,12 +121,12 @@ function buildHits(tree: TreeAccount[]): SwitcherHit[] {
     }
   }
 
-  for (const note of listNotes()) {
+  for (const note of listKnowledgeNotes()) {
     hits.push({
       id: `note:${note.id}`,
       kind: 'note',
       title: note.title || 'Untitled note',
-      subtitle: 'Note',
+      subtitle: 'Knowledge',
       selection: { kind: 'note', id: note.id },
     })
   }

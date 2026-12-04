@@ -15,6 +15,7 @@ import type {
   TemaStage,
   Lesson,
   Note,
+  NoteKind,
   Project,
   Sal,
   SalEntry,
@@ -1370,12 +1371,20 @@ export function updateSalEntry(
   return mapSalEntry(updated[0]!)
 }
 
+function inferNoteKind(title: string, stored: SqlValue | undefined): NoteKind {
+  if (stored === 'daily' || stored === 'knowledge') return stored
+  if (/^\d{4}-\d{2}-\d{2} (Daily Note|Quick Note)$/.test(title)) return 'daily'
+  return 'knowledge'
+}
+
 function mapNote(r: Record<string, SqlValue>): Note {
+  const title = String(r.title)
   return {
     id: String(r.id),
-    title: String(r.title),
+    title,
     body: String(r.body ?? ''),
     project_id: r.project_id == null ? null : String(r.project_id),
+    kind: inferNoteKind(title, r.kind),
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),
   }
@@ -1392,8 +1401,14 @@ function mapLesson(r: Record<string, SqlValue>): Lesson {
   }
 }
 
+/** All notes (daily + knowledge). Prefer listKnowledgeNotes / daily helpers in UI. */
 export function listNotes(): Note[] {
   return allRows(`SELECT * FROM notes ORDER BY updated_at DESC`).map(mapNote)
+}
+
+/** General notes for the Knowledge page (excludes Daily Notes). */
+export function listKnowledgeNotes(): Note[] {
+  return listNotes().filter((n) => n.kind === 'knowledge')
 }
 
 export function getNote(id: string): Note | null {
@@ -1405,17 +1420,19 @@ export function createNote(
   title: string,
   body = '',
   project_id: string | null = null,
+  kind: NoteKind = 'knowledge',
 ): Note {
   const id = uuid()
   const created_at = nowIso()
   getDatabase().run(
-    `INSERT INTO notes (id, title, body, project_id, created_at, updated_at)
-     VALUES (:id, :title, :body, :project_id, :created_at, :updated_at)`,
+    `INSERT INTO notes (id, title, body, project_id, kind, created_at, updated_at)
+     VALUES (:id, :title, :body, :project_id, :kind, :created_at, :updated_at)`,
     {
       ':id': id,
       ':title': title.trim() || 'Untitled',
       ':body': body,
       ':project_id': project_id,
+      ':kind': kind,
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -1424,62 +1441,116 @@ export function createNote(
   return getNote(id)!
 }
 
-/** Fast capture — unassigned scratch note. */
+/** @deprecated Use createNote(..., 'knowledge') — kept for older call sites. */
 export function createScratchNote(title: string, body = ''): Note {
-  return createNote(title, body, null)
+  return createNote(title, body, null, 'knowledge')
 }
 
-/**
- * Today’s Daily Note: create once per local day, then reopen.
- * Matches by Daily Note title, legacy “Quick Note” title, or an unassigned
- * scratch created today.
- */
-export function getOrCreateTodayQuickNote(): { note: Note; created: boolean } {
-  const day = todayLocalDay()
-  const title = `${day} Daily Note`
-  const legacyTitle = `${day} Quick Note`
+const DAILY_SESSION_KEY = 'mtco.dailyNote.sessionDay'
 
-  for (const candidate of [title, legacyTitle]) {
+function dailyTitlesForDay(day: string): string[] {
+  return [`${day} Daily Note`, `${day} Quick Note`]
+}
+
+/** Get or create the Daily Note row for a calendar day (local YYYY-MM-DD). */
+export function getOrCreateDailyNoteForDay(day: string): {
+  note: Note
+  created: boolean
+} {
+  for (const candidate of dailyTitlesForDay(day)) {
     const byTitle = allRows(
       `SELECT * FROM notes WHERE title = :title ORDER BY created_at ASC LIMIT 1`,
       { ':title': candidate },
     )
     if (byTitle[0]) {
-      return { note: mapNote(byTitle[0]), created: false }
+      const note = mapNote(byTitle[0])
+      if (note.kind !== 'daily') {
+        getDatabase().run(
+          `UPDATE notes SET kind = 'daily' WHERE id = :id`,
+          { ':id': note.id },
+        )
+        persistDatabase()
+        return { note: { ...note, kind: 'daily' }, created: false }
+      }
+      return { note, created: false }
     }
   }
 
-  // Legacy / earlier same-day scratch (timestamp title, unassigned)
-  const sameDayScratch = allRows(
+  const byKind = allRows(
     `SELECT * FROM notes
-     WHERE project_id IS NULL
-       AND substr(created_at, 1, 10) = :day
-     ORDER BY created_at ASC
-     LIMIT 1`,
+     WHERE kind = 'daily' AND substr(title, 1, 10) = :day
+     ORDER BY created_at ASC LIMIT 1`,
     { ':day': day },
   )
-  if (sameDayScratch[0]) {
-    return { note: mapNote(sameDayScratch[0]), created: false }
+  if (byKind[0]) return { note: mapNote(byKind[0]), created: false }
+
+  const note = createNote(`${day} Daily Note`, '', null, 'daily')
+  return { note, created: true }
+}
+
+/**
+ * Today’s Daily Note: one per local day.
+ * Also available as getOrCreateTodayQuickNote for older call sites.
+ */
+export function getOrCreateTodayQuickNote(): { note: Note; created: boolean } {
+  return getOrCreateDailyNoteForDay(todayLocalDay())
+}
+
+/**
+ * End-of-day roll: if the local calendar day changed since last session,
+ * keep the previous day’s Daily Note (already autosaved) and open a fresh
+ * empty Daily Note for today. Call on boot and when opening Notes.
+ */
+export function rollDailyNoteIfNeeded(): {
+  rolled: boolean
+  fromDay: string | null
+  toDay: string
+  note: Note
+} {
+  const today = todayLocalDay()
+  let last: string | null = null
+  try {
+    last = localStorage.getItem(DAILY_SESSION_KEY)
+  } catch {
+    /* ignore */
   }
 
-  const note = createScratchNote(title)
-  return { note, created: true }
+  if (last && last !== today) {
+    // Previous day note already holds autosaved textarea content.
+    getOrCreateDailyNoteForDay(last)
+    const { note } = getOrCreateDailyNoteForDay(today)
+    try {
+      localStorage.setItem(DAILY_SESSION_KEY, today)
+    } catch {
+      /* ignore */
+    }
+    return { rolled: true, fromDay: last, toDay: today, note }
+  }
+
+  const { note } = getOrCreateDailyNoteForDay(today)
+  try {
+    localStorage.setItem(DAILY_SESSION_KEY, today)
+  } catch {
+    /* ignore */
+  }
+  return { rolled: false, fromDay: null, toDay: today, note }
 }
 
 export function updateNote(
   id: string,
-  patch: Partial<Pick<Note, 'title' | 'body' | 'project_id'>>,
+  patch: Partial<Pick<Note, 'title' | 'body' | 'project_id' | 'kind'>>,
 ): Note {
   const current = getNote(id)
   if (!current) throw new Error('Note not found')
   const next = { ...current, ...patch, updated_at: nowIso() }
   getDatabase().run(
-    `UPDATE notes SET title = :title, body = :body, project_id = :project_id, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE notes SET title = :title, body = :body, project_id = :project_id, kind = :kind, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
       ':body': next.body,
       ':project_id': next.project_id,
+      ':kind': next.kind,
       ':updated_at': next.updated_at,
     },
   )
@@ -1487,7 +1558,7 @@ export function updateNote(
   return getNote(id)!
 }
 
-/** Delete a single note (scratch or project-linked). */
+/** Delete a single note. */
 export function deleteNote(id: string): void {
   if (!getNote(id)) throw new Error('Note not found')
   getDatabase().run(`DELETE FROM notes WHERE id = :id`, { ':id': id })
