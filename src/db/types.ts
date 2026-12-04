@@ -31,7 +31,7 @@ export type Project = {
   /** Hidden from the active project tree; listed in Archive. */
   archived: boolean
   /**
-   * CRM / Dynamics-style project: SAL shows DEV/UAT/PROD/CLOSED.
+   * CRM / Dynamics-style project: SAL shows DEV/UAT/PROD.
    * false = non-CRM (e.g. ISO): SAL keeps Hot, online, notes only.
    */
   crm: boolean
@@ -57,7 +57,6 @@ export type SalEntry = {
   developments: boolean
   uat: boolean
   in_production: boolean
-  closed: boolean
   notes: string
   /** Tile banner color (hex). */
   color: string

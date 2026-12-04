@@ -325,7 +325,6 @@ function parseSalDoc(raw) {
       developments: 0,
       uat: 0,
       in_production: 0,
-      closed: 0,
     }
     const noteLines = []
     for (const line of rest.split('\n')) {
@@ -342,8 +341,7 @@ function parseSalDoc(raw) {
           key === 'PRODUZIONE'
         )
           flags.in_production = on
-        else if (key === 'CHIUSO' || key === 'CLOSED' || key === 'COMPLETA')
-          flags.closed = on
+        // Legacy CLOSED/CHIUSO/COMPLETA ignored
         continue
       }
       noteLines.push(line)
@@ -433,7 +431,7 @@ for (const f of files) {
         section.flags.developments,
         section.flags.uat,
         section.flags.in_production,
-        section.flags.closed,
+        0,
         section.notes.slice(0, 8000),
         SAL_COLORS[sortOrder % SAL_COLORS.length],
         sortOrder,

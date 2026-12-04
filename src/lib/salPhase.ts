@@ -1,6 +1,6 @@
 import type { SalEntry } from '../db/types'
 
-/** Mutually exclusive SAL lifecycle phase (CLOSED is independent). */
+/** Mutually exclusive SAL lifecycle phase (DEV / UAT / PROD). */
 export type SalPhase = 'developments' | 'uat' | 'in_production'
 
 export type SalPhaseFlags = Pick<
@@ -26,7 +26,7 @@ export function salPhaseFlags(phase: SalPhase | null): SalPhaseFlags {
 
 /**
  * Apply a phase patch: turning one phase on clears the others; turning the
- * active phase off clears all. CLOSED is not handled here.
+ * active phase off clears all.
  */
 export function mergeSalPhasePatch(
   current: SalPhaseFlags,

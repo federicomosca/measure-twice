@@ -877,7 +877,7 @@ export function migrateLeftoverSalProjects(): {
             ':developments': section.flags.developments ? 1 : 0,
             ':uat': section.flags.uat ? 1 : 0,
             ':in_production': section.flags.in_production ? 1 : 0,
-            ':closed': section.flags.closed ? 1 : 0,
+            ':closed': 0,
             ':notes': section.notes.slice(0, 8000),
             ':color': color,
             ':sort_order': sortOrder,
@@ -994,7 +994,6 @@ function salEntryHasContent(entry: SalEntry): boolean {
     entry.developments ||
     entry.uat ||
     entry.in_production ||
-    entry.closed ||
     Boolean(entry.notes.trim())
   )
 }
@@ -1060,7 +1059,7 @@ export function cloneSalEntriesFrom(
         ':developments': entry.developments ? 1 : 0,
         ':uat': entry.uat ? 1 : 0,
         ':in_production': entry.in_production ? 1 : 0,
-        ':closed': entry.closed ? 1 : 0,
+        ':closed': 0,
         ':notes': entry.notes,
         ':color': entry.color,
         ':sort_order': entry.sort_order,
@@ -1120,7 +1119,6 @@ export function carryForwardSalContent(
       developments: phaseFlags.developments,
       uat: phaseFlags.uat,
       in_production: phaseFlags.in_production,
-      closed: dest.closed || src.closed,
       notes: dest.notes.trim() ? dest.notes : src.notes,
       color: dest.color,
       sort_order: dest.sort_order,
@@ -1130,7 +1128,6 @@ export function carryForwardSalContent(
       next.developments === dest.developments &&
       next.uat === dest.uat &&
       next.in_production === dest.in_production &&
-      next.closed === dest.closed &&
       next.notes === dest.notes
     if (same) continue
 
@@ -1140,7 +1137,7 @@ export function carryForwardSalContent(
         developments = :developments,
         uat = :uat,
         in_production = :in_production,
-        closed = :closed,
+        closed = 0,
         notes = :notes,
         color = :color,
         sort_order = :sort_order
@@ -1151,7 +1148,6 @@ export function carryForwardSalContent(
         ':developments': next.developments ? 1 : 0,
         ':uat': next.uat ? 1 : 0,
         ':in_production': next.in_production ? 1 : 0,
-        ':closed': next.closed ? 1 : 0,
         ':notes': next.notes,
         ':color': next.color,
         ':sort_order': next.sort_order,
@@ -1244,7 +1240,6 @@ function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
     developments: phase.developments,
     uat: phase.uat,
     in_production: phase.in_production,
-    closed: bool(Number(r.closed)),
     notes: String(r.notes ?? ''),
     color: String(r.color || SAL_TILE_COLORS[0]),
     sort_order: Number(r.sort_order ?? 0),
@@ -1305,7 +1300,6 @@ export function updateSalEntry(
       | 'developments'
       | 'uat'
       | 'in_production'
-      | 'closed'
       | 'notes'
       | 'color'
       | 'sort_order'
@@ -1333,7 +1327,7 @@ export function updateSalEntry(
       developments = :developments,
       uat = :uat,
       in_production = :in_production,
-      closed = :closed,
+      closed = 0,
       notes = :notes,
       color = :color,
       sort_order = :sort_order
@@ -1344,7 +1338,6 @@ export function updateSalEntry(
       ':developments': next.developments ? 1 : 0,
       ':uat': next.uat ? 1 : 0,
       ':in_production': next.in_production ? 1 : 0,
-      ':closed': next.closed ? 1 : 0,
       ':notes': next.notes,
       ':color': next.color,
       ':sort_order': next.sort_order,

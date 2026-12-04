@@ -196,17 +196,6 @@ export function SalEditorView({
                 <strong>{f.label}</strong>
               </label>
             ))}
-            <label className="check sal-flag">
-              <input
-                type="checkbox"
-                checked={entry.closed}
-                onChange={(e) => {
-                  updateSalEntry(entry.id, { closed: e.target.checked })
-                  onChanged()
-                }}
-              />
-              <strong>CLOSED</strong>
-            </label>
           </div>
         ) : null}
 

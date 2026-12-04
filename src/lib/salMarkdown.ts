@@ -5,7 +5,6 @@ export type SalSectionFlags = {
   developments: boolean
   uat: boolean
   in_production: boolean
-  closed: boolean
 }
 
 export type SalSection = {
@@ -25,7 +24,6 @@ const EMPTY_FLAGS: SalSectionFlags = {
   developments: false,
   uat: false,
   in_production: false,
-  closed: false,
 }
 
 function stripFrontmatter(raw: string): { meta: Record<string, string>; body: string } {
@@ -63,9 +61,8 @@ function parseFlags(block: string): { flags: SalSectionFlags; notes: string } {
         key === 'PRODUZIONE'
       ) {
         flags.in_production = on
-      } else if (key === 'CHIUSO' || key === 'CLOSED' || key === 'COMPLETA') {
-        flags.closed = on
       }
+      // Legacy CLOSED/CHIUSO/COMPLETA ignored (use archive / online instead).
       continue
     }
     noteLines.push(line)
