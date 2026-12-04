@@ -1,6 +1,7 @@
 import type { Item, Lesson } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
+import { TitleInput } from './TitleInput'
 
 type ListProps = {
   lessons: Lesson[]
@@ -55,11 +56,10 @@ export function LessonEditorView({
   return (
     <div className="pane">
       <PaneBackNav kind="Lesson" backLabel="Lessons" onBack={onBack} />
-      <input
-        className="title-input"
+      <TitleInput
         value={lesson.title}
         aria-label="Lesson title"
-        onChange={(e) => onChange({ title: e.target.value })}
+        onChange={(title) => onChange({ title })}
       />
 
       {lesson.source_item_id ? (

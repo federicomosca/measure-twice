@@ -24,6 +24,7 @@ import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
+import { TitleInput } from './components/TitleInput'
 import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import { openDatabase, resetDatabase } from './db/client'
 import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
@@ -588,12 +589,11 @@ export default function App() {
                   backLabel="Workspace"
                   onBack={() => setSelection({ kind: 'schematic' })}
                 />
-                <input
-                  className="title-input"
+                <TitleInput
                   value={selectedAccount.name}
                   aria-label="Account name"
-                  onChange={(e) => {
-                    updateAccount(selectedAccount.id, { name: e.target.value })
+                  onChange={(name) => {
+                    updateAccount(selectedAccount.id, { name })
                     refresh()
                   }}
                 />
@@ -784,12 +784,11 @@ export default function App() {
                     },
                   ]}
                 />
-                <input
-                  className="title-input"
+                <TitleInput
                   value={selectedTema.title}
                   aria-label="Tema title"
-                  onChange={(e) => {
-                    updateTema(selectedTema.id, { title: e.target.value })
+                  onChange={(title) => {
+                    updateTema(selectedTema.id, { title })
                     refresh()
                   }}
                 />

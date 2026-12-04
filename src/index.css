@@ -1153,10 +1153,17 @@ a {
   margin-bottom: 0.9rem;
 }
 
+.pane-header > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .pane-actions {
   display: flex;
   gap: 0.35rem;
   flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 
 .eyebrow {
@@ -1432,14 +1439,30 @@ textarea {
 }
 
 .title-input {
+  display: block;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   border: 0;
   background: transparent;
   font-size: 1.35rem;
   font-weight: 600;
+  line-height: 1.3;
   padding: 0.15rem 0;
   border-radius: 0;
   border-bottom: 1px solid transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+  min-height: 0;
+}
+
+textarea.title-input {
+  /* Override global textarea min-height */
+  min-height: 0;
 }
 
 .title-input:focus {
@@ -1449,8 +1472,13 @@ textarea {
 
 .title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.25rem;
+}
+
+.title-row .title-input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .priority-mark {

@@ -8,6 +8,7 @@ import { IconProject } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { StatusMark } from './StatusMark'
+import { TitleInput } from './TitleInput'
 
 type Props = {
   project: Project
@@ -62,11 +63,10 @@ export function ProjectView({
           ) : (
             <p className="eyebrow">{account?.name ?? 'Account'}</p>
           )}
-          <input
-            className="title-input"
+          <TitleInput
             value={project.name}
             aria-label="Project name"
-            onChange={(e) => onNameChange(e.target.value)}
+            onChange={onNameChange}
           />
         </div>
         <div className="pane-actions">

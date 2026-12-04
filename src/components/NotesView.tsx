@@ -2,6 +2,7 @@ import type { Note, TreeAccount } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
+import { TitleInput } from './TitleInput'
 
 type ListProps = {
   notes: Note[]
@@ -122,11 +123,10 @@ export function NoteEditorView({
   return (
     <div className="pane">
       <PaneBackNav kind="Note" backLabel="Notes" onBack={onBack} />
-      <input
-        className="title-input"
+      <TitleInput
         value={note.title}
         aria-label="Note title"
-        onChange={(e) => onChange({ title: e.target.value })}
+        onChange={(title) => onChange({ title })}
       />
       <p className="muted small">
         created {formatDateTime(note.created_at)} · updated{' '}

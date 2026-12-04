@@ -12,6 +12,7 @@ import { IconItem } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { PriorityMark } from './PriorityMark'
+import { TitleInput } from './TitleInput'
 
 type Props = {
   item: Item
@@ -210,10 +211,9 @@ export function ItemEditor({
             <PriorityMark size={14} />
           </button>
         ) : null}
-        <input
-          className="title-input"
+        <TitleInput
           value={item.title}
-          onChange={(e) => onChange({ title: e.target.value })}
+          onChange={(title) => onChange({ title })}
           aria-label="Item title"
         />
       </div>
