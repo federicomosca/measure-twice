@@ -1999,6 +1999,18 @@ textarea {
   /* Match “Temi” heading contrast on dark/light panes */
   color: var(--ink);
   opacity: 1;
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0.2rem;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.moc-tema-row .twisty .chevron {
+  font-size: 1.05rem;
+  line-height: 1;
 }
 
 .moc-cluster {
