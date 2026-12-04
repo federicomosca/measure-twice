@@ -188,6 +188,23 @@ fn save_db_dump(app: AppHandle, data: String, workspace_id: String) -> Result<()
     Ok(())
 }
 
+/// Delete a workspace vault folder under AppData (and legacy root dump for `default`).
+#[tauri::command]
+fn delete_db_dump(app: AppHandle, workspace_id: String) -> Result<(), String> {
+    let id = sanitize_workspace_id(&workspace_id);
+    let dir = app_data_dir(&app)?.join(WORKSPACES_DIR).join(&id);
+    if dir.exists() {
+        fs::remove_dir_all(&dir).map_err(|e| format!("remove workspace dir: {e}"))?;
+    }
+    if id == DEFAULT_WORKSPACE_ID {
+        let legacy = legacy_dump_path(&app)?;
+        if legacy.exists() {
+            fs::remove_file(&legacy).map_err(|e| format!("remove legacy dump: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn get_app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
@@ -203,6 +220,7 @@ pub fn run() {
             append_log,
             load_db_dump,
             save_db_dump,
+            delete_db_dump,
             get_app_version
         ])
         .setup(|app| {

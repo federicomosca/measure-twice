@@ -6,8 +6,10 @@ import {
   getActiveWorkspaceId,
   loadWorkspaceRegistry,
   vaultStorageKey,
+  wipeBrowserVaultStorage,
 } from '../lib/workspaces'
 import {
+  deleteDesktopVault,
   isDesktopApp,
   loadDesktopDbDump,
   saveDesktopDbDump,
@@ -432,6 +434,21 @@ export async function switchDatabaseWorkspace(
     workspaceId,
     seedIfEmpty: options.seedIfEmpty ?? false,
   })
+}
+
+/**
+ * Remove local vault storage for a workspace (browser + desktop).
+ * Caller must not leave this vault open — switch away first if active.
+ */
+export async function wipeWorkspaceVault(workspaceId: string): Promise<void> {
+  if (activeVaultId === workspaceId) {
+    throw new Error('Cannot wipe the open workspace vault; switch away first')
+  }
+  await desktopPersistChain
+  wipeBrowserVaultStorage(workspaceId)
+  if (isDesktopApp()) {
+    await deleteDesktopVault(workspaceId)
+  }
 }
 
 export function getActiveVaultId(): string | null {
