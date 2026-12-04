@@ -21,7 +21,7 @@ import {
   IconExpand,
   IconHotFlame,
   IconPlus,
-  IconSchematic,
+  IconPickup,
   IconSettings,
   IconTema,
   IconTimeline,
@@ -561,7 +561,7 @@ export function Sidebar({
           title="Pickup"
           aria-label="Pickup"
         >
-          <IconSchematic />
+          <IconPickup />
         </button>
         <button
           type="button"

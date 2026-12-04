@@ -15,7 +15,7 @@ import {
   IconPlus,
   IconProject,
   IconSal,
-  IconSchematic,
+  IconPickup,
   IconSettings,
   IconTema,
   IconTimeline,
@@ -452,7 +452,7 @@ export default function App() {
                 title="Pickup"
                 aria-label="Pickup"
               >
-                <IconSchematic />
+                <IconPickup />
               </button>
               <button
                 type="button"
