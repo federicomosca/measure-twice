@@ -7,12 +7,22 @@ import { TitleInput } from './TitleInput'
 
 type DailyProps = {
   note: Note
+  pastDailyNotes: Note[]
   onChangeBody: (body: string) => void
+  onOpenPast: (id: string) => void
+  onCreateNote: () => void
   onBack: () => void
 }
 
-/** Notes page: single Daily Note textarea for today (autosaved by parent). */
-export function DailyNotesView({ note, onChangeBody, onBack }: DailyProps) {
+/** Notes page: today’s Daily Note textarea + past Daily Notes list. */
+export function DailyNotesView({
+  note,
+  pastDailyNotes,
+  onChangeBody,
+  onOpenPast,
+  onCreateNote,
+  onBack,
+}: DailyProps) {
   return (
     <div className="pane">
       <header className="pane-header">
@@ -30,13 +40,41 @@ export function DailyNotesView({ note, onChangeBody, onBack }: DailyProps) {
       <div className="body-field daily-note-field">
         <NotesEditor
           value={note.body}
-          rows={20}
+          rows={12}
           placeholder="Today’s Daily Note…"
           aria-label="Today’s Daily Note"
           autoFocus
           onChange={onChangeBody}
         />
       </div>
+
+      <div className="notes-list-top">
+        <button
+          type="button"
+          className="ghost add-action notes-new-btn"
+          onClick={onCreateNote}
+        >
+          <IconPlus className="kind-icon" />
+          New note
+        </button>
+      </div>
+
+      {pastDailyNotes.length === 0 ? (
+        <p className="empty-hint">No earlier Daily Notes yet.</p>
+      ) : (
+        <ol className="notes-numbered-list" start={1}>
+          {pastDailyNotes.map((n, index) => (
+            <li key={n.id}>
+              <button type="button" onClick={() => onOpenPast(n.id)}>
+                <span className="notes-list-index" aria-hidden>
+                  {index + 1}.
+                </span>
+                <span className="notes-list-title">{n.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }

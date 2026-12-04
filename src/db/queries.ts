@@ -1411,6 +1411,18 @@ export function listKnowledgeNotes(): Note[] {
   return listNotes().filter((n) => n.kind === 'knowledge')
 }
 
+/** Past Daily Notes for the Notes page list (excludes today’s Daily Note). */
+export function listPastDailyNotes(): Note[] {
+  const today = todayLocalDay()
+  const titles = new Set(dailyTitlesForDay(today))
+  return listNotes().filter(
+    (n) =>
+      n.kind === 'daily' &&
+      !titles.has(n.title) &&
+      !n.title.startsWith(`${today} `),
+  )
+}
+
 export function getNote(id: string): Note | null {
   const rows = allRows(`SELECT * FROM notes WHERE id = :id`, { ':id': id })
   return rows[0] ? mapNote(rows[0]) : null

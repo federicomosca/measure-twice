@@ -79,6 +79,7 @@ import {
   getTema,
   listKnowledgeNotes,
   listLessons,
+  listPastDailyNotes,
   listTemiForProject,
   rollDailyNoteIfNeeded,
   listTree,
@@ -302,11 +303,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 
-  // Daily notes open on the Notes page, not the Knowledge editor.
+  // Today’s Daily Note always opens on the Notes page (not the note editor).
   useEffect(() => {
     if (!ready || selection.kind !== 'note') return
     const note = getNote(selection.id)
-    if (note?.kind === 'daily') replaceNav({ kind: 'notes' })
+    if (!note || note.kind !== 'daily') return
+    const today = rollDailyNoteIfNeeded().note
+    if (note.id === today.id) replaceNav({ kind: 'notes' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, selection])
 
@@ -345,6 +348,10 @@ export default function App() {
     if (!ready) return null
     return rollDailyNoteIfNeeded().note
   }, [ready, tick])
+  const pastDailyNotes = useMemo(
+    () => (ready ? listPastDailyNotes() : []),
+    [ready, tick],
+  )
   const archivedProjects = useMemo(
     () => (ready ? listArchivedProjects() : []),
     [ready, tick],
@@ -685,11 +692,17 @@ export default function App() {
         {selection.kind === 'notes' && todayDailyNote && (
           <DailyNotesView
             note={todayDailyNote}
+            pastDailyNotes={pastDailyNotes}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onChangeBody={(body) => {
               updateNote(todayDailyNote.id, { body })
               refresh()
             }}
+            onOpenPast={(id) => {
+              setNoteFocusBody(false)
+              navigate({ kind: 'note', id })
+            }}
+            onCreateNote={() => setDialog({ type: 'note' })}
           />
         )}
 
@@ -705,16 +718,25 @@ export default function App() {
           />
         )}
 
-        {selection.kind === 'note' &&
-          getNote(selection.id)?.kind === 'knowledge' && (
+        {selection.kind === 'note' && getNote(selection.id) && (
           <NoteEditorView
             note={getNote(selection.id)!}
             focusBody={noteFocusBody}
             onBack={() => {
               setNoteFocusBody(false)
-              goBack(() => replaceNav({ kind: 'knowledge' }))
+              const n = getNote(selection.id)
+              goBack(() =>
+                replaceNav(
+                  n?.kind === 'daily'
+                    ? { kind: 'notes' }
+                    : { kind: 'knowledge' },
+                ),
+              )
             }}
-            backLabel={historyBackLabel ?? 'Knowledge'}
+            backLabel={
+              historyBackLabel ??
+              (getNote(selection.id)?.kind === 'daily' ? 'Notes' : 'Knowledge')
+            }
             onDelete={() => {
               const note = getNote(selection.id)!
               setDeletePrompt({
@@ -722,7 +744,10 @@ export default function App() {
                 id: note.id,
                 title: `Delete note “${note.title}”?`,
                 message: 'This permanently removes the note.',
-                after: { kind: 'knowledge' },
+                after:
+                  note.kind === 'daily'
+                    ? { kind: 'notes' }
+                    : { kind: 'knowledge' },
               })
             }}
             onChange={(patch) => {
