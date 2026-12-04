@@ -168,10 +168,53 @@ a {
   background: var(--sidebar-hover);
 }
 
+.brand-home {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  justify-content: flex-start;
+  border: 0;
+  padding: 0.1rem 0;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  color: var(--ink);
+}
+
 .brand-mark {
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.pane-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.scratch-badge {
+  background: color-mix(in srgb, var(--suspended) 16%, transparent);
+  color: var(--suspended);
+  margin-right: 0.35rem;
+}
+
+.note-project {
+  display: block;
+  margin-bottom: 0.1rem;
+}
+
+.note-project-row {
+  margin: 0.65rem 0 0.85rem;
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .brand-sub {

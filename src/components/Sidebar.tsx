@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 import {
   IconAccount,
+  IconBrand,
   IconItem,
   IconPipeline,
   IconProject,
@@ -22,6 +23,7 @@ type Props = {
   onCreateItem: (projectId: string, temaId: string | null) => void
   notesCount?: number
   lessonsCount?: number
+  onQuickNote?: () => void
 }
 
 function itemIconClass(status: string): string {
@@ -99,6 +101,7 @@ export function Sidebar({
   onCreateItem,
   notesCount = 0,
   lessonsCount = 0,
+  onQuickNote,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
@@ -217,10 +220,10 @@ export function Sidebar({
       <div className="brand">
         <button
           type="button"
-          className={`ghost ${isSel('home') ? 'active' : ''}`}
-          style={{ flex: 1, justifyContent: 'flex-start', border: 0, padding: '0.1rem 0' }}
+          className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'home' })}
         >
+          <IconBrand className="brand-logo" title="MTCO — measure twice, cut once" />
           <span className="brand-mark">MTCO</span>
         </button>
         <div className="brand-nav">
@@ -275,11 +278,21 @@ export function Sidebar({
       <div className="sidebar-section-links">
         <button
           type="button"
-          className={`side-link ${selection.kind === 'notes' || selection.kind === 'note' ? 'active' : ''}`}
+          className={`side-link ${selection.kind === 'notes' || selection.kind === 'note' || selection.kind === 'scratch' ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'notes' })}
         >
           Notes{notesCount ? ` · ${notesCount}` : ''}
         </button>
+        {onQuickNote ? (
+          <button
+            type="button"
+            className={`side-link ${selection.kind === 'scratch' ? 'active' : ''}`}
+            onClick={onQuickNote}
+            title="Quick Note (scratch)"
+          >
+            Quick Note
+          </button>
+        ) : null}
         <button
           type="button"
           className={`side-link ${selection.kind === 'lessons' || selection.kind === 'lesson' ? 'active' : ''}`}

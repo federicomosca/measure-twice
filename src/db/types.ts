@@ -93,6 +93,8 @@ export type Note = {
   id: string
   title: string
   body: string
+  /** null = scratch / Quick Note (not assigned to a project yet). */
+  project_id: string | null
   created_at: string
   updated_at: string
 }
@@ -113,6 +115,7 @@ export type NavSelection =
   | { kind: 'timeline' }
   | { kind: 'settings' }
   | { kind: 'notes' }
+  | { kind: 'scratch' }
   | { kind: 'note'; id: string }
   | { kind: 'lessons' }
   | { kind: 'lesson'; id: string }

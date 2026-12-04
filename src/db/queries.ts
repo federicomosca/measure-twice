@@ -640,6 +640,7 @@ function mapNote(r: Record<string, SqlValue>): Note {
     id: String(r.id),
     title: String(r.title),
     body: String(r.body ?? ''),
+    project_id: r.project_id == null ? null : String(r.project_id),
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),
   }
@@ -665,16 +666,21 @@ export function getNote(id: string): Note | null {
   return rows[0] ? mapNote(rows[0]) : null
 }
 
-export function createNote(title: string, body = ''): Note {
+export function createNote(
+  title: string,
+  body = '',
+  project_id: string | null = null,
+): Note {
   const id = uuid()
   const created_at = nowIso()
   getDatabase().run(
-    `INSERT INTO notes (id, title, body, created_at, updated_at)
-     VALUES (:id, :title, :body, :created_at, :updated_at)`,
+    `INSERT INTO notes (id, title, body, project_id, created_at, updated_at)
+     VALUES (:id, :title, :body, :project_id, :created_at, :updated_at)`,
     {
       ':id': id,
       ':title': title.trim() || 'Untitled',
       ':body': body,
+      ':project_id': project_id,
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -683,19 +689,25 @@ export function createNote(title: string, body = ''): Note {
   return getNote(id)!
 }
 
+/** Fast capture — unassigned scratch note. */
+export function createScratchNote(title: string, body = ''): Note {
+  return createNote(title, body, null)
+}
+
 export function updateNote(
   id: string,
-  patch: Partial<Pick<Note, 'title' | 'body'>>,
+  patch: Partial<Pick<Note, 'title' | 'body' | 'project_id'>>,
 ): Note {
   const current = getNote(id)
   if (!current) throw new Error('Note not found')
   const next = { ...current, ...patch, updated_at: nowIso() }
   getDatabase().run(
-    `UPDATE notes SET title = :title, body = :body, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE notes SET title = :title, body = :body, project_id = :project_id, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
       ':body': next.body,
+      ':project_id': next.project_id,
       ':updated_at': next.updated_at,
     },
   )

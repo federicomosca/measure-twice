@@ -213,15 +213,18 @@ export function IconMoon(props: IconProps) {
   )
 }
 
-/** Settings — classic gear/cog */
+/**
+ * Settings — clean 8-tooth cog (proportional, 16×16).
+ * Generated from regular polar teeth + hub.
+ */
 export function IconSettings(props: IconProps) {
   return (
     <Svg {...props}>
       <path
-        d="M6.55 1.85h2.9l.35 1.35a4.9 4.9 0 0 1 1.15.66l1.35-.45 1.45 1.45-.45 1.35c.27.35.49.74.66 1.15l1.35.35v2.9l-1.35.35a4.9 4.9 0 0 1-.66 1.15l.45 1.35-1.45 1.45-1.35-.45a4.9 4.9 0 0 1-1.15.66l-.35 1.35h-2.9l-.35-1.35a4.9 4.9 0 0 1-1.15-.66l-1.35.45-1.45-1.45.45-1.35a4.9 4.9 0 0 1-.66-1.15L1.85 9.45v-2.9l1.35-.35c.17-.41.39-.8.66-1.15l-.45-1.35L4.4 2.25l1.35.45c.35-.27.74-.49 1.15-.66L6.55 1.85Z"
+        d="M6.26 3.80 L7.22 3.52 L7.38 1.43 L8.62 1.43 L8.78 3.52 L10.62 4.28 L12.21 2.91 L13.09 3.79 L11.72 5.38 L12.48 7.22 L14.57 7.38 L14.57 8.62 L12.48 8.78 L11.72 10.62 L13.09 12.21 L12.21 13.09 L10.62 11.72 L8.78 12.48 L8.62 14.57 L7.38 14.57 L7.22 12.48 L5.38 11.72 L3.79 13.09 L2.91 12.21 L4.28 10.62 L3.52 8.78 L1.43 8.62 L1.43 7.38 L3.52 7.22 L4.28 5.38 L2.91 3.79 L3.79 2.91 L5.38 4.28 Z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.2"
+        strokeWidth="1.15"
         strokeLinejoin="round"
       />
       <circle
@@ -230,7 +233,34 @@ export function IconSettings(props: IconProps) {
         r="2.15"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.25"
+        strokeWidth="1.2"
+      />
+    </Svg>
+  )
+}
+
+/**
+ * Brand mark — measure twice, cut once:
+ * two short horizontal marks + a thin cut stroke.
+ */
+export function IconBrand(props: IconProps) {
+  return (
+    <Svg {...props}>
+      {/* measure */}
+      <path
+        d="M2.5 5.2h7.2M2.5 8h7.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      {/* cut */}
+      <path
+        d="M12.2 3.2 13.4 12.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.15"
+        strokeLinecap="round"
       />
     </Svg>
   )

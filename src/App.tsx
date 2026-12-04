@@ -27,6 +27,7 @@ import {
   createAccount,
   createItem,
   createNote,
+  createScratchNote,
   createProject,
   createTema,
   getAccount,
@@ -79,6 +80,7 @@ export default function App() {
   )
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
+  const [noteFocusBody, setNoteFocusBody] = useState(false)
   const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(() => {
@@ -142,6 +144,14 @@ export default function App() {
     showFlash(created ? 'Created today’s SAL' : 'Opened today’s SAL')
   }, [refresh, showFlash])
 
+  const openQuickNote = useCallback(() => {
+    const n = createScratchNote(formatNoteTitleNow())
+    refresh()
+    setNoteFocusBody(true)
+    setSelection({ kind: 'note', id: n.id })
+    showFlash('Quick Note — assign a project later if needed')
+  }, [refresh, showFlash])
+
   useAppShortcuts({
     enabled: ready && !error,
     selection,
@@ -150,6 +160,7 @@ export default function App() {
     onFlash: showFlash,
     onSal: openTodaySal,
     onLessons: () => setSelection({ kind: 'lessons' }),
+    onQuickNote: openQuickNote,
   })
 
   const notes = useMemo(() => (ready ? listNotes() : []), [ready, tick])
@@ -178,8 +189,9 @@ export default function App() {
       refresh()
       setSelection({ kind: 'item', id: itm.id })
     } else if (dialog.type === 'note') {
-      const n = createNote(value.trim() || formatNoteTitleNow())
+      const n = createNote(value.trim() || formatNoteTitleNow(), '', null)
       refresh()
+      setNoteFocusBody(false)
       setSelection({ kind: 'note', id: n.id })
     }
     setDialog(null)
@@ -217,6 +229,7 @@ export default function App() {
         }
         notesCount={notes.length}
         lessonsCount={lessons.length}
+        onQuickNote={openQuickNote}
       />
 
       <main className="main">
@@ -296,6 +309,9 @@ export default function App() {
               >
                 Notes
               </button>
+              <button type="button" className="ghost" onClick={openQuickNote}>
+                Quick Note
+              </button>
               <button
                 type="button"
                 className="ghost"
@@ -359,10 +375,14 @@ export default function App() {
                 <li>
                   <kbd>Alt</kbd>+<kbd>L</kbd> Lessons
                 </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>N</kbd> Quick Note
+                </li>
               </ul>
               <p className="muted small">
                 Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
-                (creates only if none exists for today).
+                (creates only if none exists for today). Alt+N captures a scratch
+                note — assign a project later.
               </p>
             </div>
           </div>
@@ -426,16 +446,26 @@ export default function App() {
         {selection.kind === 'notes' && (
           <NotesListView
             notes={notes}
+            tree={tree}
             onBack={() => setSelection({ kind: 'home' })}
-            onOpen={(id) => setSelection({ kind: 'note', id })}
+            onOpen={(id) => {
+              setNoteFocusBody(false)
+              setSelection({ kind: 'note', id })
+            }}
             onCreate={() => setDialog({ type: 'note' })}
+            onQuickNote={openQuickNote}
           />
         )}
 
         {selection.kind === 'note' && getNote(selection.id) && (
           <NoteEditorView
             note={getNote(selection.id)!}
-            onBack={() => setSelection({ kind: 'notes' })}
+            tree={tree}
+            focusBody={noteFocusBody}
+            onBack={() => {
+              setNoteFocusBody(false)
+              setSelection({ kind: 'notes' })
+            }}
             onChange={(patch) => {
               updateNote(selection.id, patch)
               refresh()

@@ -7,6 +7,7 @@ type Props = {
   placeholder?: string
   rows?: number
   'aria-label'?: string
+  autoFocus?: boolean
 }
 
 /**
@@ -19,6 +20,7 @@ export function NotesEditor({
   placeholder = 'Note…',
   rows = 8,
   'aria-label': ariaLabel = 'Note',
+  autoFocus = false,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const lastEmitted = useRef(value)
@@ -37,6 +39,10 @@ export function NotesEditor({
     if (!el) return
     el.innerHTML = notesMarkdownToHtml(value)
     lastEmitted.current = value
+    if (autoFocus) {
+      el.focus()
+      focused.current = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

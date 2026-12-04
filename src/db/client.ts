@@ -37,6 +37,11 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  try {
+    database.run('ALTER TABLE notes ADD COLUMN project_id TEXT')
+  } catch {
+    /* column already exists */
+  }
 }
 
 export async function openDatabase(): Promise<Database> {

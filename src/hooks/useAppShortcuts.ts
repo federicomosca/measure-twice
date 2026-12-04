@@ -17,6 +17,7 @@ type Options = {
   onFlash?: (message: string) => void
   onSal?: () => void
   onLessons?: () => void
+  onQuickNote?: () => void
 }
 
 function resolveProjectId(selection: NavSelection): string | null {
@@ -42,7 +43,7 @@ function resolveTemaId(selection: NavSelection): string | null {
 /**
  * Shortcuts aligned with Federico’s Obsidian vault:
  * Alt+K tema, Alt+I item, Alt+P project, Alt+A account,
- * Alt+S today’s SAL, Alt+L Lessons.
+ * Alt+S today’s SAL, Alt+L Lessons, Alt+N Quick Note.
  */
 export function useAppShortcuts({
   enabled,
@@ -52,6 +53,7 @@ export function useAppShortcuts({
   onFlash,
   onSal,
   onLessons,
+  onQuickNote,
 }: Options): void {
   useEffect(() => {
     if (!enabled) return
@@ -61,7 +63,7 @@ export function useAppShortcuts({
       if (dialogOpen) return
 
       const key = e.key.toLowerCase()
-      if (!['k', 'i', 'p', 'a', 's', 'l'].includes(key)) return
+      if (!['k', 'i', 'p', 'a', 's', 'l', 'n'].includes(key)) return
 
       e.preventDefault()
       e.stopPropagation()
@@ -73,6 +75,11 @@ export function useAppShortcuts({
 
       if (key === 'l') {
         onLessons?.()
+        return
+      }
+
+      if (key === 'n') {
+        onQuickNote?.()
         return
       }
 
@@ -119,5 +126,5 @@ export function useAppShortcuts({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled, selection, dialogOpen, onCreate, onFlash, onSal, onLessons])
+  }, [enabled, selection, dialogOpen, onCreate, onFlash, onSal, onLessons, onQuickNote])
 }
