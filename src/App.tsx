@@ -44,7 +44,11 @@ import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
 import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import { loadDatabaseFromBase64, openDatabase } from './db/client'
-import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
+import { isDesktopApp } from './db/desktopStore'
+import {
+  downloadJsonFile,
+  exportWorkspaceDump,
+} from './db/exportJson'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
 import {
   formatTrackedDuration,
@@ -155,6 +159,7 @@ export default function App() {
     null,
   )
   const [flash, setFlash] = useState<string | null>(null)
+  const [importHint, setImportHint] = useState(false)
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
   const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
@@ -211,12 +216,19 @@ export default function App() {
     let cancelled = false
     ;(async () => {
       try {
-        await openDatabase()
+        const { freshDesktopSeed } = await openDatabase()
         if (cancelled) return
         repairImportedAccounts()
         migrateLeftoverSalProjects()
         setTree(listTree())
         setReady(true)
+        if (
+          freshDesktopSeed &&
+          isDesktopApp() &&
+          localStorage.getItem('mtco.desktop.importHintDismissed') !== '1'
+        ) {
+          setImportHint(true)
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to load database')
       }
@@ -455,6 +467,35 @@ export default function App() {
           <div className="pane home-pane">
             <p className="eyebrow">Workspace</p>
             <h1>MTCO</h1>
+            {importHint ? (
+              <div className="desktop-import-hint" role="status">
+                <p>
+                  Desktop starts with a <strong>demo vault</strong>. Browser
+                  (Vite) data lives in a separate store and is not copied
+                  automatically.
+                </p>
+                <p className="muted small">
+                  To restore your trial data: open Vite in the same browser →
+                  Export (downloads <code>.b64</code>) → here use{' '}
+                  <strong>Import</strong>. Or paste the dump as{' '}
+                  <code>%APPDATA%\com.federicomosca.mtco\mtco.sqlite.v5.b64</code>{' '}
+                  and restart.
+                </p>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    localStorage.setItem(
+                      'mtco.desktop.importHintDismissed',
+                      '1',
+                    )
+                    setImportHint(false)
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            ) : null}
             <div className="home-stats">
               <div>
                 <strong>{tree.length}</strong>
@@ -569,10 +610,11 @@ export default function App() {
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => {
-                  const { filename, content } = exportWorkspaceAsJson()
+                  const { filename, content } = exportWorkspaceDump()
                   downloadJsonFile(filename, content)
+                  showFlash(`Exported ${filename}`)
                 }}
-                title="Export"
+                title="Export vault (.b64)"
                 aria-label="Export"
               >
                 <IconExport />
@@ -596,7 +638,18 @@ export default function App() {
                     navHistoryRef.current = []
                     setNavHistoryLen(0)
                     replaceNav({ kind: 'schematic' })
-                    const bits = [`Imported ${file.name} (browser only)`]
+                    if (isDesktopApp()) {
+                      setImportHint(false)
+                      localStorage.setItem(
+                        'mtco.desktop.importHintDismissed',
+                        '1',
+                      )
+                    }
+                    const bits = [
+                      isDesktopApp()
+                        ? `Imported ${file.name} into AppData`
+                        : `Imported ${file.name} (this browser only)`,
+                    ]
                     if (fix.moved) {
                       bits.push(`moved ${fix.moved} project(s) off Imported`)
                     }
@@ -610,7 +663,7 @@ export default function App() {
                     showFlash(
                       err instanceof Error
                         ? err.message
-                        : 'Failed to import seed dump',
+                        : 'Failed to import vault dump (.b64)',
                     )
                   }
                 }}
@@ -721,7 +774,15 @@ export default function App() {
               const sal = migrateLeftoverSalProjects()
               refresh()
               replaceNav({ kind: 'schematic' })
-              const bits = ['Local vault seed loaded (browser only)']
+              if (isDesktopApp()) {
+                setImportHint(false)
+                localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+              }
+              const bits = [
+                isDesktopApp()
+                  ? 'Vault dump loaded into AppData'
+                  : 'Vault dump loaded (this browser only)',
+              ]
               if (fix.moved) {
                 bits.push(`moved ${fix.moved} project(s) off Imported`)
               }

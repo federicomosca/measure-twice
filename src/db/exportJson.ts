@@ -1,5 +1,5 @@
 import { listTree } from './queries'
-import { getDatabase } from './client'
+import { exportDatabaseBase64, getDatabase, STORAGE_KEY } from './client'
 
 export type WorkspaceExport = {
   exported_at: string
@@ -9,7 +9,19 @@ export type WorkspaceExport = {
   activity_events: Array<Record<string, unknown>>
 }
 
-/** Full local workspace JSON (USB / backup). Never includes secrets. */
+/**
+ * Full sql.js dump for Import / USB (same format as AppData `mtco.sqlite.v5.b64`).
+ * Prefer this over JSON for restore into the desktop app.
+ */
+export function exportWorkspaceDump(): { filename: string; content: string } {
+  const stamp = new Date().toISOString().slice(0, 10)
+  return {
+    filename: `${STORAGE_KEY}-${stamp}.b64`,
+    content: exportDatabaseBase64(),
+  }
+}
+
+/** Readable workspace JSON (inspection / USB). Not accepted by Import — use .b64 dump. */
 export function exportWorkspaceAsJson(): { filename: string; content: string } {
   const db = getDatabase()
   const timeEntries: Array<Record<string, unknown>> = []
@@ -47,7 +59,10 @@ export function exportWorkspaceAsJson(): { filename: string; content: string } {
 }
 
 export function downloadJsonFile(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
+  const mime = filename.endsWith('.b64')
+    ? 'text/plain;charset=utf-8'
+    : 'application/json;charset=utf-8'
+  const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadDatabaseFromBase64 } from '../db/client'
 import { getDesktopDataDir, isDesktopApp } from '../db/desktopStore'
+import {
+  downloadJsonFile,
+  exportWorkspaceDump,
+} from '../db/exportJson'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import {
   loadUatFollowUpPref,
@@ -184,13 +188,17 @@ export function SettingsView({
             <>
               Workspace data stays on this PC only (sql.js dump under AppData).
               Nothing is synced to the cloud. The file survives app updates and
-              reinstalls of the same identifier.
+              reinstalls of the same identifier. Browser (Vite) localStorage is
+              a separate vault — use Export/Import to move data.
             </>
           ) : (
             <>
-              Workspace data stays in this browser only (sql.js / localStorage).
-              Nothing is synced to the cloud. Export JSON or Markdown from Home
-              when you need a USB copy.
+              Workspace data stays in this browser only (sql.js /{' '}
+              <code>localStorage</code> key <code>mtco.sqlite.v5</code> — not
+              IndexedDB). Origin matters:{' '}
+              <code>http://127.0.0.1:5173</code> ≠{' '}
+              <code>http://localhost:5173</code>. Use Export for a{' '}
+              <code>.b64</code> dump you can Import in the desktop app.
             </>
           )}
         </p>
@@ -202,14 +210,21 @@ export function SettingsView({
           </p>
         ) : null}
         <p className="muted small">
-          To fill the demo from a sanitized vault: run{' '}
-          <code>node scripts/seed-local-from-zip.mjs</code> locally (writes{' '}
-          <code>mtco-local-seed.b64</code> under your OS temp dir — never commit),
-          then load that file here. On Windows the script uses PowerShell
-          Expand-Archive (no unzip.exe). Vault zip / DB dumps must not go to
-          GitHub.
+          Seed from zip: <code>node scripts/seed-local-from-zip.mjs</code> →
+          temp <code>mtco-local-seed.b64</code> (never commit). Load below or
+          via Workspace Import.
         </p>
         <div className="settings-data-actions">
+          <button
+            type="button"
+            onClick={() => {
+              const { filename, content } = exportWorkspaceDump()
+              downloadJsonFile(filename, content)
+              setLoadMsg(`Downloaded ${filename}`)
+            }}
+          >
+            Download vault dump (.b64)…
+          </button>
           <input
             ref={fileRef}
             type="file"
@@ -218,7 +233,7 @@ export function SettingsView({
             onChange={(e) => onPickSeed(e.target.files?.[0] ?? null)}
           />
           <button type="button" onClick={() => fileRef.current?.click()}>
-            Load local seed dump…
+            Load vault dump (.b64)…
           </button>
         </div>
         {loadMsg ? <p className="muted small">{loadMsg}</p> : null}
