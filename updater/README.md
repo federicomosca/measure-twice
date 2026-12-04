@@ -11,3 +11,8 @@ The desktop app reads:
 
 For a **private** repo, set a fine-grained PAT (Contents: Read) in
 Settings → Updates so the app can authorize those fetches.
+
+Do **not** force `Accept: application/json` on updater requests: that header is
+reused for the installer download, and GitHub’s `releases/assets/{id}` API then
+returns metadata JSON instead of the binary (signature verification fails).
+Send `Authorization` only; the plugin picks the correct `Accept` per request.
