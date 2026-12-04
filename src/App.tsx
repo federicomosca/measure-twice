@@ -123,6 +123,10 @@ import {
   type LifecycleFollowUpPlan,
 } from './lib/lifecycleFollowUp'
 import type { UatFollowUpPref } from './lib/uatFollowUpPref'
+import {
+  loadTemaNotesOpenPref,
+  saveTemaNotesOpenPref,
+} from './lib/temaNotesOpenPref'
 
 type DialogState = ShortcutCreate | null
 
@@ -159,6 +163,7 @@ export default function App() {
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
+  const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
@@ -1172,9 +1177,20 @@ export default function App() {
                 </button>
               </div>
             </header>
-            <p className="tracked-total muted">
-              tracked {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
+            <p className="tema-timestamps">
+              <span>created {formatDateTime(selectedTema.created_at)}</span>
+              <span>updated {formatDateTime(selectedTema.updated_at)}</span>
             </p>
+            <div
+              className="tema-tracked-tile"
+              title="Tracked time"
+              aria-label={`Tracked ${formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}`}
+            >
+              <IconTimeline className="kind-icon tema-tracked-clock" />
+              <span className="tracked-total">
+                {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
+              </span>
+            </div>
             <div
               className="prop-row tema-stage-row"
               role="group"
@@ -1206,17 +1222,37 @@ export default function App() {
                 ))}
               </div>
             </div>
-            <div className="body-field">
-              <NotesEditor
-                value={selectedTema.notes}
-                rows={8}
-                placeholder="Tema notes…"
-                aria-label="Tema notes"
-                onChange={(notes) => {
-                  updateTema(selectedTema.id, { notes })
-                  refresh()
+            <div className="body-field tema-notes-field">
+              <button
+                type="button"
+                className="tema-notes-toggle"
+                aria-expanded={temaNotesOpen}
+                aria-controls={`tema-notes-${selectedTema.id}`}
+                onClick={() => {
+                  const next = !temaNotesOpen
+                  setTemaNotesOpen(next)
+                  saveTemaNotesOpenPref(next)
                 }}
-              />
+              >
+                <span className={`chevron ${temaNotesOpen ? 'open' : ''}`}>
+                  ▸
+                </span>
+                <span>Notes</span>
+              </button>
+              {temaNotesOpen ? (
+                <div id={`tema-notes-${selectedTema.id}`}>
+                  <NotesEditor
+                    value={selectedTema.notes}
+                    rows={8}
+                    placeholder="Tema notes…"
+                    aria-label="Tema notes"
+                    onChange={(notes) => {
+                      updateTema(selectedTema.id, { notes })
+                      refresh()
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
             {(() => {
               const temaItems =
@@ -1291,10 +1327,6 @@ export default function App() {
                 </div>
               )
             })()}
-            <footer className="editor-meta">
-              <span>created {formatDateTime(selectedTema.created_at)}</span>
-              <span>updated {formatDateTime(selectedTema.updated_at)}</span>
-            </footer>
           </div>
         )}
 

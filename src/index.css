@@ -2399,7 +2399,8 @@ textarea {
 }
 
 .tema-item-group.status-todo .tema-item-group-heading {
-  color: var(--todo);
+  /* Match item todo circle red (--priority), not the green --todo token */
+  color: var(--priority);
 }
 
 .tema-item-group.status-done .tema-item-group-heading {
@@ -2896,6 +2897,91 @@ button.pane-crumb:hover {
 
 .tracked-total {
   font-variant-numeric: tabular-nums;
+}
+
+.tema-timestamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  margin: 0.15rem 0 0.55rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tema-tracked-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.65rem;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tema-tracked-tile .tema-tracked-clock {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.tema-tracked-tile .tracked-total {
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.tema-stage-row.prop-row {
+  margin: 0.15rem 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--paper-2) 70%, var(--panel));
+  min-height: 2.35rem;
+}
+
+.tema-stage-row .prop-key {
+  color: var(--ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tema-stage-row .prop-val .check {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.tema-notes-field {
+  margin-bottom: 0.85rem;
+}
+
+.tema-notes-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tema-notes-toggle:hover {
+  color: var(--ink);
+}
+
+.tema-notes-toggle .chevron {
+  color: currentColor;
 }
 
 .project-list-btn span:last-child {
