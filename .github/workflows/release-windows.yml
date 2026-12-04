@@ -72,46 +72,51 @@ jobs:
           args: --bundles msi,nsis
 
       - name: Publish updater/latest.json for private-repo endpoint
-        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY}" ]; then
+            echo "No signing key — skip updater/latest.json publish"
+            exit 0
+          fi
           TAG="${GITHUB_REF_NAME}"
-          mkdir -p updater
-          # Prefer the latest.json asset from the release (written by tauri-action)
+          mkdir -p /tmp/mtco-upd
           gh release download "$TAG" --pattern 'latest.json' --dir /tmp/mtco-upd || true
-          if [ -f /tmp/mtco-upd/latest.json ]; then
-            cp /tmp/mtco-upd/latest.json updater/latest.json
-          else
+          if [ ! -f /tmp/mtco-upd/latest.json ]; then
             echo "No latest.json on release — skipping updater/ commit"
             exit 0
           fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p updater
           # Rewrite github.com download URLs → API asset URLs (private-repo friendly with PAT)
           node <<'NODE'
           const fs = require('fs');
           const { execSync } = require('child_process');
           const tag = process.env.GITHUB_REF_NAME;
           const j = JSON.parse(fs.readFileSync('/tmp/mtco-upd/latest.json', 'utf8'));
-          const release = JSON.parse(execSync(`gh api repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`, { encoding: 'utf8' }));
-          const byName = Object.fromEntries((release.assets || []).map(a => [a.name, a]));
-          for (const [plat, info] of Object.entries(j.platforms || {})) {
+          const release = JSON.parse(execSync(
+            `gh api repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`,
+            { encoding: 'utf8' },
+          ));
+          const byName = Object.fromEntries((release.assets || []).map((a) => [a.name, a]));
+          for (const info of Object.values(j.platforms || {})) {
             if (!info || !info.url) continue;
             const name = info.url.split('/').pop();
             const asset = byName[name];
-            if (asset && asset.url) {
-              info.url = asset.url; // api.github.com/.../releases/assets/ID
-            }
+            if (asset && asset.url) info.url = asset.url;
           }
           fs.writeFileSync('updater/latest.json', JSON.stringify(j, null, 2) + '\n');
           NODE
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add updater/latest.json
           if git diff --cached --quiet; then
             echo "updater/latest.json unchanged"
           else
             git commit -m "chore: refresh updater/latest.json for ${TAG}"
-            git push origin HEAD:main
+            git push origin main
           fi
