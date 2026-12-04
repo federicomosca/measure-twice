@@ -32,6 +32,8 @@ type Props = {
   theme: ThemeMode
   onThemeChange: (mode: ThemeMode) => void
   onDataLoaded?: () => void
+  /** Notify the shell badge when a manual check finds (or clears) an update. */
+  onUpdateCheckResult?: (result: UpdateCheckResult) => void
 }
 
 export function SettingsView({
@@ -39,6 +41,7 @@ export function SettingsView({
   theme,
   onThemeChange,
   onDataLoaded,
+  onUpdateCheckResult,
 }: Props) {
   const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
   const { spellcheck, setSpellcheck } = useSpellcheck()
@@ -69,6 +72,7 @@ export function SettingsView({
     setPendingUpdate(null)
     const result = await checkForAppUpdate()
     setPendingUpdate(result)
+    onUpdateCheckResult?.(result)
     if (result.status === 'up-to-date') {
       setUpdateMsg(`Up to date (v${result.currentVersion}).`)
     } else if (result.status === 'available') {

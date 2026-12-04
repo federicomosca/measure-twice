@@ -325,6 +325,17 @@ a {
   background: var(--paper);
 }
 
+/* Discreet “update available” badge — accent, next to Settings */
+.nav-icon-btn.update-available-btn {
+  color: var(--accent);
+}
+
+.nav-icon-btn.update-available-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+
 .theme-toggle {
   border: 1px solid var(--line);
   background: var(--paper);

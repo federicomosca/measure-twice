@@ -24,6 +24,7 @@ import {
   IconSettings,
   IconTema,
   IconTimeline,
+  IconUpdateAvailable,
 } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
 
@@ -51,6 +52,9 @@ type Props = {
   onOpenNotes?: () => void
   /** Opens today’s SAL directly (sidebar SAL icon). */
   onOpenTodaySal?: () => void
+  /** When set, show a discreet update badge next to Settings. */
+  updateAvailableVersion?: string | null
+  onUpdateAvailableClick?: () => void
 }
 
 type DragPayload =
@@ -357,6 +361,8 @@ export function Sidebar({
   lessonsCount = 0,
   onOpenNotes,
   onOpenTodaySal,
+  updateAvailableVersion,
+  onUpdateAvailableClick,
 }: Props) {
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
@@ -529,6 +535,17 @@ export function Sidebar({
           >
             <IconAccount />
           </button>
+          {updateAvailableVersion ? (
+            <button
+              type="button"
+              className="nav-icon-btn update-available-btn"
+              onClick={onUpdateAvailableClick}
+              title={`Update available: v${updateAvailableVersion}`}
+              aria-label={`Update available: version ${updateAvailableVersion}`}
+            >
+              <IconUpdateAvailable />
+            </button>
+          ) : null}
           <button
             type="button"
             className={`nav-icon-btn ${selection.kind === 'settings' ? 'active' : ''}`}
