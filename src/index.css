@@ -452,6 +452,10 @@ a {
   background: var(--panel);
 }
 
+.sal-tile.is-hot {
+  border-color: color-mix(in srgb, var(--priority) 40%, var(--line));
+}
+
 .sal-tile-banner {
   display: flex;
   align-items: center;
@@ -459,6 +463,39 @@ a {
   gap: 0.5rem;
   padding: 0.55rem 0.7rem;
   color: #fff;
+  position: relative;
+}
+
+.sal-tile-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+.sal-hot-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius);
+  line-height: 1.2;
+}
+
+.sal-hot-toggle:hover {
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+}
+
+.sal-hot-toggle.on {
+  background: color-mix(in srgb, var(--priority) 88%, #000);
+  border-color: color-mix(in srgb, var(--priority) 70%, #fff);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
 .sal-tile-title {

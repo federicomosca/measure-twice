@@ -55,11 +55,10 @@ export function SalListView({ onOpen, onOpenToday, onBack, tick }: ListProps) {
 const FLAGS: Array<{
   key: keyof Pick<
     SalEntry,
-    'hot' | 'developments' | 'uat' | 'in_production' | 'closed'
+    'developments' | 'uat' | 'in_production' | 'closed'
   >
   label: string
 }> = [
-  { key: 'hot', label: 'HOT' },
   { key: 'developments', label: 'Developments' },
   { key: 'uat', label: 'UAT' },
   { key: 'in_production', label: 'In production' },
@@ -113,7 +112,10 @@ export function SalEditorView({
             ? `${accountName ? `${accountName} - ` : ''}${project.name}`
             : entry.project_id
           return (
-            <article key={entry.id} className="sal-tile">
+            <article
+              key={entry.id}
+              className={`sal-tile ${entry.hot ? 'is-hot' : ''}`}
+            >
               <header
                 className="sal-tile-banner"
                 style={{ background: entry.color }}
@@ -125,13 +127,28 @@ export function SalEditorView({
                 >
                   {title}
                 </button>
-                <ColorPicker
-                  value={entry.color}
-                  onChange={(color) => {
-                    updateSalEntry(entry.id, { color })
-                    onChanged()
-                  }}
-                />
+                <div className="sal-tile-banner-actions">
+                  <button
+                    type="button"
+                    className={`sal-hot-toggle ${entry.hot ? 'on' : ''}`}
+                    title={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
+                    aria-label={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
+                    aria-pressed={entry.hot}
+                    onClick={() => {
+                      updateSalEntry(entry.id, { hot: !entry.hot })
+                      onChanged()
+                    }}
+                  >
+                    Hot
+                  </button>
+                  <ColorPicker
+                    value={entry.color}
+                    onChange={(color) => {
+                      updateSalEntry(entry.id, { color })
+                      onChanged()
+                    }}
+                  />
+                </div>
               </header>
 
               <div className="sal-tile-flags">
