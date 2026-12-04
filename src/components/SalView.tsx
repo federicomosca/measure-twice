@@ -4,6 +4,7 @@ import {
   getProject,
   listSalEntries,
   listSals,
+  setProjectHot,
   syncSalEntries,
   updateSalEntry,
 } from '../db/queries'
@@ -155,7 +156,7 @@ export function SalEditorView({
                     aria-label={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
                     aria-pressed={entry.hot}
                     onClick={() => {
-                      updateSalEntry(entry.id, { hot: !entry.hot })
+                      setProjectHot(entry.project_id, !entry.hot)
                       onChanged()
                     }}
                   >

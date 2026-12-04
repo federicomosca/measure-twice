@@ -18,6 +18,7 @@ import {
   IconSettings,
   IconTema,
   IconTimeline,
+  IconTrash,
 } from './components/KindIcons'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
@@ -85,6 +86,7 @@ import {
   moveTema,
   repairImportedAccounts,
   setProjectArchived,
+  setProjectHot,
   updateAccount,
   updateItem,
   updateLesson,
@@ -768,7 +770,9 @@ export default function App() {
               <div className="pane-actions">
                 <button
                   type="button"
-                  className="ghost danger"
+                  className="ghost danger icon-action"
+                  title="Delete"
+                  aria-label="Delete"
                   onClick={() => {
                     const c = countAccountChildren(selectedAccount.id)
                     setDeletePrompt({
@@ -780,7 +784,7 @@ export default function App() {
                     })
                   }}
                 >
-                  Delete
+                  <IconTrash className="kind-icon" />
                 </button>
               </div>
             </header>
@@ -912,6 +916,12 @@ export default function App() {
               refresh()
               showFlash('Project restored')
             }}
+            onToggleHot={() => {
+              const next = !projectBundle.project.hot
+              setProjectHot(projectBundle.project.id, next)
+              refresh()
+              showFlash(next ? 'Marked Hot' : 'Unmarked Hot')
+            }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })
               refresh()
@@ -987,7 +997,9 @@ export default function App() {
               <div className="pane-actions">
                 <button
                   type="button"
-                  className="ghost danger"
+                  className="ghost danger icon-action"
+                  title="Delete"
+                  aria-label="Delete"
                   onClick={() => {
                     const c = countTemaChildren(selectedTema.id)
                     setDeletePrompt({
@@ -1002,7 +1014,7 @@ export default function App() {
                     })
                   }}
                 >
-                  Delete
+                  <IconTrash className="kind-icon" />
                 </button>
               </div>
             </header>

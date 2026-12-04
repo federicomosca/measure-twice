@@ -546,8 +546,16 @@ export function updateProject(
   return getProject(id)!
 }
 
+/** Toggle project Hot and keep SAL tile Hot flags in sync (same project Hot). */
 export function setProjectHot(id: string, hot: boolean): Project {
-  return updateProject(id, { hot })
+  const project = updateProject(id, { hot })
+  const db = getDatabase()
+  db.run(`UPDATE sal_entries SET hot = :hot WHERE project_id = :id`, {
+    ':id': id,
+    ':hot': hot ? 1 : 0,
+  })
+  persistDatabase()
+  return project
 }
 
 export function setProjectArchived(id: string, archived: boolean): Project {

@@ -1,5 +1,6 @@
 import type { Note } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
+import { IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { TitleInput } from './TitleInput'
@@ -91,8 +92,14 @@ export function NoteEditorView({
         </div>
         {onDelete ? (
           <div className="pane-actions">
-            <button type="button" className="ghost danger" onClick={onDelete}>
-              Delete
+            <button
+              type="button"
+              className="ghost danger icon-action"
+              title="Delete"
+              aria-label="Delete"
+              onClick={onDelete}
+            >
+              <IconTrash className="kind-icon" />
             </button>
           </div>
         ) : null}

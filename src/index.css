@@ -127,6 +127,37 @@ button.ghost.danger:hover {
   background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
+button.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.35rem 0.45rem;
+}
+
+button.icon-action .kind-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.pane-actions .hot-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.35rem 0.45rem;
+  color: var(--muted);
+}
+
+.pane-actions .hot-toggle .kind-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.pane-actions .hot-toggle.on {
+  color: var(--priority);
+}
+
 button:disabled {
   opacity: 0.4;
   cursor: not-allowed;

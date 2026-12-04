@@ -5,7 +5,7 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
-import { IconProject, IconQuickItems } from './KindIcons'
+import { IconHotFlame, IconProject, IconQuickItems, IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag } from './ItemTypeTag'
@@ -29,6 +29,7 @@ type Props = {
   onExport: () => void
   onArchive?: () => void
   onUnarchive?: () => void
+  onToggleHot?: () => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -56,6 +57,7 @@ export function ProjectView({
   onExport,
   onArchive,
   onUnarchive,
+  onToggleHot,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -98,6 +100,18 @@ export function ProjectView({
           />
         </div>
         <div className="pane-actions">
+          {onToggleHot ? (
+            <button
+              type="button"
+              className={`ghost hot-toggle ${project.hot ? 'on' : ''}`}
+              title={project.hot ? 'Unmark Hot' : 'Mark Hot'}
+              aria-label={project.hot ? 'Unmark Hot' : 'Mark Hot'}
+              aria-pressed={project.hot}
+              onClick={onToggleHot}
+            >
+              <IconHotFlame className="kind-icon" />
+            </button>
+          ) : null}
           <button type="button" className="ghost" onClick={onExport}>
             Export Markdown
           </button>
@@ -113,8 +127,14 @@ export function ProjectView({
                 </button>
               )}
           {onDelete ? (
-            <button type="button" className="ghost danger" onClick={onDelete}>
-              Delete
+            <button
+              type="button"
+              className="ghost danger icon-action"
+              title="Delete"
+              aria-label="Delete"
+              onClick={onDelete}
+            >
+              <IconTrash className="kind-icon" />
             </button>
           ) : null}
         </div>

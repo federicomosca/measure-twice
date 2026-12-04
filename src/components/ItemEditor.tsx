@@ -17,7 +17,7 @@ import {
 import type { Account, Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
 import { ITEM_TYPES } from '../lib/itemType'
 import { ConfirmDialog } from './ConfirmDialog'
-import { IconItem } from './KindIcons'
+import { IconItem, IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { PriorityMark } from './PriorityMark'
@@ -311,67 +311,101 @@ export function ItemEditor({
 
   return (
     <div className="pane item-pane">
-      <PaneBackNav
-        kind="Item"
-        kindIcon={
-          <IconItem
-            className="kind-icon"
-            status={item.status}
-            priority={item.top_priority}
+      <header className="pane-header">
+        <div>
+          <PaneBackNav
+            kind="Item"
+            kindIcon={
+              <IconItem
+                className="kind-icon"
+                status={item.status}
+                priority={item.top_priority}
+              />
+            }
+            backLabel={backLabel}
+            onBack={onBack}
+            crumbs={[
+              ...(account
+                ? [
+                    {
+                      label: account.name,
+                      onClick: onOpenAccount
+                        ? () => onOpenAccount(account.id)
+                        : undefined,
+                    },
+                  ]
+                : []),
+              ...(project
+                ? [
+                    {
+                      label: project.name,
+                      onClick: onBackToProject,
+                    },
+                  ]
+                : []),
+              ...(parentTema
+                ? [
+                    {
+                      label: parentTema.title,
+                      onClick: onBackToTema
+                        ? () => onBackToTema(parentTema.id)
+                        : undefined,
+                    },
+                  ]
+                : []),
+            ]}
           />
-        }
-        backLabel={backLabel}
-        onBack={onBack}
-        crumbs={[
-          ...(account
-            ? [
-                {
-                  label: account.name,
-                  onClick: onOpenAccount
-                    ? () => onOpenAccount(account.id)
-                    : undefined,
-                },
-              ]
-            : []),
-          ...(project
-            ? [
-                {
-                  label: project.name,
-                  onClick: onBackToProject,
-                },
-              ]
-            : []),
-          ...(parentTema
-            ? [
-                {
-                  label: parentTema.title,
-                  onClick: onBackToTema
-                    ? () => onBackToTema(parentTema.id)
-                    : undefined,
-                },
-              ]
-            : []),
-        ]}
-      />
 
-      <div className="title-row">
-        {showPriority ? (
-          <button
-            type="button"
-            className={`priority-btn ${item.top_priority ? 'on' : ''}`}
-            title="Priority"
-            aria-pressed={item.top_priority}
-            onClick={() => onChange({ top_priority: !item.top_priority })}
-          >
-            <PriorityMark size={14} />
-          </button>
+          <div className="title-row">
+            {showPriority ? (
+              <button
+                type="button"
+                className={`priority-btn ${item.top_priority ? 'on' : ''}`}
+                title="Priority"
+                aria-pressed={item.top_priority}
+                onClick={() => onChange({ top_priority: !item.top_priority })}
+              >
+                <PriorityMark size={14} />
+              </button>
+            ) : null}
+            <TitleInput
+              value={item.title}
+              onChange={(title) => onChange({ title })}
+              aria-label="Item title"
+            />
+          </div>
+        </div>
+        {onPromoteToTema || onMarkAsLesson || onDelete ? (
+          <div className="pane-actions">
+            {onPromoteToTema ? (
+              <button
+                type="button"
+                className="ghost"
+                title="Turn this item into a Tema (same title and notes); the item is removed"
+                onClick={onPromoteToTema}
+              >
+                Make it a Tema
+              </button>
+            ) : null}
+            {onMarkAsLesson ? (
+              <button type="button" className="ghost" onClick={onMarkAsLesson}>
+                Mark as lesson
+              </button>
+            ) : null}
+            {onDelete ? (
+              <button
+                type="button"
+                className="ghost danger icon-action"
+                title="Delete"
+                aria-label="Delete"
+                onClick={onDelete}
+              >
+                <IconTrash className="kind-icon" />
+              </button>
+            ) : null}
+          </div>
         ) : null}
-        <TitleInput
-          value={item.title}
-          onChange={(title) => onChange({ title })}
-          aria-label="Item title"
-        />
-      </div>
+      </header>
 
       {item.source_item_id ? (
         <p className="lesson-source">
@@ -579,8 +613,10 @@ export function ItemEditor({
                           className="ghost tiny-label danger"
                           onClick={() => setPendingDelete(entry)}
                           disabled={isAdding}
+                          title="Delete"
+                          aria-label="Delete"
                         >
-                          Delete
+                          <IconTrash className="kind-icon" />
                         </button>
                       </div>
                     </>
@@ -602,31 +638,6 @@ export function ItemEditor({
           onChange={(body) => onChange({ body })}
         />
       </label>
-
-      {onPromoteToTema || onMarkAsLesson || onDelete ? (
-        <div className="home-actions" style={{ marginTop: '0.5rem' }}>
-          {onPromoteToTema ? (
-            <button
-              type="button"
-              className="ghost"
-              title="Turn this item into a Tema (same title and notes); the item is removed"
-              onClick={onPromoteToTema}
-            >
-              Make it a Tema
-            </button>
-          ) : null}
-          {onMarkAsLesson ? (
-            <button type="button" className="ghost" onClick={onMarkAsLesson}>
-              Mark as lesson
-            </button>
-          ) : null}
-          {onDelete ? (
-            <button type="button" className="ghost danger" onClick={onDelete}>
-              Delete
-            </button>
-          ) : null}
-        </div>
-      ) : null}
 
       <footer className="editor-meta">
         <span>created {formatDateTime(item.created_at)}</span>
