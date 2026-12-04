@@ -11,6 +11,11 @@ import { CreateDialog } from './components/CreateDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
   IconAccount,
+  IconBook,
+  IconExport,
+  IconImport,
+  IconKnowledge,
+  IconPenLine,
   IconPipeline,
   IconPlus,
   IconProject,
@@ -43,7 +48,7 @@ import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
 import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
-import { openDatabase, resetDatabase } from './db/client'
+import { loadDatabaseFromBase64, openDatabase } from './db/client'
 import { downloadJsonFile, exportWorkspaceAsJson } from './db/exportJson'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
 import {
@@ -160,6 +165,7 @@ export default function App() {
   const navHistoryRef = useRef<NavSelection[]>([])
   const selectionRef = useRef<NavSelection>(selection)
   selectionRef.current = selection
+  const importFileRef = useRef<HTMLInputElement>(null)
   const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(() => {
@@ -483,9 +489,6 @@ export default function App() {
               </div>
             </div>
             <div className="home-actions">
-              <button type="button" onClick={() => setDialog({ type: 'account' })}>
-                New account
-              </button>
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
@@ -507,6 +510,42 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
+                onClick={openTodaySal}
+                title="Today’s SAL"
+                aria-label="Today’s SAL"
+              >
+                <IconSal />
+              </button>
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={() => navigate({ kind: 'knowledge' })}
+                title="Knowledge"
+                aria-label="Knowledge"
+              >
+                <IconKnowledge />
+              </button>
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={() => navigate({ kind: 'lessons' })}
+                title="Learn"
+                aria-label="Learn"
+              >
+                <IconBook />
+              </button>
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={openNotes}
+                title="Notes"
+                aria-label="Notes"
+              >
+                <IconPenLine />
+              </button>
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => navigate({ kind: 'timeline' })}
                 title="Last 7 days"
                 aria-label="Last 7 days"
@@ -516,11 +555,11 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={openTodaySal}
-                title="Today’s SAL"
-                aria-label="Today’s SAL"
+                onClick={() => navigate({ kind: 'accounts' })}
+                title="Accounts"
+                aria-label="Accounts"
               >
-                <IconSal />
+                <IconAccount />
               </button>
               <button
                 type="button"
@@ -531,51 +570,63 @@ export default function App() {
               >
                 <IconSettings />
               </button>
-              <button type="button" className="ghost" onClick={openNotes}>
-                Notes
-              </button>
               <button
                 type="button"
-                className="ghost"
-                onClick={() => navigate({ kind: 'knowledge' })}
-              >
-                Knowledge
-              </button>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => navigate({ kind: 'lessons' })}
-              >
-                Learn
-              </button>
-              <button
-                type="button"
-                className="ghost"
+                className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => {
                   const { filename, content } = exportWorkspaceAsJson()
                   downloadJsonFile(filename, content)
                 }}
+                title="Export"
+                aria-label="Export"
               >
-                Export JSON
+                <IconExport />
               </button>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => {
-                  if (
-                    confirm(
-                      'Reset demo data? Local changes will be lost.',
-                    )
-                  ) {
-                    resetDatabase()
+              <input
+                ref={importFileRef}
+                type="file"
+                accept=".b64,text/plain"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0] ?? null
+                  e.target.value = ''
+                  if (!file) return
+                  try {
+                    const text = await file.text()
+                    loadDatabaseFromBase64(text)
+                    const fix = repairImportedAccounts()
+                    const sal = migrateLeftoverSalProjects()
                     refresh()
                     navHistoryRef.current = []
                     setNavHistoryLen(0)
                     replaceNav({ kind: 'schematic' })
+                    const bits = [`Imported ${file.name} (browser only)`]
+                    if (fix.moved) {
+                      bits.push(`moved ${fix.moved} project(s) off Imported`)
+                    }
+                    if (sal.salsCreated) {
+                      bits.push(
+                        `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
+                      )
+                    }
+                    showFlash(bits.join(' · '))
+                  } catch (err) {
+                    showFlash(
+                      err instanceof Error
+                        ? err.message
+                        : 'Failed to import seed dump',
+                    )
                   }
                 }}
+              />
+              <button
+                type="button"
+                className="ghost nav-icon-btn home-nav-icon"
+                onClick={() => importFileRef.current?.click()}
+                title="Import"
+                aria-label="Import"
               >
-                Reset demo seed
+                <IconImport />
               </button>
             </div>
             <div className="shortcuts-card">
