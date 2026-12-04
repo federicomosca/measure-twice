@@ -6,11 +6,11 @@ export function seedDatabase(db: Database): void {
   const day = (d: string, t = '09:00:00') => `${d}T${t}`
 
   db.run(
-    `INSERT INTO accounts (id, name, active, notes, created_at) VALUES
-      ('acc-nord', 'NORDCOOP', 1, 'Customer account — demo seed.', :now),
-      ('acc-blu', 'BLUFORGE', 1, 'Partner customer account.', :now),
-      ('acc-agri', 'AGRIVERDE', 1, '', :now),
-      ('acc-int', 'INTERNAL', 1, 'Internal account (not a customer): tools, ISO, lab.', :now)`,
+    `INSERT INTO accounts (id, name, active, notes, color, created_at) VALUES
+      ('acc-nord', 'NORDCOOP', 1, 'Customer account — demo seed.', '#4f8f6e', :now),
+      ('acc-blu', 'BLUFORGE', 1, 'Partner customer account.', '#3d6ea8', :now),
+      ('acc-agri', 'AGRIVERDE', 1, '', '#c46a3a', :now),
+      ('acc-int', 'INTERNAL', 1, 'Internal account (not a customer): tools, ISO, lab.', '#5c6b7a', :now)`,
     { ':now': now },
   )
 

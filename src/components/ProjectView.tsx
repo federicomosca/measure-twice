@@ -4,7 +4,7 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
-import { IconProject } from './KindIcons'
+import { IconProject, IconQuickItems } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag } from './ItemTypeTag'
@@ -191,7 +191,10 @@ export function ProjectView({
 
       <section className="moc-section">
         <div className="section-head">
-          <h2>Quick Items</h2>
+          <h2 className="section-head-title">
+            <IconQuickItems className="kind-icon" />
+            Quick Items
+          </h2>
           <button type="button" className="ghost" onClick={() => onCreateItem(null)}>
             + Quick Item
           </button>

@@ -161,8 +161,8 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
     if (!accountId) {
       accountId = uuid()
       run(
-        `INSERT INTO accounts (id, name, active, notes, created_at)
-         VALUES (:id, :name, 1, '', :created_at)`,
+        `INSERT INTO accounts (id, name, active, notes, color, created_at)
+         VALUES (:id, :name, 1, '', '#3d6ea8', :created_at)`,
         { ':id': accountId, ':name': accountName.toUpperCase(), ':created_at': nowIso() },
       )
       accountIdByName.set(accountName.toUpperCase(), accountId)

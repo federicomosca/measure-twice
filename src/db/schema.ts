@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   name TEXT NOT NULL UNIQUE,
   active INTEGER NOT NULL DEFAULT 1,
   notes TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '#3d6ea8',
   created_at TEXT NOT NULL
 );
 

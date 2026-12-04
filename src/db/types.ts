@@ -11,6 +11,8 @@ export type Account = {
   name: string
   active: boolean
   notes: string
+  /** Accent color (hex) — sidebar projects + SAL tile banners. */
+  color: string
   created_at: string
 }
 
@@ -53,7 +55,8 @@ export type SalEntry = {
   sort_order: number
 }
 
-export const SAL_TILE_COLORS = [
+/** Shared palette for account accents (also used historically for SAL tile colors). */
+export const ACCOUNT_COLORS = [
   '#c9a227', // gold / yellow
   '#4f8f6e', // green
   '#3d6ea8', // blue
@@ -63,6 +66,9 @@ export const SAL_TILE_COLORS = [
   '#b03a5b', // rose
   '#5c6b7a', // slate
 ] as const
+
+/** @deprecated Use ACCOUNT_COLORS — kept as alias for older SAL seed paths. */
+export const SAL_TILE_COLORS = ACCOUNT_COLORS
 
 /** Ex Knowledge/Cluster — UI: Tema */
 export type Tema = {

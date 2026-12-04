@@ -59,6 +59,13 @@ function migrateSchema(database: Database): void {
   } catch {
     /* ignore */
   }
+  try {
+    database.run(
+      `ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '#3d6ea8'`,
+    )
+  } catch {
+    /* column already exists */
+  }
 }
 
 export async function openDatabase(): Promise<Database> {

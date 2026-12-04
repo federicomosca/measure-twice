@@ -82,6 +82,7 @@ import {
   updateTema,
 } from './db/queries'
 import type { Item, NavSelection, TreeAccount } from './db/types'
+import { ACCOUNT_COLORS } from './db/types'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -363,6 +364,7 @@ export default function App() {
         notesCount={notes.length}
         lessonsCount={lessons.length}
         onQuickNote={openQuickNote}
+        onOpenTodaySal={openTodaySal}
       />
 
       <main className="main">
@@ -431,9 +433,9 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'sals' })}
-                title="SAL"
-                aria-label="SAL"
+                onClick={openTodaySal}
+                title="Today’s SAL"
+                aria-label="Today’s SAL"
               >
                 <IconSal />
               </button>
@@ -556,8 +558,9 @@ export default function App() {
             sal={getSal(selection.id)!}
             tree={tree}
             tick={tick}
-            onBack={() => goBack(() => replaceNav({ kind: 'sals' }))}
-            backLabel={historyBackLabel ?? 'SAL history'}
+            onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
+            backLabel={historyBackLabel ?? 'Next steps'}
+            onOpenHistory={() => navigate({ kind: 'sals' })}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
             onChanged={refresh}
@@ -738,6 +741,30 @@ export default function App() {
                 </button>
               </div>
             </header>
+
+            <div className="meta-row meta-row-edit">
+              <span className="inline-field account-color-field">
+                <span>Color</span>
+                <div className="account-color-swatches" role="listbox" aria-label="Account color">
+                  {ACCOUNT_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`account-color-swatch ${
+                        selectedAccount.color === c ? 'on' : ''
+                      }`}
+                      style={{ background: c }}
+                      aria-label={c}
+                      aria-selected={selectedAccount.color === c}
+                      onClick={() => {
+                        updateAccount(selectedAccount.id, { color: c })
+                        refresh()
+                      }}
+                    />
+                  ))}
+                </div>
+              </span>
+            </div>
 
             <label className="summary-field">
               <span>NOTES</span>

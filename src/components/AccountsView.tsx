@@ -49,6 +49,11 @@ export function AccountsListView({
                 className="project-list-btn"
                 onClick={() => onOpen(account.id)}
               >
+                <span
+                  className="tree-account-dot"
+                  style={{ background: account.color }}
+                  aria-hidden
+                />
                 <IconAccount className="kind-icon" />
                 <span className="account-list-text">
                   <strong>{account.name}</strong>

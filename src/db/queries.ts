@@ -20,7 +20,7 @@ import type {
   Tema,
   TreeAccount,
 } from './types'
-import { SAL_TILE_COLORS } from './types'
+import { ACCOUNT_COLORS, SAL_TILE_COLORS } from './types'
 
 function bool(n: number | null | undefined): boolean {
   return Boolean(n)
@@ -32,8 +32,16 @@ function mapAccount(r: Record<string, SqlValue>): Account {
     name: String(r.name),
     active: bool(Number(r.active)),
     notes: String(r.notes ?? ''),
+    color: String(r.color || ACCOUNT_COLORS[2]),
     created_at: String(r.created_at),
   }
+}
+
+function nextAccountColor(): string {
+  const n = Number(
+    allRows(`SELECT COUNT(*) AS n FROM accounts`)[0]?.n ?? 0,
+  )
+  return ACCOUNT_COLORS[n % ACCOUNT_COLORS.length]
 }
 
 function mapProject(r: Record<string, SqlValue>): Project {
@@ -187,9 +195,16 @@ export function createAccount(name: string, notes = ''): Account {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
+  const color = nextAccountColor()
   db.run(
-    `INSERT INTO accounts (id, name, active, notes, created_at) VALUES (:id, :name, 1, :notes, :created_at)`,
-    { ':id': id, ':name': name.trim(), ':notes': notes, ':created_at': created_at },
+    `INSERT INTO accounts (id, name, active, notes, color, created_at) VALUES (:id, :name, 1, :notes, :color, :created_at)`,
+    {
+      ':id': id,
+      ':name': name.trim(),
+      ':notes': notes,
+      ':color': color,
+      ':created_at': created_at,
+    },
   )
   persistDatabase()
   return getAccount(id)!
@@ -197,19 +212,20 @@ export function createAccount(name: string, notes = ''): Account {
 
 export function updateAccount(
   id: string,
-  patch: Partial<Pick<Account, 'name' | 'notes' | 'active'>>,
+  patch: Partial<Pick<Account, 'name' | 'notes' | 'active' | 'color'>>,
 ): Account {
   const current = getAccount(id)
   if (!current) throw new Error('Account not found')
   const next = { ...current, ...patch }
   const db = getDatabase()
   db.run(
-    `UPDATE accounts SET name = :name, notes = :notes, active = :active WHERE id = :id`,
+    `UPDATE accounts SET name = :name, notes = :notes, active = :active, color = :color WHERE id = :id`,
     {
       ':id': id,
       ':name': next.name,
       ':notes': next.notes,
       ':active': next.active ? 1 : 0,
+      ':color': next.color,
     },
   )
   persistDatabase()

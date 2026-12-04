@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   getLatestTemaForProject,
   getProject,
@@ -8,9 +8,9 @@ import {
   updateSalEntry,
 } from '../db/queries'
 import type { Sal, SalEntry, TreeAccount } from '../db/types'
-import { SAL_TILE_COLORS } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
+import { IconHotFlame, IconTimeline } from './KindIcons'
 
 type ListProps = {
   onOpen: (id: string) => void
@@ -28,8 +28,8 @@ export function SalListView({ onOpen, onOpenToday, onBack, tick }: ListProps) {
           <button type="button" className="linkish" onClick={onBack}>
             ← Workspace
           </button>
-          <h1>SAL</h1>
-          <p className="muted small">Status snapshots — one per day.</p>
+          <h1>SAL history</h1>
+          <p className="muted small">Past status snapshots — one per day.</p>
         </div>
         <button type="button" onClick={onOpenToday}>
           Today’s SAL
@@ -71,6 +71,7 @@ type EditorProps = {
   tick: number
   onBack: () => void
   backLabel?: string
+  onOpenHistory?: () => void
   onOpenTema: (id: string) => void
   onOpenProject: (id: string) => void
   onChanged: () => void
@@ -81,7 +82,8 @@ export function SalEditorView({
   tree,
   tick,
   onBack,
-  backLabel = 'SAL history',
+  backLabel = 'Workspace',
+  onOpenHistory,
   onOpenTema,
   onOpenProject,
   onChanged,
@@ -92,27 +94,43 @@ export function SalEditorView({
   }, [sal.id, tick, tree])
 
   const accountByProject = useMemo(() => {
-    const map = new Map<string, string>()
+    const map = new Map<string, { name: string; color: string }>()
     for (const a of tree) {
-      for (const p of a.projects) map.set(p.id, a.name)
+      for (const p of a.projects) {
+        map.set(p.id, { name: a.name, color: a.color })
+      }
     }
     return map
   }, [tree])
 
   return (
     <div className="pane sal-pane">
-      <PaneBackNav kind="SAL" backLabel={backLabel} onBack={onBack} />
+      <div className="sal-editor-top">
+        <PaneBackNav kind="SAL" backLabel={backLabel} onBack={onBack} />
+        {onOpenHistory ? (
+          <button
+            type="button"
+            className="ghost sal-history-btn"
+            title="SAL history"
+            aria-label="SAL history"
+            onClick={onOpenHistory}
+          >
+            <IconTimeline className="kind-icon" />
+          </button>
+        ) : null}
+      </div>
       <h1 className="sal-day-title">{sal.title}</h1>
       <p className="muted small">Day {sal.day}</p>
 
       <div className="sal-tiles">
         {entries.map((entry) => {
           const project = getProject(entry.project_id)
-          const accountName = accountByProject.get(entry.project_id) ?? ''
+          const account = accountByProject.get(entry.project_id)
           const latest = getLatestTemaForProject(entry.project_id)
           const title = project
-            ? `${accountName ? `${accountName} - ` : ''}${project.name}`
+            ? `${account?.name ? `${account.name} - ` : ''}${project.name}`
             : entry.project_id
+          const bannerColor = account?.color ?? entry.color
           return (
             <article
               key={entry.id}
@@ -120,7 +138,7 @@ export function SalEditorView({
             >
               <header
                 className="sal-tile-banner"
-                style={{ background: entry.color }}
+                style={{ background: bannerColor }}
               >
                 <button
                   type="button"
@@ -141,15 +159,8 @@ export function SalEditorView({
                       onChanged()
                     }}
                   >
-                    Hot
+                    <IconHotFlame className="kind-icon sal-hot-flame" />
                   </button>
-                  <ColorPicker
-                    value={entry.color}
-                    onChange={(color) => {
-                      updateSalEntry(entry.id, { color })
-                      onChanged()
-                    }}
-                  />
                 </div>
               </header>
 
@@ -200,45 +211,6 @@ export function SalEditorView({
           )
         })}
       </div>
-    </div>
-  )
-}
-
-function ColorPicker({
-  value,
-  onChange,
-}: {
-  value: string
-  onChange: (color: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="sal-color-picker">
-      <button
-        type="button"
-        className="sal-color-swatch-btn"
-        title="Tile color"
-        aria-label="Choose tile color"
-        onClick={() => setOpen((v) => !v)}
-        style={{ background: value }}
-      />
-      {open ? (
-        <div className="sal-color-menu" role="listbox">
-          {SAL_TILE_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`sal-color-option ${c === value ? 'on' : ''}`}
-              style={{ background: c }}
-              aria-label={c}
-              onClick={() => {
-                onChange(c)
-                setOpen(false)
-              }}
-            />
-          ))}
-        </div>
-      ) : null}
     </div>
   )
 }

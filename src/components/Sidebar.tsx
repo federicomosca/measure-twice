@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+} from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
@@ -9,6 +15,7 @@ import {
   IconPenLine,
   IconPipeline,
   IconProject,
+  IconQuickItems,
   IconSal,
   IconCollapse,
   IconExpand,
@@ -21,7 +28,7 @@ import { ItemTypeTag } from './ItemTypeTag'
 
 type FlatProject = TreeAccount['projects'][number] & {
   accountId: string
-  accountName: string
+  accountColor: string
 }
 
 type Props = {
@@ -37,6 +44,8 @@ type Props = {
   notesCount?: number
   lessonsCount?: number
   onQuickNote?: () => void
+  /** Opens today’s SAL directly (sidebar SAL icon). */
+  onOpenTodaySal?: () => void
 }
 
 type DragPayload =
@@ -78,7 +87,7 @@ function flattenProjects(tree: TreeAccount[]): FlatProject[] {
       list.push({
         ...project,
         accountId: account.id,
-        accountName: account.name,
+        accountColor: account.color,
       })
     }
   }
@@ -126,6 +135,7 @@ export function Sidebar({
   notesCount = 0,
   lessonsCount = 0,
   onQuickNote,
+  onOpenTodaySal,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
@@ -313,9 +323,11 @@ export function Sidebar({
           className={`side-icon-btn ${
             selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''
           }`}
-          onClick={() => onSelect({ kind: 'sals' })}
-          title="SAL"
-          aria-label="SAL"
+          onClick={() =>
+            onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
+          }
+          title="Today’s SAL"
+          aria-label="Today’s SAL"
         >
           <IconSal />
         </button>
@@ -419,15 +431,20 @@ export function Sidebar({
                 <button
                   type="button"
                   className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
+                  style={
+                    {
+                      ['--account-color']: project.accountColor,
+                    } as CSSProperties
+                  }
                   onClick={() => selectAndToggle('project', project.id)}
                 >
+                  <span
+                    className="tree-account-dot"
+                    style={{ background: project.accountColor }}
+                    aria-hidden
+                  />
                   <IconProject className="kind-icon" />
-                  <span className="tree-label-stack">
-                    <span className="tree-label">{project.name}</span>
-                    <span className="tree-project-account muted">
-                      {project.accountName}
-                    </span>
-                  </span>
+                  <span className="tree-label">{project.name}</span>
                 </button>
                 <button
                   type="button"
@@ -524,7 +541,10 @@ export function Sidebar({
                   >
                     {project.looseItems.length > 0 ? (
                       <>
-                        <div className="tree-loose-label">Quick Items</div>
+                        <div className="tree-loose-label">
+                          <IconQuickItems className="kind-icon" />
+                          Quick Items
+                        </div>
                         <div className="tree-children level-2">
                           {project.looseItems.map((item) => (
                             <button
@@ -552,6 +572,7 @@ export function Sidebar({
                             className="tree-btn add-inline"
                             onClick={() => onCreateItem(project.id, null)}
                           >
+                            <IconQuickItems className="kind-icon" />
                             + Quick Item
                           </button>
                         </div>
@@ -562,6 +583,7 @@ export function Sidebar({
                         className="tree-btn add-inline"
                         onClick={() => onCreateItem(project.id, null)}
                       >
+                        <IconQuickItems className="kind-icon" />
                         + Quick Item
                       </button>
                     )}
