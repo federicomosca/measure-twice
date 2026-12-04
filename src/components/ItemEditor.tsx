@@ -18,6 +18,7 @@ import type { Account, Item, ItemStage, ItemStatus, Project, Tema } from '../db/
 import { ITEM_TYPES } from '../lib/itemType'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconItem, IconTrash } from './KindIcons'
+import { ItemTypeIcon } from './ItemTypeTag'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { PriorityMark } from './PriorityMark'
@@ -468,7 +469,7 @@ export function ItemEditor({
           <div className="prop-key">type</div>
           <div className="prop-val">
             {ITEM_TYPES.map((t) => (
-              <label key={t.value} className="check">
+              <label key={t.value} className="check item-type-option">
                 <input
                   type="checkbox"
                   checked={item.item_type === t.value}
@@ -478,6 +479,7 @@ export function ItemEditor({
                     })
                   }
                 />
+                <ItemTypeIcon type={t.value} />
                 {t.label}
               </label>
             ))}

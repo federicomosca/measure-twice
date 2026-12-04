@@ -902,7 +902,7 @@ export type SchematicGroup = {
   openItems: Item[]
 }
 
-/** Open (todo) items grouped by project; Hot projects first. */
+/** Open (todo) items grouped by project; Hot projects first. Hot alone is not enough. */
 export function listSchematicOpenTasks(): SchematicGroup[] {
   const tree = listTree()
   const groups: SchematicGroup[] = []
@@ -912,7 +912,7 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
         ...project.temi.flatMap((t) => t.items),
         ...project.looseItems,
       ].filter((i) => i.status === 'todo')
-      if (openItems.length === 0 && !project.hot) continue
+      if (openItems.length === 0) continue
       groups.push({
         project,
         accountName: account.name,

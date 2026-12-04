@@ -2068,10 +2068,12 @@ textarea.title-input {
 }
 
 .item-type-tag {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
   flex: 0 0 auto;
   margin-right: 0.35rem;
-  padding: 0.05rem 0.3rem;
+  padding: 0.08rem 0.32rem 0.08rem 0.22rem;
   border-radius: var(--radius);
   font-size: 0.65rem;
   font-weight: 600;
@@ -2080,6 +2082,13 @@ textarea.title-input {
   color: var(--muted);
   background: color-mix(in srgb, var(--muted) 12%, transparent);
   vertical-align: 0.05em;
+}
+
+.item-type-tag .item-type-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+  color: inherit;
 }
 
 .item-type-tag.type-bug_fix {
@@ -2095,6 +2104,19 @@ textarea.title-input {
 .item-type-tag.type-cr {
   color: color-mix(in srgb, var(--priority) 65%, var(--muted));
   background: color-mix(in srgb, var(--priority) 10%, transparent);
+}
+
+.item-type-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.item-type-option .item-type-icon,
+.item-type-option .kind-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: inherit;
 }
 
 .priority-btn {
