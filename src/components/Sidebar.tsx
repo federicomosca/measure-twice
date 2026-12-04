@@ -311,39 +311,12 @@ export function Sidebar({
         <div className="brand-nav">
           <button
             type="button"
-            className={`nav-icon-btn ${isSel('schematic') ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'schematic' })}
-            title="Schematic"
-            aria-label="Schematic"
-          >
-            <IconSchematic />
-          </button>
-          <button
-            type="button"
-            className={`nav-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'pipeline' })}
-            title="Pipeline"
-            aria-label="Pipeline"
-          >
-            <IconPipeline />
-          </button>
-          <button
-            type="button"
             className={`nav-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
             onClick={() => onSelect({ kind: 'timeline' })}
             title="Timeline"
             aria-label="Timeline"
           >
             <IconTimeline />
-          </button>
-          <button
-            type="button"
-            className={`nav-icon-btn ${selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'sals' })}
-            title="SAL"
-            aria-label="SAL"
-          >
-            <IconSal />
           </button>
           <button
             type="button"
@@ -357,15 +330,33 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="sidebar-section-icons" role="group" aria-label="Notes and lessons">
+      <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
         <button
           type="button"
-          className={`side-icon-btn ${selection.kind === 'lessons' || selection.kind === 'lesson' ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'lessons' })}
-          title={lessonsCount ? `Lessons · ${lessonsCount}` : 'Lessons'}
-          aria-label={lessonsCount ? `Lessons, ${lessonsCount}` : 'Lessons'}
+          className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'schematic' })}
+          title="Schematic"
+          aria-label="Schematic"
         >
-          <IconBook />
+          <IconSchematic />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'pipeline' })}
+          title="Pipeline"
+          aria-label="Pipeline"
+        >
+          <IconPipeline />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'sals' })}
+          title="SAL"
+          aria-label="SAL"
+        >
+          <IconSal />
         </button>
         <button
           type="button"
@@ -375,6 +366,15 @@ export function Sidebar({
           aria-label={notesCount ? `Notes, ${notesCount}` : 'Notes'}
         >
           <IconPage />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'lessons' || selection.kind === 'lesson' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'lessons' })}
+          title={lessonsCount ? `Lessons · ${lessonsCount}` : 'Lessons'}
+          aria-label={lessonsCount ? `Lessons, ${lessonsCount}` : 'Lessons'}
+        >
+          <IconBook />
         </button>
         <button
           type="button"
