@@ -488,7 +488,7 @@ export default function App() {
                 <span>items</span>
               </div>
             </div>
-            <div className="home-actions">
+            <div className="home-actions home-actions-nav">
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"

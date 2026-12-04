@@ -1793,6 +1793,12 @@ h2 {
   align-items: center;
 }
 
+.home-actions-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+
 .home-actions-tools {
   margin-top: -0.25rem;
   padding-top: 0.75rem;
@@ -1812,6 +1818,14 @@ h2 {
   background: var(--panel);
 }
 
+.home-actions-nav .home-nav-icon.nav-icon-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 2.6rem;
+  box-sizing: border-box;
+  justify-content: flex-start;
+}
+
 .home-nav-icon.nav-icon-btn:hover {
   color: var(--ink);
   background: var(--paper-2);
@@ -1823,6 +1837,12 @@ h2 {
   letter-spacing: 0.02em;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.home-actions-nav .home-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .project-list-btn {
