@@ -1401,28 +1401,25 @@ function mapLesson(r: Record<string, SqlValue>): Lesson {
   }
 }
 
-/** All notes (daily + knowledge). Prefer listKnowledgeNotes / daily helpers in UI. */
+/** All notes (daily + knowledge). */
 export function listNotes(): Note[] {
   return allRows(`SELECT * FROM notes ORDER BY updated_at DESC`).map(mapNote)
 }
 
-/** General notes for the Knowledge page (excludes Daily Notes). */
+/** Knowledge-flagged notes (still shown in the Notes list). */
 export function listKnowledgeNotes(): Note[] {
   return listNotes().filter((n) => n.kind === 'knowledge')
 }
 
 /**
- * Notes-page list: all `daily` notes except today’s Daily Note shell
- * (shown in the textarea above). Includes notes created via “+ New note”
- * (also `kind = 'daily'`), even if titled with today’s date.
- * Knowledge notes never appear here.
+ * Notes-page list: every note except today’s Daily Note shell
+ * (shown in the textarea above). Includes past dailies, “+ New note”
+ * rows (`kind = 'daily'`), and knowledge-flagged notes.
  */
 export function listPastDailyNotes(): Note[] {
   const today = todayLocalDay()
   const todayShellTitles = new Set(dailyTitlesForDay(today))
-  return listNotes().filter(
-    (n) => n.kind === 'daily' && !todayShellTitles.has(n.title),
-  )
+  return listNotes().filter((n) => !todayShellTitles.has(n.title))
 }
 
 export function getNote(id: string): Note | null {

@@ -14,7 +14,7 @@ type DailyProps = {
   onBack: () => void
 }
 
-/** Notes page: today’s Daily Note textarea + past Daily Notes list. */
+/** Notes page: today’s Daily Note textarea + note list (incl. knowledge). */
 export function DailyNotesView({
   note,
   pastDailyNotes,
@@ -63,76 +63,28 @@ export function DailyNotesView({
         <p className="empty-hint">No other Notes yet.</p>
       ) : (
         <ol className="notes-numbered-list" start={1}>
-          {pastDailyNotes.map((n, index) => (
-            <li key={n.id}>
-              <button type="button" onClick={() => onOpenPast(n.id)}>
-                <span className="notes-list-index" aria-hidden>
-                  {index + 1}.
-                </span>
-                <span className="notes-list-title">{n.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  )
-}
-
-type KnowledgeListProps = {
-  notes: Note[]
-  onOpen: (id: string) => void
-  onCreate: () => void
-  onBack: () => void
-}
-
-export function KnowledgeListView({
-  notes,
-  onOpen,
-  onCreate,
-  onBack,
-}: KnowledgeListProps) {
-  return (
-    <div className="pane">
-      <header className="pane-header">
-        <div>
-          <PaneBackNav
-            kind="Knowledge"
-            kindIcon={<IconKnowledge className="kind-icon" />}
-            backLabel="Workspace"
-            onBack={onBack}
-          />
-          <h1>Knowledge</h1>
-        </div>
-      </header>
-
-      <div className="notes-list-top">
-        <button
-          type="button"
-          className="ghost add-action notes-new-btn"
-          onClick={onCreate}
-        >
-          <IconPlus className="kind-icon" />
-          New knowledge
-        </button>
-      </div>
-
-      {notes.length === 0 ? (
-        <p className="empty-hint">
-          No knowledge notes yet. Capture URLs and general scraps here.
-        </p>
-      ) : (
-        <ol className="notes-numbered-list" start={1}>
-          {notes.map((n, index) => (
-            <li key={n.id}>
-              <button type="button" onClick={() => onOpen(n.id)}>
-                <span className="notes-list-index" aria-hidden>
-                  {index + 1}.
-                </span>
-                <span className="notes-list-title">{n.title}</span>
-              </button>
-            </li>
-          ))}
+          {pastDailyNotes.map((n, index) => {
+            const isKnowledge = n.kind === 'knowledge'
+            return (
+              <li
+                key={n.id}
+                className={isKnowledge ? 'notes-list-item knowledge' : undefined}
+              >
+                <button type="button" onClick={() => onOpenPast(n.id)}>
+                  <span className="notes-list-index" aria-hidden>
+                    {index + 1}.
+                  </span>
+                  <span className="notes-list-title">{n.title}</span>
+                  {isKnowledge ? (
+                    <span className="notes-knowledge-badge" title="Knowledge">
+                      <IconKnowledge className="kind-icon" />
+                      <span>Knowledge</span>
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            )
+          })}
         </ol>
       )}
     </div>
@@ -141,7 +93,7 @@ export function KnowledgeListView({
 
 type EditorProps = {
   note: Note
-  onChange: (patch: Partial<Pick<Note, 'title' | 'body'>>) => void
+  onChange: (patch: Partial<Pick<Note, 'title' | 'body' | 'kind'>>) => void
   onBack: () => void
   backLabel?: string
   onDelete?: () => void
@@ -152,10 +104,11 @@ export function NoteEditorView({
   note,
   onChange,
   onBack,
-  backLabel = 'Knowledge',
+  backLabel = 'Notes',
   onDelete,
   focusBody = false,
 }: EditorProps) {
+  const isKnowledge = note.kind === 'knowledge'
   return (
     <div className="pane">
       <header className="pane-header">
@@ -167,8 +120,22 @@ export function NoteEditorView({
             onChange={(title) => onChange({ title })}
           />
         </div>
-        {onDelete ? (
-          <div className="pane-actions">
+        <div className="pane-actions">
+          <button
+            type="button"
+            className={`ghost ${isKnowledge ? 'notes-knowledge-toggle active' : 'notes-knowledge-toggle'}`}
+            title={
+              isKnowledge ? 'Unmark as knowledge' : 'Mark as knowledge'
+            }
+            aria-pressed={isKnowledge}
+            onClick={() =>
+              onChange({ kind: isKnowledge ? 'daily' : 'knowledge' })
+            }
+          >
+            <IconKnowledge className="kind-icon" />
+            {isKnowledge ? 'Knowledge' : 'Mark as knowledge'}
+          </button>
+          {onDelete ? (
             <button
               type="button"
               className="ghost danger icon-action"
@@ -178,8 +145,8 @@ export function NoteEditorView({
             >
               <IconTrash className="kind-icon" />
             </button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
       <p className="muted small">
         created {formatDateTime(note.created_at)} · updated{' '}

@@ -2516,6 +2516,48 @@ textarea {
   white-space: nowrap;
 }
 
+.notes-list-item.knowledge > button {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.notes-list-item.knowledge > button:hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
+}
+
+.notes-knowledge-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  opacity: 0.9;
+}
+
+.notes-knowledge-badge .kind-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.notes-knowledge-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notes-knowledge-toggle .kind-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.notes-knowledge-toggle.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper-2));
+}
+
 /* Status icons in lists — SVG (same as sidebar IconItem) */
 .status-mark-icon {
   flex: 0 0 auto;
@@ -3010,7 +3052,7 @@ button.pane-crumb:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--paper-2);
-  max-width: 26rem;
+  max-width: 36rem;
 }
 
 .shortcuts-card h2 {
@@ -3027,7 +3069,8 @@ button.pane-crumb:hover {
   margin: 0 0 0.4rem;
   padding: 0;
   display: grid;
-  gap: 0.2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem 1rem;
 }
 
 .shortcuts-card li {

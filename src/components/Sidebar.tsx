@@ -5,14 +5,12 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react'
-import { getNote } from '../db/queries'
 import type { NavSelection, TreeAccount } from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
   IconBook,
   IconItem,
-  IconKnowledge,
   IconPenLine,
   IconPipeline,
   IconProject,
@@ -48,7 +46,6 @@ type Props = {
   onCreateItem: (projectId: string, temaId: string | null) => void
   onMoveTema?: (temaId: string, projectId: string) => void
   onMoveItem?: (itemId: string, projectId: string, temaId: string | null) => void
-  knowledgeCount?: number
   lessonsCount?: number
   /** Opens Notes (today’s Daily Note page). */
   onOpenNotes?: () => void
@@ -357,7 +354,6 @@ export function Sidebar({
   onCreateItem,
   onMoveTema,
   onMoveItem,
-  knowledgeCount = 0,
   lessonsCount = 0,
   onOpenNotes,
   onOpenTodaySal,
@@ -458,7 +454,6 @@ export function Sidebar({
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'notes' ||
-      kind === 'knowledge' ||
       kind === 'lessons' ||
       kind === 'sals' ||
       kind === 'accounts' ||
@@ -523,15 +518,6 @@ export function Sidebar({
         <div className="brand-nav">
           <button
             type="button"
-            className={`nav-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'timeline' })}
-            title="Time"
-            aria-label="Time"
-          >
-            <IconTimeline />
-          </button>
-          <button
-            type="button"
             className={`nav-icon-btn ${
               selection.kind === 'accounts' || selection.kind === 'account'
                 ? 'active'
@@ -589,22 +575,12 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'knowledge' ||
-            (selection.kind === 'note' &&
-              getNote(selection.id)?.kind === 'knowledge')
-              ? 'active'
-              : ''
-          }`}
-          onClick={() => onSelect({ kind: 'knowledge' })}
-          title={
-            knowledgeCount ? `Knowledge · ${knowledgeCount}` : 'Knowledge'
-          }
-          aria-label={
-            knowledgeCount ? `Knowledge, ${knowledgeCount}` : 'Knowledge'
-          }
+          className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'timeline' })}
+          title="Time"
+          aria-label="Time"
         >
-          <IconKnowledge />
+          <IconTimeline />
         </button>
         <button
           type="button"
@@ -622,9 +598,7 @@ export function Sidebar({
         <button
           type="button"
           className={`side-icon-btn ${
-            selection.kind === 'notes' ||
-            (selection.kind === 'note' &&
-              getNote(selection.id)?.kind === 'daily')
+            selection.kind === 'notes' || selection.kind === 'note'
               ? 'active'
               : ''
           }`}

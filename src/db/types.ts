@@ -109,14 +109,17 @@ export type Item = {
   updated_at: string
 }
 
-/** daily = Notes page Daily Note; knowledge = Knowledge page general notes. */
+/**
+ * daily = ordinary Notes (incl. Daily Note shells);
+ * knowledge = note flagged as knowledge (still listed on Notes, highlighted).
+ */
 export type NoteKind = 'daily' | 'knowledge'
 
 export type Note = {
   id: string
   title: string
   body: string
-  /** Legacy optional link; Notes/Knowledge UI no longer assigns projects. */
+  /** Legacy optional link; Notes UI no longer assigns projects. */
   project_id: string | null
   kind: NoteKind
   created_at: string
@@ -139,7 +142,6 @@ export type NavSelection =
   | { kind: 'timeline' }
   | { kind: 'settings' }
   | { kind: 'notes' }
-  | { kind: 'knowledge' }
   | { kind: 'note'; id: string }
   | { kind: 'lessons' }
   | { kind: 'lesson'; id: string }

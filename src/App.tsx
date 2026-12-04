@@ -14,7 +14,6 @@ import {
   IconBook,
   IconExport,
   IconImport,
-  IconKnowledge,
   IconPenLine,
   IconPipeline,
   IconPlus,
@@ -28,11 +27,7 @@ import {
 } from './components/KindIcons'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
-import {
-  DailyNotesView,
-  KnowledgeListView,
-  NoteEditorView,
-} from './components/NotesView'
+import { DailyNotesView, NoteEditorView } from './components/NotesView'
 import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
@@ -82,7 +77,6 @@ import {
   getProject,
   getSal,
   getTema,
-  listKnowledgeNotes,
   listLessons,
   listPastDailyNotes,
   listTemiForProject,
@@ -351,10 +345,6 @@ export default function App() {
     },
   })
 
-  const knowledgeNotes = useMemo(
-    () => (ready ? listKnowledgeNotes() : []),
-    [ready, tick],
-  )
   const todayDailyNote = useMemo(() => {
     if (!ready) return null
     return rollDailyNoteIfNeeded().note
@@ -455,7 +445,6 @@ export default function App() {
           refresh()
           showFlash(temaId ? 'Item moved' : 'Item moved to Quick Items')
         }}
-        knowledgeCount={knowledgeNotes.length}
         lessonsCount={lessons.length}
         onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
@@ -518,21 +507,21 @@ export default function App() {
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
                 onClick={openTodaySal}
-                title="Today’s SAL"
-                aria-label="Today’s SAL"
+                title="SAL"
+                aria-label="SAL"
               >
                 <IconSal />
-                <span className="home-nav-label">Today’s SAL</span>
+                <span className="home-nav-label">SAL</span>
               </button>
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'knowledge' })}
-                title="Knowledge"
-                aria-label="Knowledge"
+                onClick={() => navigate({ kind: 'timeline' })}
+                title="Time"
+                aria-label="Time"
               >
-                <IconKnowledge />
-                <span className="home-nav-label">Knowledge</span>
+                <IconTimeline />
+                <span className="home-nav-label">Time</span>
               </button>
               <button
                 type="button"
@@ -557,16 +546,6 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'timeline' })}
-                title="Time"
-                aria-label="Time"
-              >
-                <IconTimeline />
-                <span className="home-nav-label">Time</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => navigate({ kind: 'accounts' })}
                 title="Accounts"
                 aria-label="Accounts"
@@ -574,8 +553,6 @@ export default function App() {
                 <IconAccount />
                 <span className="home-nav-label">Accounts</span>
               </button>
-            </div>
-            <div className="home-actions home-actions-tools">
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
@@ -586,6 +563,8 @@ export default function App() {
                 <IconSettings />
                 <span className="home-nav-label">Settings</span>
               </button>
+            </div>
+            <div className="home-actions home-actions-tools">
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
@@ -663,7 +642,7 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>A</kbd> new account
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>S</kbd> today’s SAL
+                  <kbd>Alt</kbd>+<kbd>S</kbd> SAL
                 </li>
                 <li>
                   <kbd>Alt</kbd>+<kbd>L</kbd> Learn
@@ -773,39 +752,15 @@ export default function App() {
           />
         )}
 
-        {selection.kind === 'knowledge' && (
-          <KnowledgeListView
-            notes={knowledgeNotes}
-            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
-            onOpen={(id) => {
-              setNoteFocusBody(false)
-              navigate({ kind: 'note', id })
-            }}
-            onCreate={() =>
-              setDialog({ type: 'note', noteKind: 'knowledge' })
-            }
-          />
-        )}
-
         {selection.kind === 'note' && getNote(selection.id) && (
           <NoteEditorView
             note={getNote(selection.id)!}
             focusBody={noteFocusBody}
             onBack={() => {
               setNoteFocusBody(false)
-              const n = getNote(selection.id)
-              goBack(() =>
-                replaceNav(
-                  n?.kind === 'daily'
-                    ? { kind: 'notes' }
-                    : { kind: 'knowledge' },
-                ),
-              )
+              goBack(() => replaceNav({ kind: 'notes' }))
             }}
-            backLabel={
-              historyBackLabel ??
-              (getNote(selection.id)?.kind === 'daily' ? 'Notes' : 'Knowledge')
-            }
+            backLabel={historyBackLabel ?? 'Notes'}
             onDelete={() => {
               const note = getNote(selection.id)!
               setDeletePrompt({
@@ -813,10 +768,7 @@ export default function App() {
                 id: note.id,
                 title: `Delete note “${note.title}”?`,
                 message: 'This permanently removes the note.',
-                after:
-                  note.kind === 'daily'
-                    ? { kind: 'notes' }
-                    : { kind: 'knowledge' },
+                after: { kind: 'notes' },
               })
             }}
             onChange={(patch) => {
@@ -1488,9 +1440,7 @@ export default function App() {
                 : dialog.type === 'tema'
                   ? 'New tema'
                   : dialog.type === 'note'
-                    ? dialog.noteKind === 'knowledge'
-                      ? 'New knowledge'
-                      : 'New note'
+                    ? 'New note'
                     : 'New item'
           }
           label={
@@ -1501,9 +1451,7 @@ export default function App() {
                 : dialog.type === 'tema'
                   ? 'Tema title'
                   : dialog.type === 'note'
-                    ? dialog.noteKind === 'knowledge'
-                      ? 'Knowledge title'
-                      : 'Note title'
+                    ? 'Note title'
                     : 'Item title'
           }
           placeholder={

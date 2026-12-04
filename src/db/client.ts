@@ -134,7 +134,7 @@ function ensureTemaStageColumn(database: Database): void {
   }
 }
 
-/** Classify notes as daily vs knowledge for Notes / Knowledge split. */
+/** Classify notes as daily vs knowledge (knowledge = flag within Notes). */
 function ensureNoteKindColumn(database: Database): void {
   if (!tableHasColumn(database, 'notes', 'kind')) {
     database.run(
