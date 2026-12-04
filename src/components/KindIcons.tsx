@@ -251,6 +251,95 @@ export function IconSettings(props: IconProps) {
   )
 }
 
+/** Lessons — open book (placeholder until Federico supplies reposvg). */
+export function IconBook(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M8 3.6c-1.4-.9-3.2-1.2-5-.9v9.6c1.8-.4 3.6 0 5 1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 3.6c1.4-.9 3.2-1.2 5-.9v9.6c-1.8-.4-3.6 0-5 1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 3.8v9.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+      />
+    </Svg>
+  )
+}
+
+/** Notes — page / document (placeholder until Federico supplies reposvg). */
+export function IconPage(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M4.2 2.8h5.2L11.8 5.2V13.2H4.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.3 2.8V5.2h2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6 8h4.2M6 10.2h3.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </Svg>
+  )
+}
+
+/** Quick Note — pen line (placeholder until Federico supplies reposvg). */
+export function IconPenLine(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M9.6 3.4 12.6 6.4 6.2 12.8H3.2v-3Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.4 4.6 11.4 7.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3.2 14h9.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+    </Svg>
+  )
+}
+
 /**
  * Brand mark — measure twice, cut once:
  * two short horizontal marks + a thin cut stroke.

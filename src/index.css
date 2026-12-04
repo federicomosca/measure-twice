@@ -291,6 +291,49 @@ a {
   border-bottom: 1px solid var(--line);
 }
 
+.sidebar-section-icons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.side-icon-btn {
+  aspect-ratio: 1;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  color: var(--sidebar-muted);
+}
+
+.side-icon-btn .kind-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.side-icon-btn:hover {
+  color: var(--sidebar-text);
+  background: var(--sidebar-hover);
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+}
+
+.side-icon-btn.active {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--paper);
+}
+
+.side-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .side-link {
   border: 0;
   background: transparent;

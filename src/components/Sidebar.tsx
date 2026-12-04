@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 import {
   IconAccount,
+  IconBook,
   IconBrand,
   IconItem,
+  IconPage,
+  IconPenLine,
   IconPipeline,
   IconProject,
   IconSal,
@@ -323,30 +326,34 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="sidebar-section-links">
+      <div className="sidebar-section-icons" role="group" aria-label="Notes and lessons">
         <button
           type="button"
-          className={`side-link ${selection.kind === 'notes' || selection.kind === 'note' || selection.kind === 'scratch' ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'notes' })}
-        >
-          Notes{notesCount ? ` · ${notesCount}` : ''}
-        </button>
-        {onQuickNote ? (
-          <button
-            type="button"
-            className={`side-link ${selection.kind === 'scratch' ? 'active' : ''}`}
-            onClick={onQuickNote}
-            title="Quick Note (scratch)"
-          >
-            Quick Note
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={`side-link ${selection.kind === 'lessons' || selection.kind === 'lesson' ? 'active' : ''}`}
+          className={`side-icon-btn ${selection.kind === 'lessons' || selection.kind === 'lesson' ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'lessons' })}
+          title={lessonsCount ? `Lessons · ${lessonsCount}` : 'Lessons'}
+          aria-label={lessonsCount ? `Lessons, ${lessonsCount}` : 'Lessons'}
         >
-          Lessons{lessonsCount ? ` · ${lessonsCount}` : ''}
+          <IconBook />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'notes' || selection.kind === 'note' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'notes' })}
+          title={notesCount ? `Notes · ${notesCount}` : 'Notes'}
+          aria-label={notesCount ? `Notes, ${notesCount}` : 'Notes'}
+        >
+          <IconPage />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'scratch' ? 'active' : ''}`}
+          onClick={() => onQuickNote?.()}
+          disabled={!onQuickNote}
+          title="Quick Note (scratch)"
+          aria-label="Quick Note"
+        >
+          <IconPenLine />
         </button>
       </div>
 
