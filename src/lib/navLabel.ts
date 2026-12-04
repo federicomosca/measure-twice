@@ -25,7 +25,7 @@ export function navTitle(sel: NavSelection): string {
     case 'pipeline':
       return 'Pipeline'
     case 'timeline':
-      return 'Timeline'
+      return 'Time'
     case 'settings':
       return 'Settings'
     case 'notes':

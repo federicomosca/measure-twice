@@ -158,7 +158,7 @@ export function IconPipeline(props: IconProps) {
   )
 }
 
-/** Timeline / Last 7 Days — Federico’s clock (last7days-icon-user.png) */
+/** Time (ex–Last 7 days) — Federico’s clock (last7days-icon-user.png) */
 export function IconTimeline(props: IconProps) {
   return (
     <Svg {...props}>

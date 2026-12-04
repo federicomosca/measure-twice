@@ -525,8 +525,8 @@ export function Sidebar({
             type="button"
             className={`nav-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
             onClick={() => onSelect({ kind: 'timeline' })}
-            title="Last 7 days"
-            aria-label="Last 7 days"
+            title="Time"
+            aria-label="Time"
           >
             <IconTimeline />
           </button>

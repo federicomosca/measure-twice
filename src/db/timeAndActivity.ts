@@ -228,9 +228,28 @@ export function listTimeEntriesLastDays(days: number): TimeEntry[] {
   const d = new Date()
   d.setDate(d.getDate() - days)
   const since = d.toISOString().slice(0, 19)
+  return listTimeEntriesInRange(since, null)
+}
+
+/**
+ * Time entries with started_at in [fromInclusive, toExclusive).
+ * Pass null for toExclusive to leave the upper bound open.
+ */
+export function listTimeEntriesInRange(
+  fromInclusive: string,
+  toExclusive: string | null,
+): TimeEntry[] {
+  if (toExclusive) {
+    return allRows(
+      `SELECT * FROM time_entries
+       WHERE started_at >= :from AND started_at < :to
+       ORDER BY started_at DESC`,
+      { ':from': fromInclusive, ':to': toExclusive },
+    ).map(mapTime)
+  }
   return allRows(
-    `SELECT * FROM time_entries WHERE started_at >= :since ORDER BY started_at DESC`,
-    { ':since': since },
+    `SELECT * FROM time_entries WHERE started_at >= :from ORDER BY started_at DESC`,
+    { ':from': fromInclusive },
   ).map(mapTime)
 }
 

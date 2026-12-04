@@ -553,8 +553,8 @@ export default function App() {
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => navigate({ kind: 'timeline' })}
-                title="Last 7 days"
-                aria-label="Last 7 days"
+                title="Time"
+                aria-label="Time"
               >
                 <IconTimeline />
                 <span className="home-nav-label">Last 7 days</span>
@@ -723,6 +723,7 @@ export default function App() {
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
+            onOpenItem={(id) => navigate({ kind: 'item', id })}
           />
         )}
 

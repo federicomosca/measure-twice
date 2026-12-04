@@ -1477,6 +1477,276 @@ a {
   white-space: nowrap;
 }
 
+.time-pane .pane-header {
+  align-items: flex-start;
+}
+
+.time-view-toggle {
+  margin: 0.35rem 0 0;
+}
+
+.time-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.time-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 8.5rem;
+  flex: 1 1 8.5rem;
+}
+
+.time-filter select,
+.time-specific input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.3rem 0.45rem;
+}
+
+.time-period-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.45rem;
+}
+
+.time-period-row .timeline-mode-bar {
+  margin: 0;
+}
+
+.time-period-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.time-period-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  min-width: 8rem;
+}
+
+.time-nav-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.time-quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  margin: 0 0 0.85rem;
+}
+
+.time-quick-picks .ghost.small {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.time-quick-picks .ghost.small:hover {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.time-specific {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: 0.25rem;
+}
+
+.time-specific input[type='number'] {
+  width: 4.5rem;
+}
+
+.time-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+}
+
+.time-total strong {
+  font-size: 1.65rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.time-grid {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.time-grid-week {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.time-grid-year {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.time-grid-month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.time-grid-month-head {
+  margin-bottom: 0.25rem;
+}
+
+.time-grid-head {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.time-grid-day {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .time-grid-day {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .time-grid-year {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.time-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.2rem;
+  min-height: 3.4rem;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.time-cell:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.time-cell.muted-cell {
+  opacity: 0.4;
+}
+
+.time-cell.has-time:hover,
+.time-cell.active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+
+.time-cell-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  display: flex;
+  flex-direction: row;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.time-cell-seg {
+  min-width: 0;
+  height: 100%;
+}
+
+.time-cell-label,
+.time-cell-ms {
+  position: relative;
+  z-index: 1;
+}
+
+.time-cell-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.time-cell-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.time-cell-ms {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  border-radius: 2px;
+  padding: 0 0.1rem;
+}
+
+.time-cell-ms.empty {
+  visibility: hidden;
+}
+
+.time-drill {
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
+.time-drill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+.time-account-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.time-entry-list button,
+.time-list-section .moc-items button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .timer-on {
   border-color: var(--accent) !important;
   color: var(--accent);
