@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
+import { ImportExportDialog } from './components/ImportExportDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
   IconAccount,
@@ -167,6 +168,7 @@ export default function App() {
   const [noteFocusBody, setNoteFocusBody] = useState(false)
   const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
+  const [importExportOpen, setImportExportOpen] = useState(false)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -408,7 +410,8 @@ export default function App() {
       dialog != null ||
       lifecyclePrompt != null ||
       deletePrompt != null ||
-      quickSwitcherOpen,
+      quickSwitcherOpen ||
+      importExportOpen,
     onCreate: (action) => {
       if (action.type === 'project' && tree.length === 0) {
         showFlash('Create an account first (Alt+A).')
@@ -421,7 +424,12 @@ export default function App() {
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
     onQuickSwitcher: () => {
-      if (dialog != null || lifecyclePrompt != null || deletePrompt != null) {
+      if (
+        dialog != null ||
+        lifecyclePrompt != null ||
+        deletePrompt != null ||
+        importExportOpen
+      ) {
         return
       }
       setQuickSwitcherOpen((open) => !open)
@@ -531,8 +539,7 @@ export default function App() {
         lessonsCount={lessons.length}
         onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
-        onExport={exportVault}
-        onImport={openImportPicker}
+        onOpenImportExport={() => setImportExportOpen(true)}
       />
 
       <input
@@ -1521,6 +1528,20 @@ export default function App() {
             applyLifecycleFollowUpPref(pref)
             setLifecyclePrompt(null)
           }}
+        />
+      )}
+
+      {importExportOpen && (
+        <ImportExportDialog
+          onExport={() => {
+            exportVault()
+            setImportExportOpen(false)
+          }}
+          onImport={() => {
+            setImportExportOpen(false)
+            openImportPicker()
+          }}
+          onClose={() => setImportExportOpen(false)}
         />
       )}
 

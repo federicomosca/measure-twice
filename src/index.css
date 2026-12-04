@@ -3266,6 +3266,26 @@ kbd {
   gap: 0.4rem;
 }
 
+.import-export-modal {
+  width: min(360px, 100%);
+}
+
+.import-export-lead {
+  margin: 0 0 0.85rem;
+  line-height: 1.45;
+}
+
+.import-export-actions {
+  display: flex;
+  gap: 0.55rem;
+  margin-bottom: 0.85rem;
+}
+
+.import-export-action.home-nav-icon {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .confirm-message {
   margin: 0 0 1rem;
   color: var(--ink-soft);

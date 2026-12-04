@@ -470,3 +470,38 @@ export function IconImport(props: IconProps) {
     </Svg>
   )
 }
+
+/**
+ * Import / Export — outline tray + dual arrows (up / down).
+ * Stroke style matches other outline kind icons (not the blank user PNG).
+ */
+export function IconImportExport(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M3 11.25v1.5A1.25 1.25 0 0 0 4.25 14h7.5A1.25 1.25 0 0 0 13 12.75v-1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5.5 9V3.25M5.5 3.25 3.85 4.9M5.5 3.25 7.15 4.9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10.5 3.25V9M10.5 9 8.85 7.35M10.5 9 12.15 7.35"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
