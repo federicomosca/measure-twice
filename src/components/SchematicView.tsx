@@ -61,7 +61,6 @@ export function SchematicView({
             </section>
           )}
           <section className="schematic-block">
-            {hot.length > 0 ? <h2 className="schematic-heading">Other</h2> : null}
             {rest.map((g) => (
               <SchematicProject
                 key={g.project.id}
