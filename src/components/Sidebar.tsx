@@ -65,20 +65,50 @@ function Chevron({ open }: { open: boolean }) {
   return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
 }
 
+/** Obsidian-style collapse — chevrons converging (Lucide chevrons-down-up). */
 function IconCollapse() {
   return (
     <svg className="toolbar-icon" viewBox="0 0 16 16" aria-hidden>
-      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.25" />
-      <path d="M5 8h6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+      <path
+        d="M4.5 10.75 8 7.25l3.5 3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.5 5.25 8 8.75l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
 
+/** Obsidian-style expand — chevrons diverging (Lucide chevrons-up-down). */
 function IconExpand() {
   return (
     <svg className="toolbar-icon" viewBox="0 0 16 16" aria-hidden>
-      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.25" />
-      <path d="M5 8h6M8 5v6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+      <path
+        d="M4.5 6.75 8 3.25l3.5 3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.5 9.25 8 12.75l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
