@@ -28,10 +28,7 @@ import {
 } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
 
-type FlatProject = TreeAccount['projects'][number] & {
-  accountId: string
-  accountColor: string
-}
+type FlatProject = TreeAccount['projects'][number]
 
 type AccountProjectGroup = {
   id: string
@@ -96,13 +93,9 @@ function groupProjectsByAccount(tree: TreeAccount[]): AccountProjectGroup[] {
       id: account.id,
       name: account.name,
       color: account.color,
-      projects: [...account.projects]
-        .map((project) => ({
-          ...project,
-          accountId: account.id,
-          accountColor: account.color,
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+      projects: [...account.projects].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+      ),
     }))
     .filter((group) => group.projects.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
@@ -470,11 +463,6 @@ export function Sidebar({
                   <button
                     type="button"
                     className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
-                    style={
-                      {
-                        ['--account-color']: project.accountColor,
-                      } as CSSProperties
-                    }
                     onClick={() => onSelect({ kind: 'project', id: project.id })}
                   >
                     <IconHotFlame className="kind-icon tree-hot-flame" />
@@ -528,11 +516,6 @@ export function Sidebar({
                     <button
                       type="button"
                       className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
-                      style={
-                        {
-                          ['--account-color']: project.accountColor,
-                        } as CSSProperties
-                      }
                       onClick={() => selectAndToggle('project', project.id)}
                     >
                       <IconProject className="kind-icon" />

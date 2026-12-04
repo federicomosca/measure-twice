@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import type { ArchivedProjectRow } from '../db/queries'
 import { formatTrackedDuration, sumTrackedMsForProject } from '../db/timeAndActivity'
 import { IconProject } from './KindIcons'
@@ -38,15 +37,7 @@ export function ArchiveView({
       ) : (
         <ul className="moc-items flat project-list archive-list">
           {projects.map((project) => (
-            <li
-              key={project.id}
-              className="archive-list-card"
-              style={
-                {
-                  ['--account-color']: project.account_color,
-                } as CSSProperties
-              }
-            >
+            <li key={project.id} className="archive-list-card">
               <button
                 type="button"
                 className="project-list-btn archive-project-btn"
