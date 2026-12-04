@@ -11,23 +11,28 @@ function itemFrontmatter(item: {
   title: string
   status: string
   top_priority: boolean
+  crm_artifact: string | null
   start_at: string | null
   end_at: string | null
   due_at: string | null
   projectName: string
 }): string {
-  return [
+  const lines = [
     '---',
     `project: "[[_${item.projectName}]]"`,
     'tags:',
     `  - ${item.status}`,
     `top_priority: ${item.top_priority}`,
+  ]
+  if (item.crm_artifact) lines.push(`crm_artifact: ${item.crm_artifact}`)
+  lines.push(
     `start: ${item.start_at ?? ''}`,
     `end: ${item.end_at ?? ''}`,
     `due: ${item.due_at ?? ''}`,
     '---',
     '',
-  ].join('\n')
+  )
+  return lines.join('\n')
 }
 
 /** Export a project as Markdown (share / USB). */

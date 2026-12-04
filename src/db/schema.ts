@@ -43,6 +43,22 @@ CREATE TABLE IF NOT EXISTS items (
   body TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
   item_type TEXT CHECK (item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr')),
+  crm_artifact TEXT CHECK (
+    crm_artifact IS NULL OR crm_artifact IN (
+      'plugin',
+      'custom_api_action',
+      'web_resource',
+      'form',
+      'view',
+      'ribbon_solution',
+      'workflow',
+      'business_rule',
+      'security_role',
+      'role',
+      'record_global_config',
+      'solution_component_generic'
+    )
+  ),
   top_priority INTEGER NOT NULL DEFAULT 0,
   source_item_id TEXT,
   start_at TEXT,
