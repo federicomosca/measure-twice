@@ -18,6 +18,7 @@ import { NoteEditorView, NotesListView } from './components/NotesView'
 import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
+import { AccountsListView } from './components/AccountsView'
 import { QuickSwitcher } from './components/QuickSwitcher'
 import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
@@ -256,7 +257,13 @@ export default function App() {
       lifecyclePrompt != null ||
       deletePrompt != null ||
       quickSwitcherOpen,
-    onCreate: setDialog,
+    onCreate: (action) => {
+      if (action.type === 'project' && tree.length === 0) {
+        showFlash('Create an account first (Alt+A).')
+        return
+      }
+      setDialog(action)
+    },
     onFlash: showFlash,
     onSal: openTodaySal,
     onLessons: () => navigate({ kind: 'lessons' }),
@@ -272,14 +279,19 @@ export default function App() {
   const notes = useMemo(() => (ready ? listNotes() : []), [ready, tick])
   const lessons = useMemo(() => (ready ? listLessons() : []), [ready, tick])
 
-  function handleCreateConfirm(value: string) {
+  function handleCreateConfirm(value: string, accountId?: string) {
     if (!dialog) return
     if (dialog.type === 'account') {
       const acc = createAccount(value)
       refresh()
       navigate({ kind: 'account', id: acc.id })
     } else if (dialog.type === 'project') {
-      const prj = createProject({ account_id: dialog.accountId, name: value })
+      const aid = accountId ?? dialog.accountId
+      if (!aid) {
+        showFlash('Pick an account for the project (or create one first).')
+        return
+      }
+      const prj = createProject({ account_id: aid, name: value })
       refresh()
       navigate({ kind: 'project', id: prj.id })
     } else if (dialog.type === 'tema') {
@@ -327,17 +339,17 @@ export default function App() {
         tree={tree}
         selection={selection}
         onSelect={navigate}
-        onCreateAccount={() => setDialog({ type: 'account' })}
-        onCreateProject={(accountId) => setDialog({ type: 'project', accountId })}
+        onCreateProject={(accountId) => {
+          if (tree.length === 0) {
+            showFlash('Create an account first (Alt+A).')
+            return
+          }
+          setDialog({ type: 'project', accountId })
+        }}
         onCreateTema={(projectId) => setDialog({ type: 'tema', projectId })}
         onCreateItem={(projectId, temaId) =>
           setDialog({ type: 'item', projectId, temaId })
         }
-        onMoveProject={(projectId, accountId) => {
-          moveProject(projectId, accountId)
-          refresh()
-          showFlash('Project moved')
-        }}
         onMoveTema={(temaId, projectId) => {
           moveTema(temaId, projectId)
           refresh()
@@ -670,6 +682,16 @@ export default function App() {
           />
         )}
 
+        {selection.kind === 'accounts' && (
+          <AccountsListView
+            tree={tree}
+            onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
+            backLabel={historyBackLabel ?? 'Next steps'}
+            onOpen={(id) => navigate({ kind: 'account', id })}
+            onCreate={() => setDialog({ type: 'account' })}
+          />
+        )}
+
         {selection.kind === 'account' && selectedAccount && (
           <div className="pane account-pane">
             <header className="pane-header">
@@ -677,8 +699,8 @@ export default function App() {
                 <PaneBackNav
                   kind="Account"
                   kindIcon={<IconAccount className="kind-icon" />}
-                  backLabel={historyBackLabel ?? 'Next steps'}
-                  onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
+                  backLabel={historyBackLabel ?? 'Accounts'}
+                  onBack={() => goBack(() => replaceNav({ kind: 'accounts' }))}
                 />
                 <TitleInput
                   value={selectedAccount.name}
@@ -708,7 +730,7 @@ export default function App() {
                       id: selectedAccount.id,
                       title: `Delete account “${selectedAccount.name}”?`,
                       message: `This permanently removes the account and ${plural(c.projects, 'project', 'projects')}, ${plural(c.temi, 'tema', 'temi')}, and ${plural(c.items, 'item', 'items')}.`,
-                      after: { kind: 'schematic' },
+                      after: { kind: 'accounts' },
                     })
                   }}
                 >
@@ -781,18 +803,17 @@ export default function App() {
           <ProjectView
             project={projectBundle.project}
             account={projectBundle.account}
+            accounts={tree}
             temi={projectBundle.temi}
             looseItems={projectBundle.looseItems}
-            onBackToAccount={
-              projectBundle.account
-                ? () =>
-                    goBack(() =>
-                      replaceNav({
-                        kind: 'account',
-                        id: projectBundle.account!.id,
-                      }),
-                    )
-                : undefined
+            onBack={() =>
+              goBack(() =>
+                replaceNav(
+                  projectBundle.account
+                    ? { kind: 'account', id: projectBundle.account.id }
+                    : { kind: 'schematic' },
+                ),
+              )
             }
             backLabel={
               historyBackLabel ?? projectBundle.account?.name ?? undefined
@@ -847,6 +868,11 @@ export default function App() {
                 start_date: start_date || null,
               })
               refresh()
+            }}
+            onAccountChange={(accountId) => {
+              moveProject(projectBundle.project.id, accountId)
+              refresh()
+              showFlash('Account updated')
             }}
           />
         )}
@@ -1129,7 +1155,7 @@ export default function App() {
 
       {dialog && (
         <CreateDialog
-          key={dialog.type}
+          key={`${dialog.type}:${dialog.type === 'project' ? dialog.accountId ?? '' : ''}`}
           title={
             dialog.type === 'account'
               ? 'New account'
@@ -1159,6 +1185,14 @@ export default function App() {
             dialog.type === 'note' ? formatNoteTitleNow() : undefined
           }
           allowEmptyUseInitial={dialog.type === 'note'}
+          accountOptions={
+            dialog.type === 'project' && !dialog.accountId
+              ? tree.map((a) => ({ id: a.id, name: a.name }))
+              : undefined
+          }
+          initialAccountId={
+            dialog.type === 'project' ? dialog.accountId : undefined
+          }
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}
         />

@@ -795,6 +795,32 @@ a {
   min-width: 0;
 }
 
+.tree-label-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tree-project-account {
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-list-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
 .tree-btn.account {
   font-weight: 600;
   font-size: 0.78rem;
@@ -1440,12 +1466,23 @@ h2 {
   color: var(--muted);
 }
 
-.inline-field input[type='date'] {
+.inline-field input[type='date'],
+.inline-field select {
   padding: 0.15rem 0.3rem;
   font-size: 0.8rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
+  color: var(--ink);
+}
+
+.modal label select {
+  padding: 0.45rem 0.55rem;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
 }
 
 .summary-field,

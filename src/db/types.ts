@@ -127,6 +127,7 @@ export type NavSelection =
   | { kind: 'lesson'; id: string }
   | { kind: 'sals' }
   | { kind: 'sal'; id: string }
+  | { kind: 'accounts' }
   | { kind: 'account'; id: string }
   | { kind: 'project'; id: string }
   | { kind: 'tema'; id: string }
