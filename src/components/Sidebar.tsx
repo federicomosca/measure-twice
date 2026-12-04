@@ -642,59 +642,49 @@ export function Sidebar({
                         onDragLeave={() => setDropTarget(null)}
                         onDrop={(e) => onDropProject(e, project.id)}
                       >
-                        {project.looseItems.length > 0 ? (
-                          <>
-                            <div className="tree-loose-label">
-                              <IconQuickItems className="kind-icon" />
-                              Quick Items
-                            </div>
-                            <div className="tree-children level-2">
-                              {project.looseItems.map((item) => (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                                  draggable
-                                  onDragStart={(e) => {
-                                    setPayload(e, {
-                                      kind: 'item',
-                                      id: item.id,
-                                    })
-                                  }}
-                                  onClick={() =>
-                                    onSelect({ kind: 'item', id: item.id })
-                                  }
-                                >
-                                  <ItemStatusIcon
-                                    status={item.status}
-                                    priority={item.top_priority}
-                                  />
-                                  <ItemTypeTag type={item.item_type} />
-                                  <span className="item-title">
-                                    {item.title}
-                                  </span>
-                                </button>
-                              ))}
-                              <button
-                                type="button"
-                                className="tree-btn add-inline"
-                                onClick={() => onCreateItem(project.id, null)}
-                              >
-                                <IconQuickItems className="kind-icon" />
-                                + Quick Item
-                              </button>
-                            </div>
-                          </>
-                        ) : (
+                        <div className="tree-row">
+                          <span className="tree-row-spacer" aria-hidden />
+                          <span className="tree-btn cluster tree-loose-label">
+                            <IconQuickItems className="kind-icon" />
+                            <span className="tree-label">Quick Items</span>
+                          </span>
                           <button
                             type="button"
-                            className="tree-btn add-inline"
+                            className="ghost tiny"
+                            title="New Quick Item"
                             onClick={() => onCreateItem(project.id, null)}
                           >
-                            <IconQuickItems className="kind-icon" />
-                            + Quick Item
+                            +
                           </button>
-                        )}
+                        </div>
+                        {project.looseItems.length > 0 ? (
+                          <div className="tree-children level-2">
+                            {project.looseItems.map((item) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                draggable
+                                onDragStart={(e) => {
+                                  setPayload(e, {
+                                    kind: 'item',
+                                    id: item.id,
+                                  })
+                                }}
+                                onClick={() =>
+                                  onSelect({ kind: 'item', id: item.id })
+                                }
+                              >
+                                <ItemStatusIcon
+                                  status={item.status}
+                                  priority={item.top_priority}
+                                />
+                                <ItemTypeTag type={item.item_type} />
+                                <span className="item-title">{item.title}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   )}

@@ -1144,7 +1144,28 @@ a {
   color: inherit;
 }
 
-.tree-loose-label,
+.tree-row-spacer {
+  flex: 0 0 auto;
+  width: 1rem;
+  min-width: 1rem;
+}
+
+/* Match Tema (cluster) weight/color; keep as non-button label in the tree row */
+.tree-loose-label.tree-btn.cluster {
+  pointer-events: none;
+  cursor: default;
+  color: var(--sidebar-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tree-loose-label.tree-btn.cluster .kind-icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--sidebar-text);
+  opacity: 1;
+}
+
 .tree-btn.add-inline {
   display: inline-flex;
   align-items: center;
@@ -1154,7 +1175,6 @@ a {
   padding: 0.15rem 0.45rem;
 }
 
-.tree-loose-label .kind-icon,
 .tree-btn.add-inline .kind-icon {
   width: 0.85rem;
   height: 0.85rem;
