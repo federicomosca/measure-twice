@@ -83,9 +83,11 @@ jobs:
             exit 0
           fi
           TAG="${GITHUB_REF_NAME}"
-          mkdir -p /tmp/mtco-upd
-          gh release download "$TAG" --pattern 'latest.json' --dir /tmp/mtco-upd || true
-          if [ ! -f /tmp/mtco-upd/latest.json ]; then
+          # Workspace-relative path: Windows Git Bash /tmp ≠ Node's D:\tmp
+          UPD_DIR=".ci-mtco-upd"
+          mkdir -p "$UPD_DIR"
+          gh release download "$TAG" --pattern 'latest.json' --dir "$UPD_DIR" || true
+          if [ ! -f "$UPD_DIR/latest.json" ]; then
             echo "No latest.json on release — skipping updater/ commit"
             exit 0
           fi
@@ -95,11 +97,12 @@ jobs:
           git checkout -B main origin/main
           mkdir -p updater
           # Rewrite github.com download URLs → API asset URLs (private-repo friendly with PAT)
+          export UPD_JSON="$UPD_DIR/latest.json"
           node <<'NODE'
           const fs = require('fs');
           const { execSync } = require('child_process');
           const tag = process.env.GITHUB_REF_NAME;
-          const j = JSON.parse(fs.readFileSync('/tmp/mtco-upd/latest.json', 'utf8'));
+          const j = JSON.parse(fs.readFileSync(process.env.UPD_JSON, 'utf8'));
           const release = JSON.parse(execSync(
             `gh api repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`,
             { encoding: 'utf8' },
