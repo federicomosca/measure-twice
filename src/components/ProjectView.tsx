@@ -17,6 +17,7 @@ type Props = {
   onCreateTema: () => void
   onCreateItem: (temaId: string | null) => void
   onExport: () => void
+  onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
 }
@@ -31,6 +32,7 @@ export function ProjectView({
   onCreateTema,
   onCreateItem,
   onExport,
+  onNameChange,
   onNotesChange,
   onStartDateChange,
 }: Props) {
@@ -44,7 +46,12 @@ export function ProjectView({
       <header className="pane-header">
         <div>
           <p className="eyebrow">{account?.name ?? 'Account'}</p>
-          <h1>{project.name}</h1>
+          <input
+            className="title-input"
+            value={project.name}
+            aria-label="Project name"
+            onChange={(e) => onNameChange(e.target.value)}
+          />
         </div>
         <div className="pane-actions">
           <button type="button" className="ghost" onClick={onExport}>

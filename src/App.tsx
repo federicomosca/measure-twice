@@ -520,7 +520,15 @@ export default function App() {
             <header className="pane-header">
               <div>
                 <p className="eyebrow">Account</p>
-                <h1>{selectedAccount.name}</h1>
+                <input
+                  className="title-input"
+                  value={selectedAccount.name}
+                  aria-label="Account name"
+                  onChange={(e) => {
+                    updateAccount(selectedAccount.id, { name: e.target.value })
+                    refresh()
+                  }}
+                />
               </div>
               <button
                 type="button"
@@ -612,6 +620,10 @@ export default function App() {
             onExport={() => {
               const file = exportProjectAsMarkdown(projectBundle.project.id)
               downloadTextFile(file.filename, file.content)
+            }}
+            onNameChange={(name) => {
+              updateProject(projectBundle.project.id, { name })
+              refresh()
             }}
             onNotesChange={(summary) => {
               updateProject(projectBundle.project.id, { summary })
