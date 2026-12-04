@@ -288,6 +288,56 @@ export default function App() {
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
 
+  const exportVault = useCallback(() => {
+    const { filename, content } = exportWorkspaceDump()
+    downloadJsonFile(filename, content)
+    showFlash(`Exported ${filename}`)
+  }, [showFlash])
+
+  const importVaultFromText = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text()
+        loadDatabaseFromBase64(text)
+        const fix = repairImportedAccounts()
+        const sal = migrateLeftoverSalProjects()
+        refresh()
+        navHistoryRef.current = []
+        setNavHistoryLen(0)
+        replaceNav({ kind: 'schematic' })
+        if (isDesktopApp()) {
+          setImportHint(false)
+          localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+        }
+        const bits = [
+          isDesktopApp()
+            ? `Imported ${file.name} into AppData`
+            : `Imported ${file.name} (this browser only)`,
+        ]
+        if (fix.moved) {
+          bits.push(`moved ${fix.moved} project(s) off Imported`)
+        }
+        if (sal.salsCreated) {
+          bits.push(
+            `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
+          )
+        }
+        showFlash(bits.join(' · '))
+      } catch (err) {
+        showFlash(
+          err instanceof Error
+            ? err.message
+            : 'Failed to import vault dump (.b64)',
+        )
+      }
+    },
+    [refresh, replaceNav, showFlash],
+  )
+
+  const openImportPicker = useCallback(() => {
+    importFileRef.current?.click()
+  }, [])
+
   useEffect(() => {
     if (!ready || !isDesktopApp() || !loadCheckOnStartup()) return
     let cancelled = false
@@ -481,6 +531,21 @@ export default function App() {
         lessonsCount={lessons.length}
         onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
+        onExport={exportVault}
+        onImport={openImportPicker}
+      />
+
+      <input
+        ref={importFileRef}
+        type="file"
+        accept=".b64,text/plain"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0] ?? null
+          e.target.value = ''
+          if (!file) return
+          await importVaultFromText(file)
+        }}
       />
 
       <main className="main">
@@ -630,69 +695,17 @@ export default function App() {
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => {
-                  const { filename, content } = exportWorkspaceDump()
-                  downloadJsonFile(filename, content)
-                  showFlash(`Exported ${filename}`)
-                }}
+                onClick={exportVault}
                 title="Export vault (.b64)"
                 aria-label="Export"
               >
                 <IconExport />
                 <span className="home-nav-label">Export</span>
               </button>
-              <input
-                ref={importFileRef}
-                type="file"
-                accept=".b64,text/plain"
-                hidden
-                onChange={async (e) => {
-                  const file = e.target.files?.[0] ?? null
-                  e.target.value = ''
-                  if (!file) return
-                  try {
-                    const text = await file.text()
-                    loadDatabaseFromBase64(text)
-                    const fix = repairImportedAccounts()
-                    const sal = migrateLeftoverSalProjects()
-                    refresh()
-                    navHistoryRef.current = []
-                    setNavHistoryLen(0)
-                    replaceNav({ kind: 'schematic' })
-                    if (isDesktopApp()) {
-                      setImportHint(false)
-                      localStorage.setItem(
-                        'mtco.desktop.importHintDismissed',
-                        '1',
-                      )
-                    }
-                    const bits = [
-                      isDesktopApp()
-                        ? `Imported ${file.name} into AppData`
-                        : `Imported ${file.name} (this browser only)`,
-                    ]
-                    if (fix.moved) {
-                      bits.push(`moved ${fix.moved} project(s) off Imported`)
-                    }
-                    if (sal.salsCreated) {
-                      bits.push(
-                        `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
-                      )
-                    }
-                    showFlash(bits.join(' · '))
-                  } catch (err) {
-                    showFlash(
-                      err instanceof Error
-                        ? err.message
-                        : 'Failed to import vault dump (.b64)',
-                    )
-                  }
-                }}
-              />
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => importFileRef.current?.click()}
+                onClick={openImportPicker}
                 title="Import"
                 aria-label="Import"
               >

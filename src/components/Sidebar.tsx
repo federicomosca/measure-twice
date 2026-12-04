@@ -10,6 +10,8 @@ import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
   IconBook,
+  IconExport,
+  IconImport,
   IconItem,
   IconPenLine,
   IconPipeline,
@@ -51,6 +53,10 @@ type Props = {
   onOpenNotes?: () => void
   /** Opens today’s SAL directly (sidebar SAL icon). */
   onOpenTodaySal?: () => void
+  /** Export vault dump (.b64). */
+  onExport?: () => void
+  /** Open file picker to import vault dump (.b64). */
+  onImport?: () => void
 }
 
 type DragPayload =
@@ -357,6 +363,8 @@ export function Sidebar({
   lessonsCount = 0,
   onOpenNotes,
   onOpenTodaySal,
+  onExport,
+  onImport,
 }: Props) {
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
@@ -518,25 +526,32 @@ export function Sidebar({
         <div className="brand-nav">
           <button
             type="button"
-            className={`nav-icon-btn ${
-              selection.kind === 'accounts' || selection.kind === 'account'
-                ? 'active'
-                : ''
-            }`}
-            onClick={() => onSelect({ kind: 'accounts' })}
-            title="Accounts"
-            aria-label="Accounts"
-          >
-            <IconAccount />
-          </button>
-          <button
-            type="button"
             className={`nav-icon-btn ${selection.kind === 'settings' ? 'active' : ''}`}
             onClick={() => onSelect({ kind: 'settings' })}
             title="Settings"
             aria-label="Settings"
           >
             <IconSettings />
+          </button>
+          <button
+            type="button"
+            className="nav-icon-btn"
+            onClick={() => onExport?.()}
+            disabled={!onExport}
+            title="Export"
+            aria-label="Export"
+          >
+            <IconExport />
+          </button>
+          <button
+            type="button"
+            className="nav-icon-btn"
+            onClick={() => onImport?.()}
+            disabled={!onImport}
+            title="Import"
+            aria-label="Import"
+          >
+            <IconImport />
           </button>
         </div>
       </div>
@@ -608,6 +623,19 @@ export function Sidebar({
           aria-label="Notes"
         >
           <IconPenLine />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${
+            selection.kind === 'accounts' || selection.kind === 'account'
+              ? 'active'
+              : ''
+          }`}
+          onClick={() => onSelect({ kind: 'accounts' })}
+          title="Accounts"
+          aria-label="Accounts"
+        >
+          <IconAccount />
         </button>
       </div>
 
