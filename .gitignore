@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+src-tauri/target
 
 # User data — never commit (local-only policy)
 *.sqlite

@@ -1,0 +1,52 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Windows installers (MSI + NSIS)
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
+          releaseName: MTCO ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
+          releaseBody: |
+            First Windows desktop release of MTCO.
+
+            **Install:** download the `.msi` or `-setup.exe` (NSIS) asset for your PC.
+            Prefer the NSIS `-setup.exe` for a simple per-user install.
+
+            **Data (local only):** `%APPDATA%\com.federicomosca.mtco\mtco.sqlite.v5.b64`
+            That folder survives app updates and reinstalls of the same identifier.
+          releaseDraft: false
+          prerelease: false
+          args: --bundles msi,nsis
