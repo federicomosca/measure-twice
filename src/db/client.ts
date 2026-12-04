@@ -73,11 +73,7 @@ function migrateSchema(database: Database): void {
   } catch {
     /* ignore */
   }
-  try {
-    database.run('ALTER TABLE temi ADD COLUMN stage TEXT')
-  } catch {
-    /* column already exists */
-  }
+  ensureTemaStageColumn(database)
   migrateTemaStagesFromItems(database)
   try {
     database.run(
@@ -89,6 +85,36 @@ function migrateSchema(database: Database): void {
   ensureDistinctAccountColors(database)
 }
 
+function tableHasColumn(
+  database: Database,
+  table: string,
+  column: string,
+): boolean {
+  const stmt = database.prepare(`PRAGMA table_info(${table})`)
+  let found = false
+  while (stmt.step()) {
+    const row = stmt.getAsObject() as { name?: string }
+    if (String(row.name) === column) {
+      found = true
+      break
+    }
+  }
+  stmt.free()
+  return found
+}
+
+/** Existing local dumps keep the old temi table; add stage before any query uses it. */
+function ensureTemaStageColumn(database: Database): void {
+  if (!tableHasColumn(database, 'temi', 'stage')) {
+    database.run('ALTER TABLE temi ADD COLUMN stage TEXT')
+  }
+  try {
+    database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Move legacy item.stage onto temi (most advanced among the tema’s items). */
 function migrateTemaStagesFromItems(database: Database): void {
   const rank = (s: string | null): number => {
@@ -98,21 +124,12 @@ function migrateTemaStagesFromItems(database: Database): void {
     return 0
   }
   try {
-    // Skip when items no longer expose stage (fresh schema).
-    const colStmt = database.prepare(`PRAGMA table_info(items)`)
-    let hasItemStage = false
-    while (colStmt.step()) {
-      const row = colStmt.getAsObject() as { name?: string }
-      if (String(row.name) === 'stage') {
-        hasItemStage = true
-        break
-      }
-    }
-    colStmt.free()
-    if (!hasItemStage) return
+    if (!tableHasColumn(database, 'temi', 'stage')) return
+    // Only copy from items when the legacy column still exists.
+    if (!tableHasColumn(database, 'items', 'stage')) return
 
     const temiStmt = database.prepare(
-      `SELECT id, stage FROM temi WHERE stage IS NULL OR stage = ''`,
+      `SELECT id FROM temi WHERE stage IS NULL OR stage = ''`,
     )
     const temi: Array<{ id: string }> = []
     while (temiStmt.step()) {
@@ -133,7 +150,6 @@ function migrateTemaStagesFromItems(database: Database): void {
         const r = itemStmt.getAsObject() as { stage: string; status: string }
         const stage = String(r.stage)
         const rnk = rank(stage)
-        // Prefer done items at equal rank via slight bonus.
         const score = rnk + (String(r.status) === 'done' ? 0.1 : 0)
         if (score > bestRank) {
           bestRank = score
@@ -232,27 +248,35 @@ export async function openDatabase(): Promise<Database> {
   if (saved) {
     db = new SQL.Database(base64ToUint8(saved))
     db.run('PRAGMA foreign_keys = ON')
-    db.run(SCHEMA_SQL) // additive IF NOT EXISTS for newer tables
-    migrateSchema(db)
+    applySchemaAndMigrate(db)
   } else {
     // One-time migrate from v4 dump if present
     const legacy = localStorage.getItem('mtco.sqlite.v4')
     if (legacy) {
       db = new SQL.Database(base64ToUint8(legacy))
       db.run('PRAGMA foreign_keys = ON')
-      db.run(SCHEMA_SQL)
-      migrateSchema(db)
+      applySchemaAndMigrate(db)
       persistDatabase()
     } else {
       db = new SQL.Database()
-      db.run(SCHEMA_SQL)
-      migrateSchema(db)
+      applySchemaAndMigrate(db)
       seedDatabase(db)
       persistDatabase()
     }
   }
 
   return db
+}
+
+/** SCHEMA_SQL is additive; never let a mid-script failure skip column migrations. */
+function applySchemaAndMigrate(database: Database): void {
+  try {
+    database.run(SCHEMA_SQL)
+  } catch {
+    // Older dumps can trip on indexes/constraints that reference columns
+    // added only in migrateSchema — continue and repair below.
+  }
+  migrateSchema(database)
 }
 
 export function getDatabase(): Database {
@@ -270,8 +294,7 @@ export function resetDatabase(): Database {
   if (!SQL) throw new Error('sql.js not loaded')
   if (db) db.close()
   db = new SQL.Database()
-  db.run(SCHEMA_SQL)
-  migrateSchema(db)
+  applySchemaAndMigrate(db)
   seedDatabase(db)
   persistDatabase()
   return db
@@ -290,8 +313,7 @@ export function loadDatabaseFromBase64(b64: string): Database {
   if (db) db.close()
   db = new SQL.Database(bytes)
   db.run('PRAGMA foreign_keys = ON')
-  db.run(SCHEMA_SQL)
-  migrateSchema(db)
+  applySchemaAndMigrate(db)
   persistDatabase()
   return db
 }

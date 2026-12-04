@@ -53,7 +53,6 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE INDEX IF NOT EXISTS idx_projects_account ON projects(account_id);
 CREATE INDEX IF NOT EXISTS idx_temi_project ON temi(project_id);
-CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage);
 CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id);
 CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
