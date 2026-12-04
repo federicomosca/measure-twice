@@ -1794,8 +1794,13 @@ h2 {
 }
 
 .home-nav-icon.nav-icon-btn {
-  width: 2rem;
-  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  height: auto;
+  min-height: 2rem;
+  padding: 0.3rem 0.55rem;
   color: var(--muted);
   border: 1px solid var(--line);
   background: var(--panel);
@@ -1804,6 +1809,14 @@ h2 {
 .home-nav-icon.nav-icon-btn:hover {
   color: var(--ink);
   background: var(--paper-2);
+}
+
+.home-nav-label {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .project-list-btn {

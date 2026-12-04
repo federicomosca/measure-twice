@@ -497,6 +497,7 @@ export default function App() {
                 aria-label="Pickup"
               >
                 <IconPickup />
+                <span className="home-nav-label">Pickup</span>
               </button>
               <button
                 type="button"
@@ -506,6 +507,7 @@ export default function App() {
                 aria-label="Pipeline"
               >
                 <IconPipeline />
+                <span className="home-nav-label">Pipeline</span>
               </button>
               <button
                 type="button"
@@ -515,6 +517,7 @@ export default function App() {
                 aria-label="Today’s SAL"
               >
                 <IconSal />
+                <span className="home-nav-label">Today’s SAL</span>
               </button>
               <button
                 type="button"
@@ -524,6 +527,7 @@ export default function App() {
                 aria-label="Knowledge"
               >
                 <IconKnowledge />
+                <span className="home-nav-label">Knowledge</span>
               </button>
               <button
                 type="button"
@@ -533,6 +537,7 @@ export default function App() {
                 aria-label="Learn"
               >
                 <IconBook />
+                <span className="home-nav-label">Learn</span>
               </button>
               <button
                 type="button"
@@ -542,6 +547,7 @@ export default function App() {
                 aria-label="Notes"
               >
                 <IconPenLine />
+                <span className="home-nav-label">Notes</span>
               </button>
               <button
                 type="button"
@@ -551,6 +557,7 @@ export default function App() {
                 aria-label="Last 7 days"
               >
                 <IconTimeline />
+                <span className="home-nav-label">Last 7 days</span>
               </button>
               <button
                 type="button"
@@ -560,6 +567,7 @@ export default function App() {
                 aria-label="Accounts"
               >
                 <IconAccount />
+                <span className="home-nav-label">Accounts</span>
               </button>
               <button
                 type="button"
@@ -569,6 +577,7 @@ export default function App() {
                 aria-label="Settings"
               >
                 <IconSettings />
+                <span className="home-nav-label">Settings</span>
               </button>
               <button
                 type="button"
@@ -581,6 +590,7 @@ export default function App() {
                 aria-label="Export"
               >
                 <IconExport />
+                <span className="home-nav-label">Export</span>
               </button>
               <input
                 ref={importFileRef}
@@ -627,6 +637,7 @@ export default function App() {
                 aria-label="Import"
               >
                 <IconImport />
+                <span className="home-nav-label">Import</span>
               </button>
             </div>
             <div className="shortcuts-card">
