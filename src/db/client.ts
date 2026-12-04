@@ -66,6 +66,78 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  ensureDistinctAccountColors(database)
+}
+
+/** Seed / repair distinct colors so migrated dumps aren’t all the default blue. */
+function ensureDistinctAccountColors(database: Database): void {
+  const seedColors: Record<string, string> = {
+    'acc-nord': '#4f8f6e',
+    'acc-blu': '#3d6ea8',
+    'acc-agri': '#c46a3a',
+    'acc-int': '#5c6b7a',
+  }
+  for (const [id, color] of Object.entries(seedColors)) {
+    try {
+      database.run(`UPDATE accounts SET color = :color WHERE id = :id`, {
+        ':id': id,
+        ':color': color,
+      })
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const palette = [
+    '#c9a227',
+    '#4f8f6e',
+    '#3d6ea8',
+    '#8b5a9e',
+    '#c46a3a',
+    '#2a9d8f',
+    '#b03a5b',
+    '#5c6b7a',
+  ]
+  const defaultColor = '#3d6ea8'
+  try {
+    const stmt = database.prepare(
+      `SELECT id, color FROM accounts ORDER BY name COLLATE NOCASE`,
+    )
+    const rows: Array<{ id: string; color: string }> = []
+    while (stmt.step()) {
+      const r = stmt.getAsObject() as { id: string; color: string }
+      rows.push({ id: String(r.id), color: String(r.color || defaultColor) })
+    }
+    stmt.free()
+
+    const seedIds = new Set(Object.keys(seedColors))
+    const needs = rows.filter(
+      (r) => !seedIds.has(r.id) && (r.color === defaultColor || !r.color),
+    )
+    // Only redistribute when several non-seed accounts share the migration default.
+    if (needs.length <= 1) return
+
+    const used = new Set(
+      rows
+        .filter((r) => seedIds.has(r.id) || r.color !== defaultColor)
+        .map((r) => r.color),
+    )
+    let pi = 0
+    for (const acc of needs) {
+      while (pi < palette.length * 2 && used.has(palette[pi % palette.length])) {
+        pi += 1
+      }
+      const color = palette[pi % palette.length]
+      pi += 1
+      used.add(color)
+      database.run(`UPDATE accounts SET color = :color WHERE id = :id`, {
+        ':id': acc.id,
+        ':color': color,
+      })
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function openDatabase(): Promise<Database> {

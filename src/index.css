@@ -853,14 +853,22 @@ a {
   color: var(--ink);
 }
 
-.account-color-field {
-  align-items: center;
+.account-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.15rem 0 0.35rem;
+}
+
+.account-list-card .project-list-btn {
+  width: 100%;
 }
 
 .account-color-swatches {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.3rem;
+  padding: 0 0.15rem 0.1rem 1.85rem;
 }
 
 .account-color-swatch {

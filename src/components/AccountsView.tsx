@@ -1,4 +1,5 @@
 import type { TreeAccount } from '../db/types'
+import { ACCOUNT_COLORS } from '../db/types'
 import { formatTrackedDuration, sumTrackedMsForAccount } from '../db/timeAndActivity'
 import { IconAccount } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
@@ -9,6 +10,7 @@ type ListProps = {
   backLabel?: string
   onOpen: (accountId: string) => void
   onCreate: () => void
+  onColorChange: (accountId: string, color: string) => void
 }
 
 export function AccountsListView({
@@ -17,6 +19,7 @@ export function AccountsListView({
   backLabel = 'Workspace',
   onOpen,
   onCreate,
+  onColorChange,
 }: ListProps) {
   return (
     <div className="pane">
@@ -41,9 +44,9 @@ export function AccountsListView({
       {tree.length === 0 ? (
         <p className="empty-hint">No accounts yet. Create one to get started.</p>
       ) : (
-        <ul className="moc-items flat project-list">
+        <ul className="moc-items flat project-list account-list">
           {tree.map((account) => (
-            <li key={account.id}>
+            <li key={account.id} className="account-list-card">
               <button
                 type="button"
                 className="project-list-btn"
@@ -66,6 +69,29 @@ export function AccountsListView({
                   {formatTrackedDuration(sumTrackedMsForAccount(account.id))}
                 </span>
               </button>
+              <div
+                className="account-color-swatches"
+                role="listbox"
+                aria-label={`${account.name} color`}
+              >
+                {ACCOUNT_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`account-color-swatch ${
+                      account.color === c ? 'on' : ''
+                    }`}
+                    style={{ background: c }}
+                    aria-label={c}
+                    aria-selected={account.color === c}
+                    title="Account color"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onColorChange(account.id, c)
+                    }}
+                  />
+                ))}
+              </div>
             </li>
           ))}
         </ul>

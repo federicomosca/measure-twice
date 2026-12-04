@@ -927,6 +927,39 @@ export function getLatestSalBefore(day: string): Sal | null {
   return rows[0] ? mapSal(rows[0]) : null
 }
 
+function salEntryHasContent(entry: SalEntry): boolean {
+  return (
+    entry.hot ||
+    entry.developments ||
+    entry.uat ||
+    entry.in_production ||
+    entry.closed ||
+    Boolean(entry.notes.trim())
+  )
+}
+
+function salHasContent(salId: string, body = ''): boolean {
+  if (body.trim()) return true
+  return listSalEntries(salId).some(salEntryHasContent)
+}
+
+/**
+ * Prefer the latest prior SAL that actually has notes/flags/body.
+ * Skips empty auto-created shells (e.g. Dec 3 empty) so Dec 2 content carries to today.
+ */
+export function getLatestSalBeforeWithContent(day: string): Sal | null {
+  const rows = allRows(
+    `SELECT * FROM sals
+     WHERE substr(day, 1, 10) < :day
+     ORDER BY day DESC, created_at DESC`,
+    { ':day': day },
+  ).map(mapSal)
+  for (const sal of rows) {
+    if (salHasContent(sal.id, sal.body)) return sal
+  }
+  return rows[0] ?? null
+}
+
 /**
  * Copy tiles from a previous SAL onto a new one (statuses, notes, colors, order).
  * Skips projects that no longer exist; syncSalEntries fills any new projects after.
@@ -940,10 +973,14 @@ export function cloneSalEntriesFrom(
   const liveProjectIds = new Set(
     allRows(`SELECT id FROM projects`).map((r) => String(r.id)),
   )
+  const existing = new Set(
+    listSalEntries(targetSalId).map((e) => e.project_id),
+  )
   const db = getDatabase()
   let cloned = 0
   for (const entry of source) {
     if (!liveProjectIds.has(entry.project_id)) continue
+    if (existing.has(entry.project_id)) continue
     db.run(
       `INSERT INTO sal_entries (
         id, sal_id, project_id, hot, developments, uat, in_production, closed,
@@ -971,6 +1008,91 @@ export function cloneSalEntriesFrom(
   return cloned
 }
 
+/**
+ * Fill blank tiles / empty body on target from source (does not overwrite user edits).
+ * Field-wise: only copies notes/flags that are empty/false on the target.
+ * Returns how many tiles were inserted or updated (+1 if body filled).
+ */
+export function carryForwardSalContent(
+  sourceSalId: string,
+  targetSalId: string,
+): number {
+  const sourceSal = getSal(sourceSalId)
+  const targetSal = getSal(targetSalId)
+  if (!sourceSal || !targetSal) return 0
+
+  let changed = 0
+  if (!targetSal.body.trim() && sourceSal.body.trim()) {
+    const db = getDatabase()
+    const updated_at = nowIso()
+    db.run(
+      `UPDATE sals SET body = :body, updated_at = :updated_at WHERE id = :id`,
+      {
+        ':id': targetSalId,
+        ':body': sourceSal.body,
+        ':updated_at': updated_at,
+      },
+    )
+    changed += 1
+  }
+
+  changed += cloneSalEntriesFrom(sourceSalId, targetSalId)
+
+  const sourceByProject = new Map(
+    listSalEntries(sourceSalId).map((e) => [e.project_id, e]),
+  )
+  const db = getDatabase()
+  for (const dest of listSalEntries(targetSalId)) {
+    const src = sourceByProject.get(dest.project_id)
+    if (!src || !salEntryHasContent(src)) continue
+
+    const next = {
+      hot: dest.hot || src.hot,
+      developments: dest.developments || src.developments,
+      uat: dest.uat || src.uat,
+      in_production: dest.in_production || src.in_production,
+      closed: dest.closed || src.closed,
+      notes: dest.notes.trim() ? dest.notes : src.notes,
+      color: dest.color,
+      sort_order: dest.sort_order,
+    }
+    const same =
+      next.hot === dest.hot &&
+      next.developments === dest.developments &&
+      next.uat === dest.uat &&
+      next.in_production === dest.in_production &&
+      next.closed === dest.closed &&
+      next.notes === dest.notes
+    if (same) continue
+
+    db.run(
+      `UPDATE sal_entries SET
+        hot = :hot,
+        developments = :developments,
+        uat = :uat,
+        in_production = :in_production,
+        closed = :closed,
+        notes = :notes,
+        color = :color,
+        sort_order = :sort_order
+      WHERE id = :id`,
+      {
+        ':id': dest.id,
+        ':hot': next.hot ? 1 : 0,
+        ':developments': next.developments ? 1 : 0,
+        ':uat': next.uat ? 1 : 0,
+        ':in_production': next.in_production ? 1 : 0,
+        ':closed': next.closed ? 1 : 0,
+        ':notes': next.notes,
+        ':color': next.color,
+        ':sort_order': next.sort_order,
+      },
+    )
+    changed += 1
+  }
+  return changed
+}
+
 /** Create today's SAL only if missing; otherwise return the existing one. */
 export function getOrCreateTodaySal(): {
   sal: Sal
@@ -978,13 +1100,19 @@ export function getOrCreateTodaySal(): {
   prefilled: boolean
 } {
   const day = todayLocalDay()
+  const previous = getLatestSalBeforeWithContent(day)
   const existing = getSalForDay(day)
   if (existing) {
+    // Repair incomplete today shells that skipped a contentful prior SAL.
+    let prefilled = false
+    if (previous) {
+      prefilled = carryForwardSalContent(previous.id, existing.id) > 0
+    }
     syncSalEntries(existing.id)
-    return { sal: existing, created: false, prefilled: false }
+    persistDatabase()
+    return { sal: getSal(existing.id)!, created: false, prefilled }
   }
 
-  const previous = getLatestSalBefore(day)
   const id = uuid()
   const created_at = nowIso()
   const title = `${day} SAL`
@@ -1000,10 +1128,10 @@ export function getOrCreateTodaySal(): {
       ':updated_at': created_at,
     },
   )
-  // Prefill tiles from the previous SAL (Obsidian: clone last SAL forward).
+  // Prefill tiles from the latest contentful prior SAL (Obsidian-style).
   let prefilled = false
   if (previous) {
-    prefilled = cloneSalEntriesFrom(previous.id, id) > 0 || Boolean(previous.body)
+    prefilled = carryForwardSalContent(previous.id, id) > 0 || Boolean(previous.body)
   }
   // Add any projects that did not exist on the previous SAL.
   syncSalEntries(id)

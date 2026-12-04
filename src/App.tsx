@@ -82,7 +82,6 @@ import {
   updateTema,
 } from './db/queries'
 import type { Item, NavSelection, TreeAccount } from './db/types'
-import { ACCOUNT_COLORS } from './db/types'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -234,7 +233,9 @@ export default function App() {
         ? prefilled
           ? 'Created today’s SAL (carried forward from previous)'
           : 'Created today’s SAL'
-        : 'Opened today’s SAL',
+        : prefilled
+          ? 'Opened today’s SAL (filled from previous)'
+          : 'Opened today’s SAL',
     )
   }, [navigate, refresh, showFlash])
 
@@ -692,6 +693,10 @@ export default function App() {
             backLabel={historyBackLabel ?? 'Next steps'}
             onOpen={(id) => navigate({ kind: 'account', id })}
             onCreate={() => setDialog({ type: 'account' })}
+            onColorChange={(id, color) => {
+              updateAccount(id, { color })
+              refresh()
+            }}
           />
         )}
 
@@ -741,30 +746,6 @@ export default function App() {
                 </button>
               </div>
             </header>
-
-            <div className="meta-row meta-row-edit">
-              <span className="inline-field account-color-field">
-                <span>Color</span>
-                <div className="account-color-swatches" role="listbox" aria-label="Account color">
-                  {ACCOUNT_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`account-color-swatch ${
-                        selectedAccount.color === c ? 'on' : ''
-                      }`}
-                      style={{ background: c }}
-                      aria-label={c}
-                      aria-selected={selectedAccount.color === c}
-                      onClick={() => {
-                        updateAccount(selectedAccount.id, { color: c })
-                        refresh()
-                      }}
-                    />
-                  ))}
-                </div>
-              </span>
-            </div>
 
             <label className="summary-field">
               <span>NOTES</span>
