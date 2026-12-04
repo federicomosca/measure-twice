@@ -405,8 +405,8 @@ export function Sidebar({
           className={`side-icon-btn ${selection.kind === 'scratch' ? 'active' : ''}`}
           onClick={() => onQuickNote?.()}
           disabled={!onQuickNote}
-          title="Today’s Quick Note"
-          aria-label="Today’s Quick Note"
+          title="Today’s Daily Note"
+          aria-label="Today’s Daily Note"
         >
           <IconPenLine />
         </button>

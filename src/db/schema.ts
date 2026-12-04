@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
-  /** Optional project link — null = scratch / Quick Note. */
+  /** Optional project link — null = scratch / Daily Note. */
   project_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

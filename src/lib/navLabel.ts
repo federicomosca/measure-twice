@@ -31,7 +31,7 @@ export function navTitle(sel: NavSelection): string {
     case 'notes':
       return 'Notes'
     case 'scratch':
-      return 'Quick Note'
+      return 'Daily Note'
     case 'note':
       return getNote(sel.id)?.title || 'Note'
     case 'lessons':

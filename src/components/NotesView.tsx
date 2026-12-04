@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import type { Note } from '../db/types'
-import { formatDateTime, formatQuickNoteTitle } from '../lib/formatDate'
+import {
+  formatDateTime,
+  formatLegacyQuickNoteTitle,
+  formatQuickNoteTitle,
+} from '../lib/formatDate'
 import { IconPage, IconPlus, IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
@@ -22,8 +26,11 @@ export function NotesListView({
   onBack,
 }: ListProps) {
   const { todayNote, otherNotes } = useMemo(() => {
-    const todayTitle = formatQuickNoteTitle()
-    const todayNote = notes.find((n) => n.title === todayTitle) ?? null
+    const todayTitles = new Set([
+      formatQuickNoteTitle(),
+      formatLegacyQuickNoteTitle(),
+    ])
+    const todayNote = notes.find((n) => todayTitles.has(n.title)) ?? null
     const otherNotes = notes.filter((n) => n.id !== todayNote?.id)
     return { todayNote, otherNotes }
   }, [notes])
@@ -53,7 +60,7 @@ export function NotesListView({
           </span>
           <IconPage className="kind-icon" />
           <span className="notes-daily-btn-label">
-            <strong>Today’s Quick Note</strong>
+            <strong>Today’s Daily Note</strong>
             {todayNote ? (
               <span className="muted small">{todayNote.title}</span>
             ) : (

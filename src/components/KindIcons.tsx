@@ -252,7 +252,7 @@ export function IconPage(props: IconProps) {
   )
 }
 
-/** Quick Note — Federico’s dog-ear page (quicknote-icon-user.png) */
+/** Daily Note — Federico’s dog-ear page (quicknote-icon-user.png) */
 export function IconPenLine(props: IconProps) {
   return (
     <Svg {...props}>

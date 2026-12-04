@@ -283,8 +283,8 @@ export default function App() {
     navigate({ kind: 'note', id: note.id })
     showFlash(
       created
-        ? 'Created today’s Quick Note'
-        : 'Opened today’s Quick Note',
+        ? 'Created today’s Daily Note'
+        : 'Opened today’s Daily Note',
     )
   }, [navigate, refresh, showFlash])
 
@@ -498,7 +498,7 @@ export default function App() {
                 Notes
               </button>
               <button type="button" className="ghost" onClick={openQuickNote}>
-                Today’s Quick Note
+                Today’s Daily Note
               </button>
               <button
                 type="button"
@@ -559,7 +559,7 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>L</kbd> Lessons
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>N</kbd> Quick Note
+                  <kbd>Alt</kbd>+<kbd>N</kbd> Daily Note
                 </li>
                 <li>
                   <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
@@ -567,7 +567,7 @@ export default function App() {
               </ul>
               <p className="muted small">
                 Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
-                (creates only if none exists for today). Alt+N opens today’s Quick
+                (creates only if none exists for today). Alt+N opens today’s Daily
                 Note the same way. Alt+O opens the quick switcher (chosen over
                 Ctrl/Cmd+O/P so it does not fight browser Open/Print).
               </p>
