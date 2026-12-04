@@ -45,6 +45,7 @@ import { TitleInput } from './components/TitleInput'
 import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import { loadDatabaseFromBase64, openDatabase } from './db/client'
 import { isDesktopApp } from './db/desktopStore'
+import { appendCrashLog } from './lib/crashLog'
 import {
   downloadJsonFile,
   exportWorkspaceDump,
@@ -230,7 +231,9 @@ export default function App() {
           setImportHint(true)
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to load database')
+        const msg = e instanceof Error ? e.message : 'Failed to load database'
+        setError(msg)
+        void appendCrashLog('ERROR', `openDatabase failed: ${msg}`)
       }
     })()
     return () => {

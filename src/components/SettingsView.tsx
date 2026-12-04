@@ -5,6 +5,7 @@ import {
   downloadJsonFile,
   exportWorkspaceDump,
 } from '../db/exportJson'
+import { getCrashLogPath } from '../lib/crashLog'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import {
   loadUatFollowUpPref,
@@ -30,12 +31,14 @@ export function SettingsView({
   const { spellcheck, setSpellcheck } = useSpellcheck()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
+  const [logPath, setLogPath] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const desktop = isDesktopApp()
 
   useEffect(() => {
     if (!desktop) return
     void getDesktopDataDir().then(setDataDir)
+    void getCrashLogPath().then(setLogPath)
   }, [desktop])
 
   const setPref = (pref: UatFollowUpPref) => {
@@ -207,6 +210,12 @@ export function SettingsView({
             Data folder: <code>{dataDir}</code>
             <br />
             Database file: <code>mtco.sqlite.v5.b64</code>
+            <br />
+            Crash log:{' '}
+            <code>{logPath ?? `${dataDir}\\mtco.log`}</code>
+            <br />
+            After a crash, send that <code>mtco.log</code> file (email/USB) —
+            nothing is uploaded automatically.
           </p>
         ) : null}
         <p className="muted small">

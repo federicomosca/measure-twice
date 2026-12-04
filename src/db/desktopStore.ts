@@ -1,3 +1,5 @@
+import { appendCrashLog } from '../lib/crashLog'
+
 /** Tauri IPC without importing `@tauri-apps/api` (keeps Vite/browser recoverable). */
 type TauriInternals = {
   invoke: <T>(
@@ -36,6 +38,7 @@ export async function loadDesktopDbDump(): Promise<string | null> {
     return await invokeDesktop<string | null>('load_db_dump')
   } catch (err) {
     console.error('MTCO: failed to load desktop DB dump', err)
+    void logDesktopError('load_db_dump', err)
     return null
   }
 }
@@ -46,6 +49,7 @@ export async function saveDesktopDbDump(data: string): Promise<void> {
     await invokeDesktop('save_db_dump', { data })
   } catch (err) {
     console.error('MTCO: failed to save desktop DB dump', err)
+    void logDesktopError('save_db_dump', err)
   }
 }
 
@@ -53,7 +57,13 @@ export async function getDesktopDataDir(): Promise<string | null> {
   if (!isDesktopApp()) return null
   try {
     return await invokeDesktop<string>('get_data_dir')
-  } catch {
+  } catch (err) {
+    void logDesktopError('get_data_dir', err)
     return null
   }
+}
+
+async function logDesktopError(cmd: string, err: unknown): Promise<void> {
+  const detail = err instanceof Error ? err.message : String(err)
+  await appendCrashLog('ERROR', `Tauri ${cmd}: ${detail}`)
 }
