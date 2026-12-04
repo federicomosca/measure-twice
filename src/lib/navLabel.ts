@@ -44,6 +44,8 @@ export function navTitle(sel: NavSelection): string {
       const sal = getSal(sel.id)
       return sal ? `SAL ${sal.day}` : 'SAL'
     }
+    case 'accounts':
+      return 'Accounts'
     case 'account':
       return getAccount(sel.id)?.name || 'Account'
     case 'project':

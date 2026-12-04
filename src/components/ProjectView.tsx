@@ -14,10 +14,10 @@ import { TitleInput } from './TitleInput'
 type Props = {
   project: Project
   account: Account | null
+  accounts: Account[]
   temi: Array<Tema & { items: Item[] }>
   looseItems: Item[]
-  /** History Back; crumbs use onOpenAccount for tree ascent. */
-  onBackToAccount?: () => void
+  onBack: () => void
   backLabel?: string
   onOpenAccount?: () => void
   onOpenItem: (id: string) => void
@@ -29,15 +29,17 @@ type Props = {
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
+  onAccountChange: (accountId: string) => void
 }
 
 export function ProjectView({
   project,
   account,
+  accounts,
   temi,
   looseItems,
-  onBackToAccount,
-  backLabel,
+  onBack,
+  backLabel = 'Workspace',
   onOpenAccount,
   onOpenItem,
   onOpenTema,
@@ -48,6 +50,7 @@ export function ProjectView({
   onNameChange,
   onNotesChange,
   onStartDateChange,
+  onAccountChange,
 }: Props) {
   const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
     (i) => i.status === 'todo',
@@ -58,22 +61,17 @@ export function ProjectView({
     <div className="pane project-pane">
       <header className="pane-header">
         <div>
-          {account && onBackToAccount ? (
-            <PaneBackNav
-              kind="Project"
-              kindIcon={<IconProject className="kind-icon" />}
-              backLabel={backLabel ?? account.name}
-              onBack={onBackToAccount}
-              crumbs={[
-                {
-                  label: account.name,
-                  onClick: onOpenAccount ?? onBackToAccount,
-                },
-              ]}
-            />
-          ) : (
-            <p className="eyebrow">{account?.name ?? 'Account'}</p>
-          )}
+          <PaneBackNav
+            kind="Project"
+            kindIcon={<IconProject className="kind-icon" />}
+            backLabel={backLabel}
+            onBack={onBack}
+            crumbs={
+              account && onOpenAccount
+                ? [{ label: account.name, onClick: onOpenAccount }]
+                : []
+            }
+          />
           <TitleInput
             value={project.name}
             aria-label="Project name"
@@ -93,6 +91,20 @@ export function ProjectView({
       </header>
 
       <div className="meta-row meta-row-edit">
+        <label className="inline-field">
+          <span>Account</span>
+          <select
+            value={project.account_id}
+            aria-label="Project account"
+            onChange={(e) => onAccountChange(e.target.value)}
+          >
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="inline-field">
           <span>Start</span>
           <input

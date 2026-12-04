@@ -4,7 +4,7 @@ import type { NavSelection } from '../db/types'
 
 export type ShortcutCreate =
   | { type: 'account' }
-  | { type: 'project'; accountId: string }
+  | { type: 'project'; accountId?: string }
   | { type: 'tema'; projectId: string }
   | { type: 'item'; projectId: string; temaId: string | null }
   | { type: 'note' }
@@ -102,14 +102,11 @@ export function useAppShortcuts({
       }
 
       if (key === 'p') {
-        const accountId = resolveAccountId(selection)
-        if (!accountId) {
-          onFlash?.(
-            'Open an account (or one of its projects) to create a project. Or press Alt+A.',
-          )
-          return
-        }
-        onCreate({ type: 'project', accountId })
+        // Account optional — CreateDialog picks one when not in context.
+        onCreate({
+          type: 'project',
+          accountId: resolveAccountId(selection) ?? undefined,
+        })
         return
       }
 
