@@ -33,7 +33,6 @@ export function AccountsListView({
             onBack={onBack}
           />
           <h1>Accounts</h1>
-          <p className="muted small">Clients — open one to manage its projects</p>
         </div>
         <div className="pane-actions">
           <button type="button" onClick={onCreate}>
