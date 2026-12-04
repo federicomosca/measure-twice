@@ -314,6 +314,11 @@ a {
   color: var(--sidebar-muted);
 }
 
+.nav-icon-btn .kind-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
 .nav-icon-btn:hover {
   color: var(--sidebar-text);
   background: var(--sidebar-hover);
@@ -352,18 +357,18 @@ a {
 }
 
 /**
- * Two equal rows × 3 buttons spanning the full sidebar width.
+ * Three columns spanning the full sidebar width (7 primary nav icons).
  * Cells stretch; buttons may be rectangular — no fixed squares / side gaps.
  */
 .sidebar-nav-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
   gap: 0.3rem;
   padding: 0.4rem 0.65rem 0.45rem;
   border-bottom: 1px solid var(--line);
-  /* Keep overall block ~1.5× a single full-width icon row */
-  height: calc((var(--sidebar-w, 15.5rem) - 1.3rem - 0.6rem) / 3 * 1.5 + 0.85rem);
+  /* ~2.25× a single full-width icon row (3 rows of equal cells) */
+  height: calc((var(--sidebar-w, 15.5rem) - 1.3rem - 0.6rem) / 3 * 2.25 + 1.05rem);
   box-sizing: border-box;
 }
 
