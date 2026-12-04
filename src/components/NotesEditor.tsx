@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useSpellcheck } from '../hooks/useSpellcheck'
 import { notesHtmlToMarkdown, notesMarkdownToHtml } from '../lib/notesFormat'
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 /**
  * Note editor with real list formatting (bullets, nested levels).
  * Tab / Shift+Tab indent and outdent list items; stored as markdown.
+ * Spellcheck follows Settings (default off).
  */
 export function NotesEditor({
   value,
@@ -22,6 +24,7 @@ export function NotesEditor({
   'aria-label': ariaLabel = 'Note',
   autoFocus = false,
 }: Props) {
+  const { spellcheck } = useSpellcheck()
   const ref = useRef<HTMLDivElement>(null)
   const lastEmitted = useRef(value)
   const focused = useRef(false)
@@ -74,6 +77,7 @@ export function NotesEditor({
       aria-multiline="true"
       aria-label={ariaLabel}
       data-placeholder={placeholder}
+      spellCheck={spellcheck}
       style={{ minHeight }}
       onFocus={() => {
         focused.current = true

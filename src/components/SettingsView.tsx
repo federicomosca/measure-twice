@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { loadDatabaseFromBase64 } from '../db/client'
+import { useSpellcheck } from '../hooks/useSpellcheck'
 import {
   loadUatFollowUpPref,
   saveUatFollowUpPref,
@@ -21,6 +22,7 @@ export function SettingsView({
   onDataLoaded,
 }: Props) {
   const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
+  const { spellcheck, setSpellcheck } = useSpellcheck()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -71,6 +73,44 @@ export function SettingsView({
                 name="theme-pref"
                 checked={theme === opt.value}
                 onChange={() => onThemeChange(opt.value)}
+              />
+              <span>
+                <strong>{opt.label}</strong>
+                <span className="muted small">{opt.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <h2 style={{ marginTop: '1.25rem' }}>Spellcheck</h2>
+        <p className="muted small">
+          Browser spellcheck in note editors. Default is off — Italian notes are often
+          marked wrong by an English dictionary.
+        </p>
+        <div className="settings-options">
+          {(
+            [
+              {
+                value: false,
+                label: 'Off',
+                hint: 'Recommended for Italian notes',
+              },
+              {
+                value: true,
+                label: 'On',
+                hint: 'Use the browser dictionary',
+              },
+            ] as const
+          ).map((opt) => (
+            <label
+              key={String(opt.value)}
+              className={`settings-option ${spellcheck === opt.value ? 'on' : ''}`}
+            >
+              <input
+                type="radio"
+                name="spellcheck-pref"
+                checked={spellcheck === opt.value}
+                onChange={() => setSpellcheck(opt.value)}
               />
               <span>
                 <strong>{opt.label}</strong>
