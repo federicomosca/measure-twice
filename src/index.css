@@ -1815,13 +1815,23 @@ h2 {
 
 .archive-list-card {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  width: 100%;
 }
 
 .archive-list-card .archive-project-btn {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  width: auto; /* override .moc-items button { width: 100% } */
+}
+
+.archive-list-card .archive-restore-btn {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+  align-self: center;
 }
 
 .archive-project-main {
@@ -1830,8 +1840,17 @@ h2 {
   align-items: flex-start;
   gap: 0.1rem;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
   text-align: left;
+  overflow: hidden;
+}
+
+.archive-project-main strong {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .meta-row {

@@ -54,7 +54,7 @@ export function ArchiveView({
               </button>
               <button
                 type="button"
-                className="ghost"
+                className="ghost archive-restore-btn"
                 onClick={() => onRestore(project.id)}
               >
                 Restore
