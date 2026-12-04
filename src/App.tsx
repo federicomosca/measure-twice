@@ -24,6 +24,8 @@ import {
   IconTema,
   IconTimeline,
   IconTrash,
+  IconTreeCollapsed,
+  IconTreeExpanded,
 } from './components/KindIcons'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
@@ -1268,9 +1270,11 @@ export default function App() {
                   saveTemaNotesOpenPref(next)
                 }}
               >
-                <span className={`chevron ${temaNotesOpen ? 'open' : ''}`}>
-                  ▸
-                </span>
+                {temaNotesOpen ? (
+                  <IconTreeExpanded className="chevron kind-icon open" />
+                ) : (
+                  <IconTreeCollapsed className="chevron kind-icon" />
+                )}
                 <span>Notes</span>
               </button>
               {temaNotesOpen ? (

@@ -11,6 +11,8 @@ import {
   IconProject,
   IconQuickItems,
   IconTrash,
+  IconTreeCollapsed,
+  IconTreeExpanded,
 } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
@@ -53,7 +55,8 @@ function repositoryHref(raw: string): string {
 }
 
 function Chevron({ open }: { open: boolean }) {
-  return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
+  const Icon = open ? IconTreeExpanded : IconTreeCollapsed
+  return <Icon className={`chevron kind-icon ${open ? 'open' : ''}`} />
 }
 
 export function ProjectView({

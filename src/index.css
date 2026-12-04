@@ -1925,13 +1925,16 @@ a {
 
 .chevron {
   display: inline-block;
-  font-size: 0.65rem;
-  transition: transform 100ms ease;
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
   color: inherit;
+  vertical-align: middle;
 }
 
-.chevron.open {
-  transform: rotate(90deg);
+.chevron.kind-icon {
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .dot {
@@ -2327,8 +2330,8 @@ textarea {
 }
 
 .moc-tema-row .twisty .chevron {
-  font-size: 1.05rem;
-  line-height: 1;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .moc-cluster {

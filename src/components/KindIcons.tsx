@@ -316,6 +316,44 @@ export function IconCollapse(props: IconProps) {
   )
 }
 
+/**
+ * List-tree twisty collapsed (points right) — Federico
+ * (collapse-expand-collapsed-user.png). Outline rounded triangle.
+ */
+export function IconTreeCollapsed(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M4.2 3.55 12.15 8 4.2 12.45Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
+/**
+ * List-tree twisty expanded (points down) — Federico
+ * (collapse-expand-expanded-user.png). Outline rounded triangle.
+ */
+export function IconTreeExpanded(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M3.55 4.2 8 12.15 12.45 4.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
 /** Quick Items — Federico’s cross mark (quick-items-icon-user.png) */
 export function IconQuickItems(props: IconProps) {
   return (

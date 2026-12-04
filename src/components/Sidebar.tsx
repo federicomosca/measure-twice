@@ -24,6 +24,8 @@ import {
   IconSettings,
   IconTema,
   IconTimeline,
+  IconTreeCollapsed,
+  IconTreeExpanded,
 } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
 
@@ -82,7 +84,8 @@ function ItemStatusIcon({
 }
 
 function Chevron({ open }: { open: boolean }) {
-  return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
+  const Icon = open ? IconTreeExpanded : IconTreeCollapsed
+  return <Icon className={`chevron kind-icon ${open ? 'open' : ''}`} />
 }
 
 /** Visual Account groups with projects A–Z inside each (Account stays an attribute). */
