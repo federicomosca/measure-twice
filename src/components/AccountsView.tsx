@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef, useState } from 'react'
 import type { TreeAccount } from '../db/types'
 import { ACCOUNT_COLORS } from '../db/types'
 import { formatTrackedDuration, sumTrackedMsForAccount } from '../db/timeAndActivity'
@@ -52,11 +53,6 @@ export function AccountsListView({
                 className="project-list-btn"
                 onClick={() => onOpen(account.id)}
               >
-                <span
-                  className="tree-account-dot"
-                  style={{ background: account.color }}
-                  aria-hidden
-                />
                 <IconAccount className="kind-icon" />
                 <span className="account-list-text">
                   <strong>{account.name}</strong>
@@ -69,33 +65,89 @@ export function AccountsListView({
                   {formatTrackedDuration(sumTrackedMsForAccount(account.id))}
                 </span>
               </button>
-              <div
-                className="account-color-swatches"
-                role="listbox"
-                aria-label={`${account.name} color`}
-              >
-                {ACCOUNT_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`account-color-swatch ${
-                      account.color === c ? 'on' : ''
-                    }`}
-                    style={{ background: c }}
-                    aria-label={c}
-                    aria-selected={account.color === c}
-                    title="Account color"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onColorChange(account.id, c)
-                    }}
-                  />
-                ))}
-              </div>
+              <AccountColorPicker
+                value={account.color}
+                label={`${account.name} color`}
+                onChange={(color) => onColorChange(account.id, color)}
+              />
             </li>
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+/** Same UI as the old SAL tile color control: round swatch → palette popover. */
+function AccountColorPicker({
+  value,
+  label,
+  onChange,
+}: {
+  value: string
+  label: string
+  onChange: (color: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div className="sal-color-picker account-color-picker" ref={rootRef}>
+      <button
+        type="button"
+        className="sal-color-swatch-btn"
+        title="Account color"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={(e) => {
+          e.stopPropagation()
+          setOpen((v) => !v)
+        }}
+        style={{ background: value }}
+      />
+      {open ? (
+        <div
+          id={menuId}
+          className="sal-color-menu"
+          role="listbox"
+          aria-label={label}
+        >
+          {ACCOUNT_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`sal-color-option ${c === value ? 'on' : ''}`}
+              style={{ background: c }}
+              aria-label={c}
+              aria-selected={c === value}
+              onClick={(e) => {
+                e.stopPropagation()
+                onChange(c)
+                setOpen(false)
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
