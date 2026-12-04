@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
+import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
   IconBook,
-  IconBrand,
   IconItem,
   IconPage,
   IconPenLine,
@@ -243,9 +243,14 @@ export function Sidebar({
           className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'home' })}
         >
-          <IconBrand
+          <img
             className="brand-logo"
+            src={mtcoLogo}
+            alt=""
             title="MTCO — measure twice, cut once"
+            width={24}
+            height={24}
+            draggable={false}
           />
           <span className="brand-mark">MTCO</span>
         </button>

@@ -202,10 +202,12 @@ a {
 }
 
 .brand-logo {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.5rem;
+  height: 1.5rem;
   flex: 0 0 auto;
-  color: var(--ink);
+  border-radius: 0.28rem;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-mark {

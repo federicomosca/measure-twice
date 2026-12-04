@@ -316,29 +316,3 @@ export function IconCollapse(props: IconProps) {
   )
 }
 
-/**
- * Brand mark — measure twice, cut once:
- * two short horizontal marks + a thin cut stroke.
- */
-export function IconBrand(props: IconProps) {
-  return (
-    <Svg {...props}>
-      {/* measure */}
-      <path
-        d="M2.5 5.2h7.2M2.5 8h7.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-      {/* cut */}
-      <path
-        d="M12.2 3.2 13.4 12.8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.15"
-        strokeLinecap="round"
-      />
-    </Svg>
-  )
-}
