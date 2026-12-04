@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS temi (
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
+  stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT ''
 );
@@ -40,7 +41,6 @@ CREATE TABLE IF NOT EXISTS items (
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
-  stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
   item_type TEXT CHECK (item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr')),
   top_priority INTEGER NOT NULL DEFAULT 0,
   source_item_id TEXT,
@@ -53,10 +53,10 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE INDEX IF NOT EXISTS idx_projects_account ON projects(account_id);
 CREATE INDEX IF NOT EXISTS idx_temi_project ON temi(project_id);
+CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage);
 CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id);
 CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
-CREATE INDEX IF NOT EXISTS idx_items_stage ON items(stage);
 
 CREATE TABLE IF NOT EXISTS time_entries (
   id TEXT PRIMARY KEY,

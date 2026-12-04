@@ -32,16 +32,16 @@ export function seedDatabase(db: Database): void {
   )
 
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, created_at, updated_at) VALUES
+    `INSERT INTO temi (id, project_id, title, notes, stage, created_at, updated_at) VALUES
       ('tem-sess1', 'prj-crm', 'first session',
-        'Kickoff and first tasks toward demo.', :c1, :c1),
+        'Kickoff and first tasks toward demo.', 'sviluppo', :c1, :c1),
       ('tem-uat', 'prj-caa', 'UAT prep',
-        'Environment checklist and UAT scripts.', :c2, :c2),
-      ('tem-mig', 'prj-caa', '365 migration', '', :c3, :c3),
+        'Environment checklist and UAT scripts.', 'collaudo', :c2, :c2),
+      ('tem-mig', 'prj-caa', '365 migration', '', 'produzione', :c3, :c3),
       ('tem-sync', 'prj-tim', 'master-data sync sprint',
-        'Field mapping and API retries.', :c4, :c4),
+        'Field mapping and API retries.', 'sviluppo', :c4, :c4),
       ('tem-audit', 'prj-iso', 'audit prep',
-        'Internal audit notes — fictional seed.', :c5, :c5)`,
+        'Internal audit notes — fictional seed.', 'sviluppo', :c5, :c5)`,
     {
       ':c1': day('2026-12-03', '16:21:00'),
       ':c2': day('2026-11-20', '11:00:00'),
@@ -58,7 +58,6 @@ export function seedDatabase(db: Database): void {
     title: string
     body: string
     status: string
-    stage: string | null
     top_priority: number
     at: string
     updated?: string
@@ -72,7 +71,6 @@ export function seedDatabase(db: Database): void {
       title: 'email server farm for new organization',
       body: 'Request organization creation and demo access.\n\nChecklist:\n- test environment\n- trial users',
       status: 'todo',
-      stage: 'sviluppo',
       top_priority: 1,
       at: day('2026-12-03', '16:27:00'),
     },
@@ -83,7 +81,6 @@ export function seedDatabase(db: Database): void {
       title: 'build CRM Marketing app shell',
       body: 'First navigable shell: account → project → tema → item.',
       status: 'todo',
-      stage: 'sviluppo',
       top_priority: 1,
       at: day('2026-12-03', '16:27:00'),
       updated: day('2026-12-03', '16:40:00'),
@@ -95,7 +92,6 @@ export function seedDatabase(db: Database): void {
       title: 'prepare customer demo',
       body: '',
       status: 'todo',
-      stage: 'collaudo',
       top_priority: 0,
       at: day('2026-12-03', '16:28:00'),
     },
@@ -106,7 +102,6 @@ export function seedDatabase(db: Database): void {
       title: 'write UAT test scripts',
       body: 'Cover login, campaign, and publishing.',
       status: 'done',
-      stage: 'collaudo',
       top_priority: 0,
       at: day('2026-11-21', '10:00:00'),
       updated: day('2026-11-28', '17:00:00'),
@@ -118,7 +113,6 @@ export function seedDatabase(db: Database): void {
       title: 'align UAT environment',
       body: '',
       status: 'suspended',
-      stage: 'collaudo',
       top_priority: 0,
       at: day('2026-11-22', '09:30:00'),
       updated: day('2026-11-25', '12:00:00'),
@@ -130,7 +124,6 @@ export function seedDatabase(db: Database): void {
       title: '365 mailbox migration plan',
       body: 'Phases: inventory, pilot, cutover.',
       status: 'done',
-      stage: 'produzione',
       top_priority: 0,
       at: day('2026-11-06', '15:00:00'),
       updated: day('2026-11-18', '11:00:00'),
@@ -142,7 +135,6 @@ export function seedDatabase(db: Database): void {
       title: 'update campaign MoC summary',
       body: 'Project-root item (no tema).',
       status: 'todo',
-      stage: null,
       top_priority: 0,
       at: day('2026-12-01', '08:00:00'),
     },
@@ -153,7 +145,6 @@ export function seedDatabase(db: Database): void {
       title: 'map TIM master-data fields',
       body: 'Tax ID, VAT, legal address.',
       status: 'done',
-      stage: 'produzione',
       top_priority: 0,
       at: day('2026-10-16', '10:00:00'),
       updated: day('2026-10-20', '16:00:00'),
@@ -165,7 +156,6 @@ export function seedDatabase(db: Database): void {
       title: 'handle TIM API retries',
       body: '',
       status: 'todo',
-      stage: 'sviluppo',
       top_priority: 0,
       at: day('2026-10-18', '11:00:00'),
     },
@@ -176,7 +166,6 @@ export function seedDatabase(db: Database): void {
       title: 'update internal security policy',
       body: 'Internal seed only — no real data.',
       status: 'todo',
-      stage: 'sviluppo',
       top_priority: 0,
       at: day('2026-11-02', '09:00:00'),
     },
@@ -185,10 +174,10 @@ export function seedDatabase(db: Database): void {
   const stmt = db.prepare(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      stage, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       $id, $project_id, $tema_id, $title, $body, $status,
-      $stage, $top_priority, NULL, $start_at, NULL, NULL, $created_at, $updated_at
+      $top_priority, NULL, $start_at, NULL, NULL, $created_at, $updated_at
     )`,
   )
 
@@ -200,7 +189,6 @@ export function seedDatabase(db: Database): void {
       $title: item.title,
       $body: item.body,
       $status: item.status,
-      $stage: item.stage,
       $top_priority: item.top_priority,
       $start_at: item.at,
       $created_at: item.at,

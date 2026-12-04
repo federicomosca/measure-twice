@@ -7,7 +7,7 @@ import {
   wikiTarget,
 } from '../lib/frontmatter'
 import { scrubSecrets } from '../lib/scrubSecrets'
-import type { ItemStage, ItemStatus } from './types'
+import type { ItemStatus, TemaStage } from './types'
 import { getDatabase, persistDatabase } from './client'
 
 export type ImportFile = { path: string; content: string }
@@ -39,11 +39,20 @@ function statusFromTags(tags: string[]): ItemStatus {
   return 'todo'
 }
 
-function stageFromFm(data: Record<string, unknown>): ItemStage | null {
+function stageFromFm(data: Record<string, unknown>): TemaStage | null {
+  const raw = asString(data.stage).toLowerCase()
+  if (raw === 'sviluppo' || raw === 'collaudo' || raw === 'produzione') return raw
   if (asBool(data.produzione)) return 'produzione'
   if (asBool(data.collaudo)) return 'collaudo'
   if (asBool(data.sviluppo)) return 'sviluppo'
   return null
+}
+
+function stageRank(s: TemaStage | null): number {
+  if (s === 'sviluppo') return 1
+  if (s === 'collaudo') return 2
+  if (s === 'produzione') return 3
+  return 0
 }
 
 function findProjectsRoot(files: ImportFile[]): string | null {
@@ -234,14 +243,16 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
     const createdRaw = asString(data.created_at) || nowIso()
     const created =
       createdRaw.length === 10 ? `${createdRaw}T00:00:00` : createdRaw
+    const temaStage = stageFromFm(data)
     run(
-      `INSERT INTO temi (id, project_id, title, notes, created_at, updated_at)
-       VALUES (:id, :project_id, :title, :notes, :created_at, :updated_at)`,
+      `INSERT INTO temi (id, project_id, title, notes, stage, created_at, updated_at)
+       VALUES (:id, :project_id, :title, :notes, :stage, :created_at, :updated_at)`,
       {
         ':id': temaId,
         ':project_id': projectId,
         ':title': title,
         ':notes': scrubSecrets(body.trim()).slice(0, 8000),
+        ':stage': temaStage,
         ':created_at': created,
         ':updated_at': created,
       },
@@ -296,10 +307,10 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
 
     run(
       `INSERT INTO items (
-        id, project_id, tema_id, title, body, status, stage, top_priority,
+        id, project_id, tema_id, title, body, status, top_priority,
         start_at, end_at, due_at, created_at, updated_at
       ) VALUES (
-        :id, :project_id, :tema_id, :title, :body, :status, :stage, :top_priority,
+        :id, :project_id, :tema_id, :title, :body, :status, :top_priority,
         :start_at, :end_at, :due_at, :created_at, :updated_at
       )`,
       {
@@ -309,7 +320,6 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
         ':title': title,
         ':body': scrubSecrets(body.trim()).slice(0, 20000),
         ':status': status,
-        ':stage': stage,
         ':top_priority': asBool(data.top_priority) ? 1 : 0,
         ':start_at': start,
         ':end_at': end || null,
@@ -318,6 +328,26 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
         ':updated_at': nowIso(),
       },
     )
+    // Legacy item frontmatter stage → promote onto Tema (most advanced wins).
+    if (temaId && stage) {
+      const curStmt = db.prepare(`SELECT stage FROM temi WHERE id = :id`)
+      curStmt.bind({ ':id': temaId })
+      let curMapped: TemaStage | null = null
+      if (curStmt.step()) {
+        const raw = curStmt.getAsObject().stage
+        const s = raw == null || raw === '' ? null : String(raw)
+        if (s === 'sviluppo' || s === 'collaudo' || s === 'produzione') {
+          curMapped = s
+        }
+      }
+      curStmt.free()
+      if (stageRank(stage) > stageRank(curMapped)) {
+        run(`UPDATE temi SET stage = :stage WHERE id = :id`, {
+          ':id': temaId,
+          ':stage': stage,
+        })
+      }
+    }
     report.items += 1
   }
 

@@ -10,7 +10,6 @@ function yamlEscape(value: string): string {
 function itemFrontmatter(item: {
   title: string
   status: string
-  stage: string | null
   top_priority: boolean
   start_at: string | null
   end_at: string | null
@@ -22,7 +21,6 @@ function itemFrontmatter(item: {
     `project: "[[_${item.projectName}]]"`,
     'tags:',
     `  - ${item.status}`,
-    `stage: ${item.stage ?? ''}`,
     `top_priority: ${item.top_priority}`,
     `start: ${item.start_at ?? ''}`,
     `end: ${item.end_at ?? ''}`,
@@ -74,6 +72,7 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
     parts.push('---')
     parts.push(`project: "[[_${project.name}]]"`)
     parts.push('type: tema')
+    parts.push(`stage: ${tema.stage ?? ''}`)
     parts.push(`created_at: ${tema.created_at}`)
     parts.push('---')
     parts.push('')

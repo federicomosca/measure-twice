@@ -1,4 +1,4 @@
-import type { ItemStage, Tema, TreeAccount } from '../db/types'
+import type { Tema, TemaStage, TreeAccount } from '../db/types'
 import { IconTema } from './KindIcons'
 
 type Props = {
@@ -7,7 +7,7 @@ type Props = {
   onBack: () => void
 }
 
-const COLUMNS: { stage: ItemStage; label: string }[] = [
+const COLUMNS: { stage: TemaStage; label: string }[] = [
   { stage: 'sviluppo', label: 'DEV' },
   { stage: 'collaudo', label: 'UAT' },
 ]
@@ -15,27 +15,24 @@ const COLUMNS: { stage: ItemStage; label: string }[] = [
 type PipelineTema = Tema & {
   projectName: string
   accountName: string
-  doneCount: number
+  openCount: number
 }
 
-/** Temi that have at least one done item at the given stage. */
+/** Temi whose stage matches the column (sviluppo → DEV, collaudo → UAT). */
 function temiForStage(
   tree: TreeAccount[],
-  stage: ItemStage,
+  stage: TemaStage,
 ): PipelineTema[] {
   const out: PipelineTema[] = []
   for (const account of tree) {
     for (const project of account.projects) {
       for (const tema of project.temi) {
-        const doneAtStage = tema.items.filter(
-          (item) => item.status === 'done' && item.stage === stage,
-        )
-        if (doneAtStage.length === 0) continue
+        if (tema.stage !== stage) continue
         out.push({
           ...tema,
           projectName: project.name,
           accountName: account.name,
-          doneCount: doneAtStage.length,
+          openCount: tema.items.filter((item) => item.status === 'todo').length,
         })
       }
     }
@@ -55,7 +52,7 @@ export function PipelineView({ tree, onOpenTema, onBack }: Props) {
           </button>
           <h1>Pipeline</h1>
           <p className="muted small">
-            Temi with done work · DEV → UAT — what to carry forward
+            Temi by stage · DEV → UAT — what to carry forward
           </p>
         </div>
       </header>
@@ -80,8 +77,8 @@ export function PipelineView({ tree, onOpenTema, onBack }: Props) {
                           {tema.accountName} · {tema.projectName}
                         </span>
                         <span className="muted small">
-                          {tema.doneCount}{' '}
-                          {tema.doneCount === 1 ? 'done item' : 'done items'}
+                          {tema.openCount}{' '}
+                          {tema.openCount === 1 ? 'open item' : 'open items'}
                         </span>
                       </span>
                     </button>

@@ -9,9 +9,9 @@ import { parseItemType } from '../lib/itemType'
 import type {
   Account,
   Item,
-  ItemStage,
   ItemStatus,
   ItemType,
+  TemaStage,
   Lesson,
   Note,
   Project,
@@ -60,6 +60,13 @@ function mapProject(r: Record<string, SqlValue>): Project {
   }
 }
 
+function mapStage(v: SqlValue): TemaStage | null {
+  if (v == null || v === '') return null
+  const s = String(v)
+  if (s === 'sviluppo' || s === 'collaudo' || s === 'produzione') return s
+  return null
+}
+
 function mapTema(r: Record<string, SqlValue>): Tema {
   const created_at = String(r.created_at)
   const updated = r.updated_at == null || r.updated_at === '' ? created_at : String(r.updated_at)
@@ -68,16 +75,10 @@ function mapTema(r: Record<string, SqlValue>): Tema {
     project_id: String(r.project_id),
     title: String(r.title),
     notes: String(r.notes ?? ''),
+    stage: mapStage(r.stage),
     created_at,
     updated_at: updated,
   }
-}
-
-function mapStage(v: SqlValue): ItemStage | null {
-  if (v == null || v === '') return null
-  const s = String(v)
-  if (s === 'sviluppo' || s === 'collaudo' || s === 'produzione') return s
-  return null
 }
 
 function mapItem(r: Record<string, SqlValue>): Item {
@@ -88,7 +89,6 @@ function mapItem(r: Record<string, SqlValue>): Item {
     title: String(r.title),
     body: String(r.body ?? ''),
     status: String(r.status) as ItemStatus,
-    stage: mapStage(r.stage),
     item_type: parseItemType(r.item_type),
     top_priority: bool(Number(r.top_priority)),
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
@@ -336,18 +336,24 @@ export function createProject(input: {
   return getProject(id)!
 }
 
-export function createTema(project_id: string, title: string, notes = ''): Tema {
+export function createTema(
+  project_id: string,
+  title: string,
+  notes = '',
+  stage: TemaStage | null = null,
+): Tema {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, created_at, updated_at)
-     VALUES (:id, :project_id, :title, :notes, :created_at, :updated_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, stage, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :stage, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
       ':title': title.trim(),
       ':notes': notes,
+      ':stage': stage,
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -358,18 +364,19 @@ export function createTema(project_id: string, title: string, notes = ''): Tema 
 
 export function updateTema(
   id: string,
-  patch: Partial<Pick<Tema, 'title' | 'notes'>>,
+  patch: Partial<Pick<Tema, 'title' | 'notes' | 'stage'>>,
 ): Tema {
   const current = getTema(id)
   if (!current) throw new Error('Tema not found')
   const next = { ...current, ...patch, updated_at: nowIso() }
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
       ':notes': next.notes,
+      ':stage': next.stage,
       ':updated_at': next.updated_at,
     },
   )
@@ -392,7 +399,6 @@ export function createItem(input: {
   title: string
   body?: string
   status?: ItemStatus
-  stage?: ItemStage | null
   item_type?: ItemType | null
   source_item_id?: string | null
 }): Item {
@@ -402,10 +408,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      stage, item_type, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      item_type, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :stage, :item_type, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :item_type, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -414,7 +420,6 @@ export function createItem(input: {
       ':title': input.title.trim(),
       ':body': input.body ?? '',
       ':status': input.status ?? 'todo',
-      ':stage': input.stage ?? null,
       ':item_type': input.item_type ?? null,
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
@@ -434,7 +439,6 @@ export function updateItem(
       | 'title'
       | 'body'
       | 'status'
-      | 'stage'
       | 'item_type'
       | 'top_priority'
       | 'tema_id'
@@ -469,7 +473,6 @@ export function updateItem(
       title = :title,
       body = :body,
       status = :status,
-      stage = :stage,
       item_type = :item_type,
       top_priority = :top_priority,
       tema_id = :tema_id,
@@ -482,7 +485,6 @@ export function updateItem(
       ':title': next.title,
       ':body': next.body,
       ':status': next.status,
-      ':stage': next.stage,
       ':item_type': next.item_type,
       ':top_priority': next.top_priority ? 1 : 0,
       ':tema_id': next.tema_id,

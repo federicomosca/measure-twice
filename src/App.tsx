@@ -95,7 +95,7 @@ import {
   updateProject,
   updateTema,
 } from './db/queries'
-import type { Item, NavSelection, TreeAccount } from './db/types'
+import type { Item, NavSelection, TemaStage, TreeAccount } from './db/types'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -130,6 +130,12 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
 
+const TEMA_STAGES: { value: TemaStage; label: string }[] = [
+  { value: 'sviluppo', label: 'Development' },
+  { value: 'collaudo', label: 'UAT' },
+  { value: 'produzione', label: 'Production' },
+]
+
 export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -147,6 +153,8 @@ export default function App() {
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
+  const selectionRef = useRef<NavSelection>(selection)
+  selectionRef.current = selection
   const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(() => {
@@ -156,16 +164,17 @@ export default function App() {
 
   /** Push current view, then open next (Obsidian-like history). */
   const navigate = useCallback((next: NavSelection) => {
-    setSelection((curr) => {
-      if (navKey(curr) === navKey(next)) return curr
-      navHistoryRef.current = [...navHistoryRef.current, curr]
-      setNavHistoryLen(navHistoryRef.current.length)
-      return next
-    })
+    const curr = selectionRef.current
+    if (navKey(curr) === navKey(next)) return
+    navHistoryRef.current = [...navHistoryRef.current, curr]
+    setNavHistoryLen(navHistoryRef.current.length)
+    selectionRef.current = next
+    setSelection(next)
   }, [])
 
   /** Change selection without pushing (delete-after, seed reset). */
   const replaceNav = useCallback((next: NavSelection) => {
+    selectionRef.current = next
     setSelection(next)
   }, [])
 
@@ -179,6 +188,7 @@ export default function App() {
     const prev = stack[stack.length - 1]!
     navHistoryRef.current = stack.slice(0, -1)
     setNavHistoryLen(navHistoryRef.current.length)
+    selectionRef.current = prev
     setSelection(prev)
   }, [])
 
@@ -1023,6 +1033,27 @@ export default function App() {
             <p className="tracked-total muted">
               tracked {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
             </p>
+            <div className="prop-row tema-stage-row">
+              <div className="prop-key">stage</div>
+              <div className="prop-val">
+                {TEMA_STAGES.map((s) => (
+                  <label key={s.value} className="check">
+                    <input
+                      type="checkbox"
+                      checked={selectedTema.stage === s.value}
+                      onChange={() => {
+                        updateTema(selectedTema.id, {
+                          stage:
+                            selectedTema.stage === s.value ? null : s.value,
+                        })
+                        refresh()
+                      }}
+                    />
+                    {s.label}
+                  </label>
+                ))}
+              </div>
+            </div>
             <label className="body-field">
               <span>Notes</span>
               <NotesEditor

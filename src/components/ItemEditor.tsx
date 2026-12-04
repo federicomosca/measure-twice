@@ -14,7 +14,7 @@ import {
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
 } from '../lib/formatDate'
-import type { Account, Item, ItemStage, ItemStatus, Project, Tema } from '../db/types'
+import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
 import { ITEM_TYPES } from '../lib/itemType'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconItem, IconTrash } from './KindIcons'
@@ -51,12 +51,6 @@ const STATUSES: { value: ItemStatus; label: string }[] = [
   { value: 'todo', label: 'To do' },
   { value: 'done', label: 'Done' },
   { value: 'suspended', label: 'Suspended' },
-]
-
-const STAGES: { value: ItemStage; label: string }[] = [
-  { value: 'sviluppo', label: 'Development' },
-  { value: 'collaudo', label: 'UAT' },
-  { value: 'produzione', label: 'Production' },
 ]
 
 function parseEntryMs(iso: string): number {
@@ -438,26 +432,6 @@ export function ItemEditor({
                   type="checkbox"
                   checked={item.status === s.value}
                   onChange={() => onChange({ status: s.value })}
-                />
-                {s.label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="prop-row">
-          <div className="prop-key">stage</div>
-          <div className="prop-val">
-            {STAGES.map((s) => (
-              <label key={s.value} className="check">
-                <input
-                  type="checkbox"
-                  checked={item.stage === s.value}
-                  onChange={() =>
-                    onChange({
-                      stage: item.stage === s.value ? null : s.value,
-                    })
-                  }
                 />
                 {s.label}
               </label>

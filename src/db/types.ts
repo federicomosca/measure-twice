@@ -1,7 +1,7 @@
 export type ItemStatus = 'todo' | 'done' | 'suspended'
 
-/** Pipeline item: sviluppo → collaudo → produzione (vista dedicata in slice successiva). */
-export type ItemStage = 'sviluppo' | 'collaudo' | 'produzione'
+/** Tema lifecycle stage: sviluppo → collaudo → produzione (Pipeline DEV/UAT). */
+export type TemaStage = 'sviluppo' | 'collaudo' | 'produzione'
 
 /** Work kind — UI: Bug fix / Evo / CR. */
 export type ItemType = 'bug_fix' | 'evo' | 'cr'
@@ -80,6 +80,8 @@ export type Tema = {
   project_id: string
   title: string
   notes: string
+  /** null = unset; drives Pipeline DEV/UAT. */
+  stage: TemaStage | null
   created_at: string
   updated_at: string
 }
@@ -91,8 +93,6 @@ export type Item = {
   title: string
   body: string
   status: ItemStatus
-  /** null = non assegnato; un solo stadio. */
-  stage: ItemStage | null
   /** null = unset; bug_fix | evo | cr. */
   item_type: ItemType | null
   top_priority: boolean

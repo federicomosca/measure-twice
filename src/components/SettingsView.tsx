@@ -124,9 +124,10 @@ export function SettingsView({
       <section className="moc-section">
         <h2>Lifecycle follow-up</h2>
         <p className="muted small">
-          When you mark a Development item Done, MTCO can create “portare in ambiente
-          di collaudo”. When you mark a UAT item Done, it can create “portare in
-          ambiente di produzione”. Choose how that prompt behaves.
+          When you mark an item Done in a Development Tema, MTCO can create “portare
+          in ambiente di collaudo” and move the Tema to UAT. When the Tema is in UAT,
+          it can create “portare in ambiente di produzione” and move it to Production.
+          Choose how that prompt behaves.
         </p>
         <div className="settings-options">
           {(

@@ -1,5 +1,5 @@
-import { createItem } from '../db/queries'
-import type { Item, ItemStage } from '../db/types'
+import { createItem, getTema, updateTema } from '../db/queries'
+import type { Item, TemaStage } from '../db/types'
 import { logActivity } from '../db/timeAndActivity'
 import {
   loadUatFollowUpPref,
@@ -13,7 +13,8 @@ export type LifecycleFollowUpPlan = {
   kind: LifecycleFollowUpKind
   title: string
   body: string
-  stage: ItemStage
+  /** Next Tema stage after accepting the follow-up. */
+  stage: TemaStage
   prompt: string
 }
 
@@ -22,8 +23,12 @@ export function planLifecycleFollowUp(
   nextStatus: string | undefined,
 ): LifecycleFollowUpPlan | null {
   if (nextStatus !== 'done' || item.status === 'done') return null
+  if (!item.tema_id) return null
 
-  if (item.stage === 'sviluppo') {
+  const tema = getTema(item.tema_id)
+  if (!tema?.stage) return null
+
+  if (tema.stage === 'sviluppo') {
     return {
       kind: 'uat',
       title: 'portare in ambiente di collaudo',
@@ -31,13 +36,14 @@ export function planLifecycleFollowUp(
         'portare in ambiente di collaudo',
         '',
         `Completed: ${item.title}`,
+        `Tema: ${tema.title}`,
       ].join('\n'),
       stage: 'collaudo',
-      prompt: 'Create a task to take this to UAT (collaudo)?',
+      prompt: 'Create a task to take this Tema to UAT (collaudo)?',
     }
   }
 
-  if (item.stage === 'collaudo') {
+  if (tema.stage === 'collaudo') {
     return {
       kind: 'production',
       title: 'portare in ambiente di produzione',
@@ -45,9 +51,10 @@ export function planLifecycleFollowUp(
         'portare in ambiente di produzione',
         '',
         `Completed: ${item.title}`,
+        `Tema: ${tema.title}`,
       ].join('\n'),
       stage: 'produzione',
-      prompt: 'Create a task to take this to Production?',
+      prompt: 'Create a task to take this Tema to Production?',
     }
   }
 
@@ -61,9 +68,11 @@ export function createLifecycleFollowUp(item: Item, plan: LifecycleFollowUpPlan)
     title: plan.title,
     body: plan.body,
     status: 'todo',
-    stage: plan.stage,
     source_item_id: item.id,
   })
+  if (item.tema_id) {
+    updateTema(item.tema_id, { stage: plan.stage })
+  }
   logActivity(
     plan.kind === 'uat' ? 'uat_followup_created' : 'production_followup_created',
     created.id,

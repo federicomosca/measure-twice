@@ -74,6 +74,12 @@ function migrateSchema(database: Database): void {
     /* ignore */
   }
   try {
+    database.run('ALTER TABLE temi ADD COLUMN stage TEXT')
+  } catch {
+    /* column already exists */
+  }
+  migrateTemaStagesFromItems(database)
+  try {
     database.run(
       `ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '#3d6ea8'`,
     )
@@ -81,6 +87,69 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   ensureDistinctAccountColors(database)
+}
+
+/** Move legacy item.stage onto temi (most advanced among the tema’s items). */
+function migrateTemaStagesFromItems(database: Database): void {
+  const rank = (s: string | null): number => {
+    if (s === 'sviluppo') return 1
+    if (s === 'collaudo') return 2
+    if (s === 'produzione') return 3
+    return 0
+  }
+  try {
+    // Skip when items no longer expose stage (fresh schema).
+    const colStmt = database.prepare(`PRAGMA table_info(items)`)
+    let hasItemStage = false
+    while (colStmt.step()) {
+      const row = colStmt.getAsObject() as { name?: string }
+      if (String(row.name) === 'stage') {
+        hasItemStage = true
+        break
+      }
+    }
+    colStmt.free()
+    if (!hasItemStage) return
+
+    const temiStmt = database.prepare(
+      `SELECT id, stage FROM temi WHERE stage IS NULL OR stage = ''`,
+    )
+    const temi: Array<{ id: string }> = []
+    while (temiStmt.step()) {
+      const r = temiStmt.getAsObject() as { id: string }
+      temi.push({ id: String(r.id) })
+    }
+    temiStmt.free()
+
+    for (const tema of temi) {
+      const itemStmt = database.prepare(
+        `SELECT stage, status FROM items
+         WHERE tema_id = :id AND stage IS NOT NULL AND stage != ''`,
+      )
+      itemStmt.bind({ ':id': tema.id })
+      let best: string | null = null
+      let bestRank = 0
+      while (itemStmt.step()) {
+        const r = itemStmt.getAsObject() as { stage: string; status: string }
+        const stage = String(r.stage)
+        const rnk = rank(stage)
+        // Prefer done items at equal rank via slight bonus.
+        const score = rnk + (String(r.status) === 'done' ? 0.1 : 0)
+        if (score > bestRank) {
+          bestRank = score
+          best = stage
+        }
+      }
+      itemStmt.free()
+      if (!best) continue
+      database.run(`UPDATE temi SET stage = :stage WHERE id = :id`, {
+        ':id': tema.id,
+        ':stage': best,
+      })
+    }
+  } catch {
+    /* ignore — legacy dumps without items.stage */
+  }
 }
 
 /** Seed / repair distinct colors so migrated dumps aren’t all the default blue. */
