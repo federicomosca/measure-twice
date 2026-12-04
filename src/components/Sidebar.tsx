@@ -182,6 +182,15 @@ function ProjectBranch({
 }: ProjectBranchProps) {
   const projectOpen = expanded(project.id)
   const projectDrop = dropTarget === `project:${project.id}`
+  /** Temi with ≥1 todo first; relative order otherwise preserved (same as Project page). */
+  const sortedTemi = useMemo(() => {
+    return [...project.temi].sort((a, b) => {
+      const aOpen = a.items.some((i) => i.status === 'todo')
+      const bOpen = b.items.some((i) => i.status === 'todo')
+      if (aOpen === bOpen) return 0
+      return aOpen ? -1 : 1
+    })
+  }, [project.temi])
   return (
     <div className="tree-project">
       <div
@@ -226,7 +235,7 @@ function ProjectBranch({
 
       {projectOpen && (
         <div className="tree-children level-1">
-          {project.temi.map((tema) => {
+          {sortedTemi.map((tema) => {
             const temaOpen = expanded(tema.id)
             const temaDrop = dropTarget === `tema:${tema.id}`
             return (
