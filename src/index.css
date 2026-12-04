@@ -535,9 +535,54 @@ a {
 }
 
 .sal-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 1rem;
+}
+
+.sal-tile-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.sal-tile-group-list {
   display: grid;
   gap: 0.85rem;
-  margin-top: 1rem;
+}
+
+.sal-group-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.sal-group-heading.hot {
+  color: var(--priority);
+}
+
+.sal-group-heading.hot .kind-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--priority);
+}
+
+.sal-tile-group-hot {
+  padding-bottom: 1.15rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--priority) 34%, var(--line));
+}
+
+.sal-tile-group-other.has-hot-above {
+  padding-top: 1rem;
 }
 
 .sal-tile {

@@ -94,6 +94,15 @@ export function SalEditorView({
     return listSalEntries(sal.id)
   }, [sal.id, tick, tree])
 
+  const hotEntries = useMemo(
+    () => entries.filter((entry) => entry.hot),
+    [entries],
+  )
+  const otherEntries = useMemo(
+    () => entries.filter((entry) => !entry.hot),
+    [entries],
+  )
+
   const accountByProject = useMemo(() => {
     const map = new Map<string, { name: string; color: string }>()
     for (const a of tree) {
@@ -103,6 +112,94 @@ export function SalEditorView({
     }
     return map
   }, [tree])
+
+  const renderTile = (entry: SalEntry) => {
+    const project = getProject(entry.project_id)
+    const account = accountByProject.get(entry.project_id)
+    const latest = getLatestTemaForProject(entry.project_id)
+    const title = project
+      ? `${account?.name ? `${account.name} - ` : ''}${project.name}`
+      : entry.project_id
+    const bannerColor = account?.color ?? entry.color
+    return (
+      <article
+        key={entry.id}
+        className={`sal-tile ${entry.hot ? 'is-hot' : ''}`}
+      >
+        <header
+          className="sal-tile-banner"
+          style={{ background: bannerColor }}
+        >
+          <button
+            type="button"
+            className="sal-tile-title"
+            onClick={() => onOpenProject(entry.project_id)}
+          >
+            {title}
+          </button>
+          <div className="sal-tile-banner-actions">
+            <button
+              type="button"
+              className={`sal-hot-toggle ${entry.hot ? 'on' : ''}`}
+              title={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
+              aria-label={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
+              aria-pressed={entry.hot}
+              onClick={() => {
+                setProjectHot(entry.project_id, !entry.hot)
+                onChanged()
+              }}
+            >
+              <IconHotFlame className="kind-icon sal-hot-flame" />
+            </button>
+          </div>
+        </header>
+
+        <div className="sal-tile-flags">
+          {FLAGS.map((f) => (
+            <label key={f.key} className="check sal-flag">
+              <input
+                type="checkbox"
+                checked={entry[f.key]}
+                onChange={(e) => {
+                  updateSalEntry(entry.id, { [f.key]: e.target.checked })
+                  onChanged()
+                }}
+              />
+              <strong>{f.label}</strong>
+            </label>
+          ))}
+        </div>
+
+        <label className="sal-tile-notes">
+          <span className="muted small">Notes</span>
+          <NotesEditor
+            value={entry.notes}
+            rows={3}
+            placeholder="Status notes…"
+            aria-label={`${title} notes`}
+            onChange={(notes) => {
+              updateSalEntry(entry.id, { notes })
+              onChanged()
+            }}
+          />
+        </label>
+
+        <div className="sal-tile-meta">
+          {latest ? (
+            <button
+              type="button"
+              className="ghost tiny-label"
+              onClick={() => onOpenTema(latest.id)}
+            >
+              Latest Tema: {latest.title}
+            </button>
+          ) : (
+            <span className="muted small">No tema yet</span>
+          )}
+        </div>
+      </article>
+    )
+  }
 
   return (
     <div className="pane sal-pane">
@@ -124,93 +221,32 @@ export function SalEditorView({
       <p className="muted small">Day {sal.day}</p>
 
       <div className="sal-tiles">
-        {entries.map((entry) => {
-          const project = getProject(entry.project_id)
-          const account = accountByProject.get(entry.project_id)
-          const latest = getLatestTemaForProject(entry.project_id)
-          const title = project
-            ? `${account?.name ? `${account.name} - ` : ''}${project.name}`
-            : entry.project_id
-          const bannerColor = account?.color ?? entry.color
-          return (
-            <article
-              key={entry.id}
-              className={`sal-tile ${entry.hot ? 'is-hot' : ''}`}
-            >
-              <header
-                className="sal-tile-banner"
-                style={{ background: bannerColor }}
-              >
-                <button
-                  type="button"
-                  className="sal-tile-title"
-                  onClick={() => onOpenProject(entry.project_id)}
-                >
-                  {title}
-                </button>
-                <div className="sal-tile-banner-actions">
-                  <button
-                    type="button"
-                    className={`sal-hot-toggle ${entry.hot ? 'on' : ''}`}
-                    title={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
-                    aria-label={entry.hot ? 'Unmark Hot' : 'Mark Hot'}
-                    aria-pressed={entry.hot}
-                    onClick={() => {
-                      setProjectHot(entry.project_id, !entry.hot)
-                      onChanged()
-                    }}
-                  >
-                    <IconHotFlame className="kind-icon sal-hot-flame" />
-                  </button>
-                </div>
-              </header>
+        {hotEntries.length > 0 ? (
+          <section className="sal-tile-group sal-tile-group-hot">
+            <h2 className="sal-group-heading hot">
+              <IconHotFlame className="kind-icon" />
+              Hot
+            </h2>
+            <div className="sal-tile-group-list">
+              {hotEntries.map(renderTile)}
+            </div>
+          </section>
+        ) : null}
 
-              <div className="sal-tile-flags">
-                {FLAGS.map((f) => (
-                  <label key={f.key} className="check sal-flag">
-                    <input
-                      type="checkbox"
-                      checked={entry[f.key]}
-                      onChange={(e) => {
-                        updateSalEntry(entry.id, { [f.key]: e.target.checked })
-                        onChanged()
-                      }}
-                    />
-                    <strong>{f.label}</strong>
-                  </label>
-                ))}
-              </div>
-
-              <label className="sal-tile-notes">
-                <span className="muted small">Notes</span>
-                <NotesEditor
-                  value={entry.notes}
-                  rows={3}
-                  placeholder="Status notes…"
-                  aria-label={`${title} notes`}
-                  onChange={(notes) => {
-                    updateSalEntry(entry.id, { notes })
-                    onChanged()
-                  }}
-                />
-              </label>
-
-              <div className="sal-tile-meta">
-                {latest ? (
-                  <button
-                    type="button"
-                    className="ghost tiny-label"
-                    onClick={() => onOpenTema(latest.id)}
-                  >
-                    Latest Tema: {latest.title}
-                  </button>
-                ) : (
-                  <span className="muted small">No tema yet</span>
-                )}
-              </div>
-            </article>
-          )
-        })}
+        {otherEntries.length > 0 || hotEntries.length > 0 ? (
+          <section
+            className={`sal-tile-group sal-tile-group-other ${
+              hotEntries.length > 0 ? 'has-hot-above' : ''
+            }`}
+          >
+            {hotEntries.length > 0 ? (
+              <h2 className="sal-group-heading">Other</h2>
+            ) : null}
+            <div className="sal-tile-group-list">
+              {otherEntries.map(renderTile)}
+            </div>
+          </section>
+        ) : null}
       </div>
     </div>
   )
