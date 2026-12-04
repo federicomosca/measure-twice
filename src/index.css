@@ -2016,6 +2016,42 @@ textarea {
   font-size: 0.8rem;
 }
 
+.tema-item-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 0.85rem;
+}
+
+.tema-item-group-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tema-item-group.status-todo .tema-item-group-heading {
+  color: var(--todo);
+}
+
+.tema-item-group.status-done .tema-item-group-heading {
+  color: var(--done);
+}
+
+.tema-item-group.status-suspended .tema-item-group-heading {
+  color: var(--suspended);
+}
+
+.tema-item-group .moc-items.flat {
+  margin-top: 0;
+  padding-left: 0;
+}
+
 .notes-list-top {
   display: flex;
   flex-direction: column;

@@ -1071,41 +1071,79 @@ export default function App() {
                 }}
               />
             </label>
-            <ul className="moc-items flat">
-              {projectBundle.temi
-                .find((t) => t.id === selectedTema.id)
-                ?.items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigate({ kind: 'item', id: item.id })}
-                    >
-                      <StatusMark
-                        status={item.status}
-                        priority={item.top_priority}
-                      />
-                      <ItemTypeTag type={item.item_type} />
-                      {item.title}
-                    </button>
-                  </li>
-                ))}
-              <li>
-                <button
-                  type="button"
-                  className="add-inline add-action"
-                  onClick={() =>
-                    setDialog({
-                      type: 'item',
-                      projectId: selectedTema.project_id,
-                      temaId: selectedTema.id,
-                    })
-                  }
-                >
-                  <IconPlus className="kind-icon" />
-                  Item
-                </button>
-              </li>
-            </ul>
+            {(() => {
+              const temaItems =
+                projectBundle.temi.find((t) => t.id === selectedTema.id)
+                  ?.items ?? []
+              const groups: Array<{
+                status: 'todo' | 'done' | 'suspended'
+                label: string
+              }> = [
+                { status: 'todo', label: 'To do' },
+                { status: 'done', label: 'Done' },
+                { status: 'suspended', label: 'Suspended' },
+              ]
+              return (
+                <div className="tema-item-groups">
+                  {groups.map((group) => {
+                    const items = temaItems.filter(
+                      (item) => item.status === group.status,
+                    )
+                    if (items.length === 0 && group.status !== 'todo') {
+                      return null
+                    }
+                    return (
+                      <section
+                        key={group.status}
+                        className={`tema-item-group status-${group.status}`}
+                      >
+                        <h2 className="tema-item-group-heading">
+                          {group.label}
+                          <span className="muted small">{items.length}</span>
+                        </h2>
+                        <ul className="moc-items flat">
+                          {items.map((item) => (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate({ kind: 'item', id: item.id })
+                                }
+                              >
+                                <StatusMark
+                                  status={item.status}
+                                  priority={item.top_priority}
+                                />
+                                <ItemTypeTag type={item.item_type} />
+                                {item.title}
+                              </button>
+                            </li>
+                          ))}
+                          {group.status === 'todo' ? (
+                            <li>
+                              <button
+                                type="button"
+                                className="add-inline add-action"
+                                onClick={() =>
+                                  setDialog({
+                                    type: 'item',
+                                    projectId: selectedTema.project_id,
+                                    temaId: selectedTema.id,
+                                  })
+                                }
+                              >
+                                <IconPlus className="kind-icon" />
+                                Item
+                              </button>
+                            </li>
+                          ) : null}
+                        </ul>
+                      </section>
+                    )
+                  })}
+                </div>
+              )
+            })()}
             <footer className="editor-meta">
               <span>created {formatDateTime(selectedTema.created_at)}</span>
               <span>updated {formatDateTime(selectedTema.updated_at)}</span>
