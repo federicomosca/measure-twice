@@ -140,6 +140,24 @@ button.icon-action .kind-icon {
   height: 1rem;
 }
 
+button.add-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+button.add-action .kind-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
+.ghost.tiny .kind-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  display: block;
+}
+
 .pane-actions .hot-toggle {
   display: inline-flex;
   align-items: center;

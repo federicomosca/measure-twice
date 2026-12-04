@@ -12,6 +12,7 @@ import { ItemEditor } from './components/ItemEditor'
 import {
   IconAccount,
   IconPipeline,
+  IconPlus,
   IconProject,
   IconSal,
   IconSchematic,
@@ -813,12 +814,13 @@ export default function App() {
                 <h2>Projects</h2>
                 <button
                   type="button"
-                  className="ghost"
+                  className="ghost add-action"
                   onClick={() =>
                     setDialog({ type: 'project', accountId: selectedAccount.id })
                   }
                 >
-                  + Project
+                  <IconPlus className="kind-icon" />
+                  Project
                 </button>
               </div>
               {(tree.find((a) => a.id === selectedAccount.id)?.projects.length ?? 0) ===
@@ -1055,7 +1057,7 @@ export default function App() {
               <li>
                 <button
                   type="button"
-                  className="add-inline"
+                  className="add-inline add-action"
                   onClick={() =>
                     setDialog({
                       type: 'item',
@@ -1064,7 +1066,8 @@ export default function App() {
                     })
                   }
                 >
-                  + Item
+                  <IconPlus className="kind-icon" />
+                  Item
                 </button>
               </li>
             </ul>

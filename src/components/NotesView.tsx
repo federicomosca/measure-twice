@@ -1,6 +1,6 @@
 import type { Note } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
-import { IconTrash } from './KindIcons'
+import { IconPlus, IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { TitleInput } from './TitleInput'
@@ -33,8 +33,9 @@ export function NotesListView({
           </p>
         </div>
         <div className="pane-header-actions">
-          <button type="button" className="ghost" onClick={onCreate}>
-            + Note
+          <button type="button" className="ghost add-action" onClick={onCreate}>
+            <IconPlus className="kind-icon" />
+            Note
           </button>
           <button type="button" onClick={onQuickNote}>
             Today’s Quick Note

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { TreeAccount } from '../db/types'
 import { ACCOUNT_COLORS } from '../db/types'
 import { formatTrackedDuration, sumTrackedMsForAccount } from '../db/timeAndActivity'
-import { IconAccount, IconTimeline } from './KindIcons'
+import { IconAccount, IconPlus, IconTimeline } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 
 type ListProps = {
@@ -35,8 +35,9 @@ export function AccountsListView({
           <h1>Accounts</h1>
         </div>
         <div className="pane-actions">
-          <button type="button" onClick={onCreate}>
-            + Account
+          <button type="button" className="add-action" onClick={onCreate}>
+            <IconPlus className="kind-icon" />
+            Account
           </button>
         </div>
       </header>

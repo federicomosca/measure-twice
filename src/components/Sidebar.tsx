@@ -21,6 +21,7 @@ import {
   IconCollapse,
   IconExpand,
   IconHotFlame,
+  IconPlus,
   IconSchematic,
   IconSettings,
   IconTema,
@@ -434,11 +435,12 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            className="ghost"
+            className="ghost icon-action"
             onClick={() => onCreateProject()}
             title="New project"
+            aria-label="New project"
           >
-            +
+            <IconPlus className="toolbar-icon" />
           </button>
         </div>
       </div>
@@ -525,9 +527,10 @@ export function Sidebar({
                       type="button"
                       className="ghost tiny"
                       title="New tema"
+                      aria-label="New tema"
                       onClick={() => onCreateTema(project.id)}
                     >
-                      +
+                      <IconPlus className="kind-icon" />
                     </button>
                   </div>
 
@@ -575,11 +578,12 @@ export function Sidebar({
                                 type="button"
                                 className="ghost tiny"
                                 title="New item"
+                                aria-label="New item"
                                 onClick={() =>
                                   onCreateItem(project.id, tema.id)
                                 }
                               >
-                                +
+                                <IconPlus className="kind-icon" />
                               </button>
                             </div>
                             {temaOpen && (
@@ -635,9 +639,10 @@ export function Sidebar({
                             type="button"
                             className="ghost tiny"
                             title="New Quick Item"
+                            aria-label="New Quick Item"
                             onClick={() => onCreateItem(project.id, null)}
                           >
-                            +
+                            <IconPlus className="kind-icon" />
                           </button>
                         </div>
                         {project.looseItems.length > 0 ? (

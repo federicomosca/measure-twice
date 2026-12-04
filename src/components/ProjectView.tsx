@@ -5,7 +5,13 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
-import { IconHotFlame, IconProject, IconQuickItems, IconTrash } from './KindIcons'
+import {
+  IconHotFlame,
+  IconPlus,
+  IconProject,
+  IconQuickItems,
+  IconTrash,
+} from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag } from './ItemTypeTag'
@@ -188,8 +194,9 @@ export function ProjectView({
       <section className="moc-section">
         <div className="section-head">
           <h2>Temi</h2>
-          <button type="button" onClick={onCreateTema}>
-            + Tema
+          <button type="button" className="add-action" onClick={onCreateTema}>
+            <IconPlus className="kind-icon" />
+            Tema
           </button>
         </div>
 
@@ -252,10 +259,11 @@ export function ProjectView({
                     <li>
                       <button
                         type="button"
-                        className="add-inline"
+                        className="add-inline add-action"
                         onClick={() => onCreateItem(tema.id)}
                       >
-                        + item in this tema
+                        <IconPlus className="kind-icon" />
+                        item in this tema
                       </button>
                     </li>
                   </ul>
@@ -274,10 +282,11 @@ export function ProjectView({
           </h2>
           <button
             type="button"
-            className="ghost"
+            className="ghost add-action"
             onClick={() => onCreateItem(null)}
           >
-            + Quick Item
+            <IconPlus className="kind-icon" />
+            Quick Item
           </button>
         </div>
         {looseItems.length === 0 ? (

@@ -328,6 +328,22 @@ export function IconHotFlame(props: IconProps) {
   )
 }
 
+/** Plus / add — Federico (plus-icon-user.png), square caps */
+export function IconPlus(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <g
+        transform="translate(0,16) scale(0.002,-0.002)"
+        fill="currentColor"
+        stroke="none"
+      >
+        {/* Proportions from plus-icon-user.png (800→8000); flat square ends. */}
+        <path d="M3670 6000 V4330 H2000 V3670 H3670 V2000 H4330 V3670 H6000 V4330 H4330 V6000 Z" />
+      </g>
+    </Svg>
+  )
+}
+
 /** Trash / delete — Federico (trash-icon-user.png) */
 export function IconTrash(props: IconProps) {
   return (
