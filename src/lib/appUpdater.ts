@@ -28,12 +28,19 @@ function getInvoke(): TauriInternals['invoke'] | null {
   return w.__TAURI_INTERNALS__?.invoke ?? null
 }
 
+/**
+ * Auth for private-repo updater fetches. Send Authorization only — do not set
+ * Accept. The plugin defaults Accept to application/json for the manifest and
+ * application/octet-stream for the installer. Setting Accept: application/json
+ * on check() also applies to downloadAndInstall(); GitHub's releases/assets API
+ * then returns asset metadata JSON instead of the binary, and minisign fails
+ * with "The signature verification failed".
+ */
 function authHeaders(): Record<string, string> | undefined {
   const token = loadGithubUpdaterToken().trim()
   if (!token) return undefined
   return {
     Authorization: `Bearer ${token}`,
-    Accept: 'application/json',
   }
 }
 
