@@ -1037,20 +1037,30 @@ export default function App() {
             <p className="tracked-total muted">
               tracked {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
             </p>
-            <div className="prop-row tema-stage-row">
+            <div
+              className="prop-row tema-stage-row"
+              role="group"
+              aria-label="Stage"
+            >
               <div className="prop-key">stage</div>
               <div className="prop-val">
                 {TEMA_STAGES.map((s) => (
                   <label key={s.value} className="check">
                     <input
-                      type="checkbox"
+                      type="radio"
+                      name={`tema-stage-${selectedTema.id}`}
                       checked={selectedTema.stage === s.value}
                       onChange={() => {
-                        updateTema(selectedTema.id, {
-                          stage:
-                            selectedTema.stage === s.value ? null : s.value,
-                        })
+                        updateTema(selectedTema.id, { stage: s.value })
                         refresh()
+                      }}
+                      onClick={(e) => {
+                        // Allow clearing stage by clicking the active radio again.
+                        if (selectedTema.stage === s.value) {
+                          e.preventDefault()
+                          updateTema(selectedTema.id, { stage: null })
+                          refresh()
+                        }
                       }}
                     />
                     {s.label}
