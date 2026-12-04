@@ -1,0 +1,322 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
+import { listLessons, listNotes, listSals } from '../db/queries'
+import type { NavSelection, TreeAccount } from '../db/types'
+import {
+  IconAccount,
+  IconBook,
+  IconItem,
+  IconPage,
+  IconProject,
+  IconSal,
+  IconTema,
+} from './KindIcons'
+
+export type SwitcherHit = {
+  id: string
+  kind: 'account' | 'project' | 'tema' | 'item' | 'note' | 'lesson' | 'sal'
+  title: string
+  subtitle: string
+  selection: NavSelection
+}
+
+type Props = {
+  tree: TreeAccount[]
+  tick: number
+  onOpen: (selection: NavSelection) => void
+  onClose: () => void
+}
+
+const KIND_ORDER: SwitcherHit['kind'][] = [
+  'account',
+  'project',
+  'tema',
+  'item',
+  'note',
+  'lesson',
+  'sal',
+]
+
+const KIND_LABEL: Record<SwitcherHit['kind'], string> = {
+  account: 'Account',
+  project: 'Project',
+  tema: 'Tema',
+  item: 'Item',
+  note: 'Note',
+  lesson: 'Lesson',
+  sal: 'SAL',
+}
+
+function normalize(s: string): string {
+  return s.trim().toLowerCase()
+}
+
+function scoreMatch(query: string, title: string, subtitle: string): number {
+  if (!query) return 1
+  const q = normalize(query)
+  const t = normalize(title)
+  const sub = normalize(subtitle)
+  if (t === q) return 100
+  if (t.startsWith(q)) return 80
+  if (t.includes(q)) return 60
+  if (sub.includes(q)) return 30
+  // Multi-token: every token must appear in title or subtitle
+  const tokens = q.split(/\s+/).filter(Boolean)
+  if (tokens.length > 1 && tokens.every((tok) => t.includes(tok) || sub.includes(tok))) {
+    return 40
+  }
+  return 0
+}
+
+function buildHits(tree: TreeAccount[]): SwitcherHit[] {
+  const hits: SwitcherHit[] = []
+  for (const account of tree) {
+    hits.push({
+      id: `account:${account.id}`,
+      kind: 'account',
+      title: account.name,
+      subtitle: 'Account',
+      selection: { kind: 'account', id: account.id },
+    })
+    for (const project of account.projects) {
+      hits.push({
+        id: `project:${project.id}`,
+        kind: 'project',
+        title: project.name,
+        subtitle: account.name,
+        selection: { kind: 'project', id: project.id },
+      })
+      for (const tema of project.temi) {
+        hits.push({
+          id: `tema:${tema.id}`,
+          kind: 'tema',
+          title: tema.title,
+          subtitle: `${account.name} · ${project.name}`,
+          selection: { kind: 'tema', id: tema.id },
+        })
+        for (const item of tema.items) {
+          hits.push({
+            id: `item:${item.id}`,
+            kind: 'item',
+            title: item.title,
+            subtitle: `${project.name} · ${tema.title}`,
+            selection: { kind: 'item', id: item.id },
+          })
+        }
+      }
+      for (const item of project.looseItems) {
+        hits.push({
+          id: `item:${item.id}`,
+          kind: 'item',
+          title: item.title,
+          subtitle: `${project.name} · Quick Items`,
+          selection: { kind: 'item', id: item.id },
+        })
+      }
+    }
+  }
+
+  for (const note of listNotes()) {
+    hits.push({
+      id: `note:${note.id}`,
+      kind: 'note',
+      title: note.title || 'Untitled note',
+      subtitle: note.project_id ? 'Note' : 'Quick Note',
+      selection: { kind: 'note', id: note.id },
+    })
+  }
+
+  for (const lesson of listLessons()) {
+    hits.push({
+      id: `lesson:${lesson.id}`,
+      kind: 'lesson',
+      title: lesson.title || 'Untitled lesson',
+      subtitle: 'Lesson',
+      selection: { kind: 'lesson', id: lesson.id },
+    })
+  }
+
+  for (const sal of listSals()) {
+    hits.push({
+      id: `sal:${sal.id}`,
+      kind: 'sal',
+      title: sal.day,
+      subtitle: 'SAL',
+      selection: { kind: 'sal', id: sal.id },
+    })
+  }
+
+  return hits
+}
+
+function KindIcon({ kind }: { kind: SwitcherHit['kind'] }) {
+  const className = 'quick-switcher-kind-icon'
+  switch (kind) {
+    case 'account':
+      return <IconAccount className={className} />
+    case 'project':
+      return <IconProject className={className} />
+    case 'tema':
+      return <IconTema className={className} />
+    case 'item':
+      return <IconItem className={className} status="todo" priority={false} />
+    case 'note':
+      return <IconPage className={className} />
+    case 'lesson':
+      return <IconBook className={className} />
+    case 'sal':
+      return <IconSal className={className} />
+  }
+}
+
+export function QuickSwitcher({ tree, tick, onOpen, onClose }: Props) {
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+
+  const catalog = useMemo(() => buildHits(tree), [tree, tick])
+
+  const results = useMemo(() => {
+    const scored = catalog
+      .map((hit) => ({
+        hit,
+        score: scoreMatch(query, hit.title, hit.subtitle),
+      }))
+      .filter((r) => r.score > 0)
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score
+        const ka = KIND_ORDER.indexOf(a.hit.kind)
+        const kb = KIND_ORDER.indexOf(b.hit.kind)
+        if (ka !== kb) return ka - kb
+        return a.hit.title.localeCompare(b.hit.title)
+      })
+      .slice(0, 50)
+      .map((r) => r.hit)
+    return scored
+  }, [catalog, query])
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    setActive(0)
+  }, [query])
+
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>(
+      `[data-index="${active}"]`,
+    )
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [active, results])
+
+  const choose = (hit: SwitcherHit) => {
+    onOpen(hit.selection)
+    onClose()
+  }
+
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      onClose()
+      return
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (results.length === 0) return
+      setActive((i) => (i + 1) % results.length)
+      return
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (results.length === 0) return
+      setActive((i) => (i - 1 + results.length) % results.length)
+      return
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      const hit = results[active]
+      if (hit) choose(hit)
+    }
+  }
+
+  return (
+    <div
+      className="quick-switcher-backdrop"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        className="quick-switcher"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick switcher"
+        onKeyDown={onKeyDown}
+      >
+        <input
+          ref={inputRef}
+          className="quick-switcher-input"
+          type="search"
+          placeholder="Find account, project, tema, item, note…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-autocomplete="list"
+          aria-controls="quick-switcher-list"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <ul
+          id="quick-switcher-list"
+          className="quick-switcher-list"
+          role="listbox"
+          ref={listRef}
+        >
+          {results.length === 0 ? (
+            <li className="quick-switcher-empty muted">No matches</li>
+          ) : (
+            results.map((hit, index) => (
+              <li key={hit.id} role="option" aria-selected={index === active}>
+                <button
+                  type="button"
+                  data-index={index}
+                  className={
+                    index === active
+                      ? 'quick-switcher-row active'
+                      : 'quick-switcher-row'
+                  }
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => choose(hit)}
+                >
+                  <span className="quick-switcher-kind" title={KIND_LABEL[hit.kind]}>
+                    <KindIcon kind={hit.kind} />
+                    <span className="quick-switcher-kind-label">
+                      {KIND_LABEL[hit.kind]}
+                    </span>
+                  </span>
+                  <span className="quick-switcher-text">
+                    <span className="quick-switcher-title">{hit.title}</span>
+                    <span className="quick-switcher-sub muted small">
+                      {hit.subtitle}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+        <p className="quick-switcher-hint muted small">
+          ↑↓ navigate · Enter open · Esc close · Alt+O
+        </p>
+      </div>
+    </div>
+  )
+}

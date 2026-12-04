@@ -18,6 +18,7 @@ import { NoteEditorView, NotesListView } from './components/NotesView'
 import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { ProjectView } from './components/ProjectView'
+import { QuickSwitcher } from './components/QuickSwitcher'
 import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
@@ -126,6 +127,7 @@ export default function App() {
   const [flash, setFlash] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
+  const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
   const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(() => {
@@ -212,12 +214,22 @@ export default function App() {
   useAppShortcuts({
     enabled: ready && !error,
     selection,
-    dialogOpen: dialog != null || lifecyclePrompt != null,
+    dialogOpen:
+      dialog != null ||
+      lifecyclePrompt != null ||
+      deletePrompt != null ||
+      quickSwitcherOpen,
     onCreate: setDialog,
     onFlash: showFlash,
     onSal: openTodaySal,
     onLessons: () => setSelection({ kind: 'lessons' }),
     onQuickNote: openQuickNote,
+    onQuickSwitcher: () => {
+      if (dialog != null || lifecyclePrompt != null || deletePrompt != null) {
+        return
+      }
+      setQuickSwitcherOpen((open) => !open)
+    },
   })
 
   const notes = useMemo(() => (ready ? listNotes() : []), [ready, tick])
@@ -454,11 +466,16 @@ export default function App() {
                 <li>
                   <kbd>Alt</kbd>+<kbd>N</kbd> Quick Note
                 </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
+                </li>
               </ul>
               <p className="muted small">
                 Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
                 (creates only if none exists for today). Alt+N opens today’s Quick
-                Note the same way — assign a project later if needed.
+                Note the same way — assign a project later if needed. Alt+O opens
+                the quick switcher (chosen over Ctrl/Cmd+O/P so it does not fight
+                browser Open/Print).
               </p>
             </div>
           </div>
@@ -1070,6 +1087,15 @@ export default function App() {
           allowEmptyUseInitial={dialog.type === 'note'}
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}
+        />
+      )}
+
+      {quickSwitcherOpen && (
+        <QuickSwitcher
+          tree={tree}
+          tick={tick}
+          onOpen={setSelection}
+          onClose={() => setQuickSwitcherOpen(false)}
         />
       )}
     </div>

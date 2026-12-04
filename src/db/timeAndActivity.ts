@@ -181,6 +181,42 @@ export function updateTimeEntry(
   })
 }
 
+/** Manual backfill entry (start/end required; duration derived from them). */
+export function createTimeEntry(
+  itemId: string,
+  fields: { started_at: string; ended_at: string; note?: string },
+): TimeEntry | null {
+  const started = fields.started_at.trim()
+  const ended = fields.ended_at.trim()
+  if (!started || !ended) return null
+  const startMs = parseEntryMs(started)
+  const endMs = parseEntryMs(ended)
+  if (endMs < startMs) return null
+  const id = uuid()
+  const note = fields.note ?? ''
+  const db = getDatabase()
+  db.run(
+    `INSERT INTO time_entries (id, item_id, started_at, ended_at, note)
+     VALUES (:id, :item_id, :started_at, :ended_at, :note)`,
+    {
+      ':id': id,
+      ':item_id': itemId,
+      ':started_at': started,
+      ':ended_at': ended,
+      ':note': note,
+    },
+  )
+  logActivity('timer_add', itemId, note)
+  persistDatabase()
+  return {
+    id,
+    item_id: itemId,
+    started_at: started,
+    ended_at: ended,
+    note,
+  }
+}
+
 export function listTimeEntriesForItem(itemId: string): TimeEntry[] {
   return allRows(
     `SELECT * FROM time_entries WHERE item_id = :item_id ORDER BY started_at DESC`,

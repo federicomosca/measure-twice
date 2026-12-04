@@ -19,13 +19,23 @@ type ItemLoc = {
   temaTitle: string
 }
 
-type Bucket = {
+type TemaBucket = {
   key: string
   projectId: string
   projectName: string
   accountName: string
   temaTitle: string
   ms: number
+  /** Distinct calendar days (from started_at) with activity. */
+  days: number
+}
+
+type ProjectBucket = {
+  projectId: string
+  projectName: string
+  accountName: string
+  ms: number
+  days: number
 }
 
 function buildItemIndex(tree: TreeAccount[]): Map<string, ItemLoc> {
@@ -81,24 +91,34 @@ function formatDuration(ms: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`
 }
 
+function formatDays(n: number): string {
+  return n === 1 ? '1 day' : `${n} days`
+}
+
 function dayKey(iso: string): string {
   return iso.slice(0, 10)
 }
 
-function aggregate(
+function aggregateTema(
   entries: TimeEntry[],
   index: Map<string, ItemLoc>,
-): Bucket[] {
-  const map = new Map<string, Bucket>()
+): TemaBucket[] {
+  const map = new Map<
+    string,
+    Omit<TemaBucket, 'days'> & { daySet: Set<string> }
+  >()
   const now = Date.now()
   for (const entry of entries) {
     const loc = index.get(entry.item_id)
     if (!loc) continue
     const key = `${loc.projectId}::${loc.temaId ?? 'loose'}`
-    const prev = map.get(key)
     const ms = entryMs(entry, now)
+    if (ms <= 0) continue
+    const day = dayKey(entry.started_at)
+    const prev = map.get(key)
     if (prev) {
       prev.ms += ms
+      prev.daySet.add(day)
     } else {
       map.set(key, {
         key,
@@ -107,19 +127,58 @@ function aggregate(
         accountName: loc.accountName,
         temaTitle: loc.temaTitle,
         ms,
+        daySet: new Set([day]),
       })
     }
   }
   return [...map.values()]
-    .filter((b) => b.ms > 0)
+    .map(({ daySet, ...rest }) => ({ ...rest, days: daySet.size }))
     .sort((a, b) => b.ms - a.ms || a.projectName.localeCompare(b.projectName))
+}
+
+function aggregateProject(
+  entries: TimeEntry[],
+  index: Map<string, ItemLoc>,
+): ProjectBucket[] {
+  const map = new Map<
+    string,
+    Omit<ProjectBucket, 'days'> & { daySet: Set<string> }
+  >()
+  const now = Date.now()
+  for (const entry of entries) {
+    const loc = index.get(entry.item_id)
+    if (!loc) continue
+    const ms = entryMs(entry, now)
+    if (ms <= 0) continue
+    const day = dayKey(entry.started_at)
+    const prev = map.get(loc.projectId)
+    if (prev) {
+      prev.ms += ms
+      prev.daySet.add(day)
+    } else {
+      map.set(loc.projectId, {
+        projectId: loc.projectId,
+        projectName: loc.projectName,
+        accountName: loc.accountName,
+        ms,
+        daySet: new Set([day]),
+      })
+    }
+  }
+  return [...map.values()]
+    .map(({ daySet, ...rest }) => ({ ...rest, days: daySet.size }))
+    .sort((a, b) => b.days - a.days || b.ms - a.ms || a.projectName.localeCompare(b.projectName))
 }
 
 export function TimelineView({ tree, onOpenProject, onBack }: Props) {
   const index = useMemo(() => buildItemIndex(tree), [tree])
   const timers = useMemo(() => listTimeEntriesLastDays(7), [tree])
 
-  const totals = useMemo(() => aggregate(timers, index), [timers, index])
+  const byTema = useMemo(() => aggregateTema(timers, index), [timers, index])
+  const byProject = useMemo(
+    () => aggregateProject(timers, index),
+    [timers, index],
+  )
 
   const byDay = useMemo(() => {
     const days = new Map<string, TimeEntry[]>()
@@ -132,7 +191,7 @@ export function TimelineView({ tree, onOpenProject, onBack }: Props) {
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([day, entries]) => ({
         day,
-        buckets: aggregate(entries, index),
+        buckets: aggregateTema(entries, index),
       }))
       .filter((d) => d.buckets.length > 0)
   }, [timers, index])
@@ -146,23 +205,53 @@ export function TimelineView({ tree, onOpenProject, onBack }: Props) {
           </button>
           <h1>Last 7 days</h1>
           <p className="muted small">
-            Time spent by project and Tema (not individual items)
+            Duration and days worked by project and Tema
           </p>
         </div>
       </header>
 
-      <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-        <h2>Totals</h2>
-        {totals.length === 0 ? (
+      <section
+        className="moc-section"
+        style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}
+      >
+        <h2>By project</h2>
+        {byProject.length === 0 ? (
           <p className="empty-hint">
             No timer time in the last 7 days. Start a timer on an item.
           </p>
         ) : (
           <ul className="moc-items flat">
-            {totals.map((b) => (
+            {byProject.map((b) => (
+              <li key={b.projectId}>
+                <button type="button" onClick={() => onOpenProject(b.projectId)}>
+                  <span className="muted small timeline-meta">
+                    <span>{formatDays(b.days)}</span>
+                    <span aria-hidden>·</span>
+                    <span>{formatDuration(b.ms)}</span>
+                  </span>
+                  <span className="timeline-bucket">
+                    <strong>{b.projectName}</strong>
+                    <span className="muted small">{b.accountName}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {byTema.length > 0 && (
+        <section className="moc-section">
+          <h2>By Tema</h2>
+          <ul className="moc-items flat">
+            {byTema.map((b) => (
               <li key={b.key}>
                 <button type="button" onClick={() => onOpenProject(b.projectId)}>
-                  <span className="muted small">{formatDuration(b.ms)}</span>
+                  <span className="muted small timeline-meta">
+                    <span>{formatDays(b.days)}</span>
+                    <span aria-hidden>·</span>
+                    <span>{formatDuration(b.ms)}</span>
+                  </span>
                   <span className="timeline-bucket">
                     <strong>
                       {b.projectName} · {b.temaTitle}
@@ -173,8 +262,8 @@ export function TimelineView({ tree, onOpenProject, onBack }: Props) {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       {byDay.length > 0 && (
         <section className="moc-section">

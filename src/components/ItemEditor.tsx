@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  createTimeEntry,
   deleteTimeEntry,
   getRunningTimer,
   listTimeEntriesForItem,
@@ -127,11 +128,13 @@ export function ItemEditor({
   const [running, setRunning] = useState<TimeEntry | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [history, setHistory] = useState<TimeEntry[]>([])
+  /** Existing entry id, or `'new'` while adding a manual entry. */
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editStart, setEditStart] = useState('')
   const [editEnd, setEditEnd] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<TimeEntry | null>(null)
+  const isAdding = editingId === 'new'
   const showPriority = item.status === 'todo'
   const parentTema = item.tema_id
     ? temi.find((t) => t.id === item.tema_id) ?? null
@@ -189,6 +192,23 @@ export function ItemEditor({
     setEditError(null)
   }
 
+  const beginAdd = () => {
+    const end = new Date()
+    const start = new Date(end.getTime() - 60 * 60 * 1000)
+    const toLocal = (d: Date) => {
+      const yyyy = d.getFullYear()
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      const hh = String(d.getHours()).padStart(2, '0')
+      const min = String(d.getMinutes()).padStart(2, '0')
+      return `${yyyy}-${mm}-${dd}T${hh}:${min}`
+    }
+    setEditingId('new')
+    setEditStart(toLocal(start))
+    setEditEnd(toLocal(end))
+    setEditError(null)
+  }
+
   const cancelEdit = () => {
     setEditingId(null)
     setEditError(null)
@@ -200,23 +220,72 @@ export function ItemEditor({
       setEditError('Start is required')
       return
     }
-    const ended_at = editEnd.trim()
-      ? fromDatetimeLocalValue(editEnd)
-      : null
-    if (editEnd.trim() && !ended_at) {
-      setEditError('End datetime is invalid')
-      return
-    }
-    const updated = updateTimeEntry(entryId, { started_at, ended_at })
-    if (!updated) {
-      setEditError('End must be after start')
-      return
+    if (entryId === 'new') {
+      const ended_at = fromDatetimeLocalValue(editEnd)
+      if (!ended_at) {
+        setEditError('End is required')
+        return
+      }
+      const created = createTimeEntry(item.id, { started_at, ended_at })
+      if (!created) {
+        setEditError('End must be after start')
+        return
+      }
+    } else {
+      const ended_at = editEnd.trim()
+        ? fromDatetimeLocalValue(editEnd)
+        : null
+      if (editEnd.trim() && !ended_at) {
+        setEditError('End datetime is invalid')
+        return
+      }
+      const updated = updateTimeEntry(entryId, { started_at, ended_at })
+      if (!updated) {
+        setEditError('End must be after start')
+        return
+      }
     }
     setEditingId(null)
     setEditError(null)
     reloadTimers()
     notifyTimeChanged()
   }
+
+  const renderEditForm = (saveId: string) => (
+    <div className="timer-edit">
+      <label>
+        <span>Start</span>
+        <input
+          type="datetime-local"
+          value={editStart}
+          onChange={(e) => {
+            setEditStart(e.target.value)
+            setEditError(null)
+          }}
+        />
+      </label>
+      <label>
+        <span>End</span>
+        <input
+          type="datetime-local"
+          value={editEnd}
+          onChange={(e) => {
+            setEditEnd(e.target.value)
+            setEditError(null)
+          }}
+        />
+      </label>
+      {editError ? <p className="timer-edit-error">{editError}</p> : null}
+      <div className="timer-edit-actions">
+        <button type="button" className="ghost" onClick={cancelEdit}>
+          Cancel
+        </button>
+        <button type="button" onClick={() => saveEdit(saveId)}>
+          Save
+        </button>
+      </div>
+    </div>
+  )
 
   const confirmDeleteEntry = () => {
     if (!pendingDelete) return
@@ -446,9 +515,23 @@ export function ItemEditor({
           >
             {running ? 'Stop' : 'Start'}
           </button>
+          <button
+            type="button"
+            className="ghost"
+            onClick={beginAdd}
+            disabled={isAdding}
+            title="Add a past time entry"
+          >
+            Add entry
+          </button>
         </div>
-        {history.length > 0 && (
+        {(history.length > 0 || isAdding) && (
           <ul className="timer-history">
+            {isAdding ? (
+              <li key="new" className="editing">
+                {renderEditForm('new')}
+              </li>
+            ) : null}
             {history.map((entry) => {
               const start = parseEntryMs(entry.started_at)
               const end = entry.ended_at ? parseEntryMs(entry.ended_at) : null
@@ -459,45 +542,7 @@ export function ItemEditor({
               return (
                 <li key={entry.id} className={isEditing ? 'editing' : undefined}>
                   {isEditing ? (
-                    <div className="timer-edit">
-                      <label>
-                        <span>Start</span>
-                        <input
-                          type="datetime-local"
-                          value={editStart}
-                          onChange={(e) => {
-                            setEditStart(e.target.value)
-                            setEditError(null)
-                          }}
-                        />
-                      </label>
-                      <label>
-                        <span>End</span>
-                        <input
-                          type="datetime-local"
-                          value={editEnd}
-                          onChange={(e) => {
-                            setEditEnd(e.target.value)
-                            setEditError(null)
-                          }}
-                        />
-                      </label>
-                      {editError ? (
-                        <p className="timer-edit-error">{editError}</p>
-                      ) : null}
-                      <div className="timer-edit-actions">
-                        <button
-                          type="button"
-                          className="ghost"
-                          onClick={cancelEdit}
-                        >
-                          Cancel
-                        </button>
-                        <button type="button" onClick={() => saveEdit(entry.id)}>
-                          Save
-                        </button>
-                      </div>
-                    </div>
+                    renderEditForm(entry.id)
                   ) : (
                     <>
                       <div className="timer-history-main">
@@ -516,6 +561,7 @@ export function ItemEditor({
                           type="button"
                           className="ghost tiny-label"
                           onClick={() => beginEdit(entry)}
+                          disabled={isAdding}
                         >
                           Edit
                         </button>
@@ -523,6 +569,7 @@ export function ItemEditor({
                           type="button"
                           className="ghost tiny-label danger"
                           onClick={() => setPendingDelete(entry)}
+                          disabled={isAdding}
                         >
                           Delete
                         </button>

@@ -1014,6 +1014,14 @@ a {
   font-weight: 600;
 }
 
+.timeline-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .timer-on {
   border-color: var(--accent) !important;
   color: var(--accent);
@@ -1933,6 +1941,123 @@ kbd {
   place-items: center;
   padding: 1rem;
   z-index: 20;
+}
+
+/* Obsidian-light quick switcher */
+.quick-switcher-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.22);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 1rem 2rem;
+  z-index: 40;
+}
+
+.quick-switcher {
+  width: min(520px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: min(70vh, 520px);
+}
+
+.quick-switcher-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.85rem 0.95rem;
+  outline: none;
+}
+
+.quick-switcher-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+
+.quick-switcher-empty {
+  padding: 0.75rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.quick-switcher-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 0.45rem 0.55rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.quick-switcher-row.active,
+.quick-switcher-row:hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
+}
+
+.quick-switcher-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 3.2rem;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.quick-switcher-kind-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.quick-switcher-kind-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.quick-switcher-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.quick-switcher-title {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-switcher-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-switcher-hint {
+  margin: 0;
+  padding: 0.4rem 0.85rem 0.55rem;
+  border-top: 1px solid var(--line);
 }
 
 .modal {

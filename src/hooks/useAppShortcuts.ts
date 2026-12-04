@@ -18,6 +18,8 @@ type Options = {
   onSal?: () => void
   onLessons?: () => void
   onQuickNote?: () => void
+  /** Open Obsidian-like quick switcher (Alt+O). */
+  onQuickSwitcher?: () => void
 }
 
 function resolveProjectId(selection: NavSelection): string | null {
@@ -43,7 +45,8 @@ function resolveTemaId(selection: NavSelection): string | null {
 /**
  * Shortcuts aligned with Federico’s Obsidian vault:
  * Alt+K tema, Alt+I item, Alt+P project, Alt+A account,
- * Alt+S today’s SAL, Alt+L Lessons, Alt+N Quick Note.
+ * Alt+S today’s SAL, Alt+L Lessons, Alt+N Quick Note,
+ * Alt+O quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings).
  */
 export function useAppShortcuts({
   enabled,
@@ -54,15 +57,25 @@ export function useAppShortcuts({
   onSal,
   onLessons,
   onQuickNote,
+  onQuickSwitcher,
 }: Options): void {
   useEffect(() => {
     if (!enabled) return
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return
-      if (dialogOpen) return
 
       const key = e.key.toLowerCase()
+
+      // Alt+O: parent toggles the switcher (and no-ops if another modal is open).
+      if (key === 'o') {
+        e.preventDefault()
+        e.stopPropagation()
+        onQuickSwitcher?.()
+        return
+      }
+
+      if (dialogOpen) return
       if (!['k', 'i', 'p', 'a', 's', 'l', 'n'].includes(key)) return
 
       e.preventDefault()
@@ -126,5 +139,15 @@ export function useAppShortcuts({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled, selection, dialogOpen, onCreate, onFlash, onSal, onLessons, onQuickNote])
+  }, [
+    enabled,
+    selection,
+    dialogOpen,
+    onCreate,
+    onFlash,
+    onSal,
+    onLessons,
+    onQuickNote,
+    onQuickSwitcher,
+  ])
 }

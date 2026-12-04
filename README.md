@@ -36,7 +36,7 @@ Apri `http://127.0.0.1:5173`.
 - Stato: da fare | fatto | sospeso; stadio: sviluppo | collaudo | produzione; priorità
 - **Esporta Markdown** (download `.md`)
 - Reimposta seed demo dalla home
-- Scorciatoie: `Alt+K` tema, `Alt+I` item, `Alt+P` progetto, `Alt+A` account
+- Scorciatoie: `Alt+K` tema, `Alt+I` item, `Alt+P` progetto, `Alt+A` account, `Alt+O` quick switcher (evita Ctrl/Cmd+O/P del browser)
 - UI essenziale stile Obsidian (pannello Proprietà) + toggle tema **Chiaro/Scuro**
 
 ## Slice 2 (grafo)
