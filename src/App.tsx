@@ -449,8 +449,8 @@ export default function App() {
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
                 onClick={() => navigate({ kind: 'schematic' })}
-                title="Next steps"
-                aria-label="Next steps"
+                title="Pickup"
+                aria-label="Pickup"
               >
                 <IconSchematic />
               </button>
@@ -600,7 +600,7 @@ export default function App() {
             tree={tree}
             tick={tick}
             onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
-            backLabel={historyBackLabel ?? 'Next steps'}
+            backLabel={historyBackLabel ?? 'Pickup'}
             onOpenHistory={() => navigate({ kind: 'sals' })}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
@@ -728,7 +728,7 @@ export default function App() {
           <AccountsListView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
-            backLabel={historyBackLabel ?? 'Next steps'}
+            backLabel={historyBackLabel ?? 'Pickup'}
             onOpen={(id) => navigate({ kind: 'account', id })}
             onCreate={() => setDialog({ type: 'account' })}
             onColorChange={(id, color) => {
@@ -742,7 +742,7 @@ export default function App() {
           <ArchiveView
             projects={archivedProjects}
             onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
-            backLabel={historyBackLabel ?? 'Next steps'}
+            backLabel={historyBackLabel ?? 'Pickup'}
             onOpen={(id) => navigate({ kind: 'project', id })}
             onRestore={(id) => {
               setProjectArchived(id, false)

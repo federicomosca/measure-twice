@@ -108,7 +108,7 @@ export function IconItem({
   )
 }
 
-/** Schematic nav — Federico’s octagon mark (schematic-icon-user.png) */
+/** Pickup nav — Federico’s octagon mark (schematic-icon-user.png) */
 export function IconSchematic(props: IconProps) {
   return (
     <Svg {...props}>

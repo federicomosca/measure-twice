@@ -904,27 +904,49 @@ export function migrateLeftoverSalProjects(): {
   }
 }
 
-export type SchematicGroup = {
-  project: Project
-  accountName: string
+export type SchematicTemaSection = {
+  /** null = Quick Items (loose). */
+  temaId: string | null
+  temaTitle: string
   openItems: Item[]
 }
 
-/** Open (todo) items grouped by project; Hot projects first. Hot alone is not enough. */
+export type SchematicGroup = {
+  project: Project
+  accountName: string
+  /** Open items grouped under Tema headers (then Quick Items). */
+  sections: SchematicTemaSection[]
+}
+
+/** Open (todo) items by project → Tema; Hot projects first. Hot alone is not enough. */
 export function listSchematicOpenTasks(): SchematicGroup[] {
   const tree = listTree()
   const groups: SchematicGroup[] = []
   for (const account of tree) {
     for (const project of account.projects) {
-      const openItems = [
-        ...project.temi.flatMap((t) => t.items),
-        ...project.looseItems,
-      ].filter((i) => i.status === 'todo')
-      if (openItems.length === 0) continue
+      const sections: SchematicTemaSection[] = []
+      for (const tema of project.temi) {
+        const openItems = tema.items.filter((i) => i.status === 'todo')
+        if (openItems.length === 0) continue
+        sections.push({
+          temaId: tema.id,
+          temaTitle: tema.title,
+          openItems,
+        })
+      }
+      const looseOpen = project.looseItems.filter((i) => i.status === 'todo')
+      if (looseOpen.length > 0) {
+        sections.push({
+          temaId: null,
+          temaTitle: 'Quick Items',
+          openItems: looseOpen,
+        })
+      }
+      if (sections.length === 0) continue
       groups.push({
         project,
         accountName: account.name,
-        openItems,
+        sections,
       })
     }
   }

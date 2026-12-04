@@ -3,6 +3,7 @@ import {
   listSchematicOpenTasks,
   setProjectHot,
   type SchematicGroup,
+  type SchematicTemaSection,
 } from '../db/queries'
 import { ItemTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
@@ -34,8 +35,7 @@ export function SchematicView({
           <button type="button" className="linkish" onClick={onBack}>
             ← Workspace
           </button>
-          <h1>Next steps</h1>
-          <p className="muted small">Open tasks by project. Mark projects Hot to pin them.</p>
+          <h1>Pickup</h1>
         </div>
       </header>
 
@@ -118,24 +118,44 @@ function SchematicProject({
           Hot
         </button>
       </header>
-      {group.openItems.length === 0 ? (
+      {group.sections.length === 0 ? (
         <p className="muted small">No open items</p>
       ) : (
-        <ul className="moc-items flat schematic-items">
-          {group.openItems.map((item) => (
-            <li key={item.id}>
-              <button type="button" onClick={() => onOpenItem(item.id)}>
-                <StatusMark
-                  status={item.status}
-                  priority={item.top_priority}
-                />
-                <ItemTypeTag type={item.item_type} />
-                {item.title}
-              </button>
-            </li>
+        <div className="schematic-tema-list">
+          {group.sections.map((section) => (
+            <SchematicTemaBlock
+              key={section.temaId ?? 'quick-items'}
+              section={section}
+              onOpenItem={onOpenItem}
+            />
           ))}
-        </ul>
+        </div>
       )}
     </article>
+  )
+}
+
+function SchematicTemaBlock({
+  section,
+  onOpenItem,
+}: {
+  section: SchematicTemaSection
+  onOpenItem: (id: string) => void
+}) {
+  return (
+    <div className="schematic-tema">
+      <h3 className="schematic-tema-heading">{section.temaTitle}</h3>
+      <ul className="moc-items flat schematic-items">
+        {section.openItems.map((item) => (
+          <li key={item.id}>
+            <button type="button" onClick={() => onOpenItem(item.id)}>
+              <StatusMark status={item.status} priority={item.top_priority} />
+              <ItemTypeTag type={item.item_type} />
+              {item.title}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

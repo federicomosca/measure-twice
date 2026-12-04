@@ -21,7 +21,7 @@ export function navTitle(sel: NavSelection): string {
     case 'home':
       return 'Workspace'
     case 'schematic':
-      return 'Next steps'
+      return 'Pickup'
     case 'pipeline':
       return 'Pipeline'
     case 'timeline':

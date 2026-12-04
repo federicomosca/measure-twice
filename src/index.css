@@ -538,6 +538,20 @@ a {
   border-color: color-mix(in srgb, var(--priority) 45%, var(--line));
 }
 
+.schematic-tema-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+
+.schematic-tema-heading {
+  margin: 0 0 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+
 .schematic-items {
   padding-left: 0.25rem;
   overflow: visible;

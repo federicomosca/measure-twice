@@ -558,8 +558,8 @@ export function Sidebar({
           type="button"
           className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'schematic' })}
-          title="Next steps"
-          aria-label="Next steps"
+          title="Pickup"
+          aria-label="Pickup"
         >
           <IconSchematic />
         </button>
