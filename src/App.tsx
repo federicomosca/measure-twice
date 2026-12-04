@@ -601,7 +601,7 @@ export default function App() {
           <PipelineView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
-            onOpenItem={(id) => navigate({ kind: 'item', id })}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
           />
         )}
 

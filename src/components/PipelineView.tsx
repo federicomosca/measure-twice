@@ -1,41 +1,51 @@
-import type { Item, ItemStage, TreeAccount } from '../db/types'
-import { ItemTypeTag } from './ItemTypeTag'
-import { StatusMark } from './StatusMark'
+import type { ItemStage, Tema, TreeAccount } from '../db/types'
+import { IconTema } from './KindIcons'
 
 type Props = {
   tree: TreeAccount[]
-  onOpenItem: (id: string) => void
+  onOpenTema: (id: string) => void
   onBack: () => void
 }
 
 const COLUMNS: { stage: ItemStage; label: string }[] = [
-  { stage: 'sviluppo', label: 'Development' },
+  { stage: 'sviluppo', label: 'DEV' },
   { stage: 'collaudo', label: 'UAT' },
-  { stage: 'produzione', label: 'Production' },
 ]
 
-function collectItems(tree: TreeAccount[]): Array<Item & { projectName: string; accountName: string }> {
-  const out: Array<Item & { projectName: string; accountName: string }> = []
+type PipelineTema = Tema & {
+  projectName: string
+  accountName: string
+  doneCount: number
+}
+
+/** Temi that have at least one done item at the given stage. */
+function temiForStage(
+  tree: TreeAccount[],
+  stage: ItemStage,
+): PipelineTema[] {
+  const out: PipelineTema[] = []
   for (const account of tree) {
     for (const project of account.projects) {
       for (const tema of project.temi) {
-        for (const item of tema.items) {
-          out.push({ ...item, projectName: project.name, accountName: account.name })
-        }
-      }
-      for (const item of project.looseItems) {
-        out.push({ ...item, projectName: project.name, accountName: account.name })
+        const doneAtStage = tema.items.filter(
+          (item) => item.status === 'done' && item.stage === stage,
+        )
+        if (doneAtStage.length === 0) continue
+        out.push({
+          ...tema,
+          projectName: project.name,
+          accountName: account.name,
+          doneCount: doneAtStage.length,
+        })
       }
     }
   }
-  return out
+  return out.sort((a, b) =>
+    a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+  )
 }
 
-export function PipelineView({ tree, onOpenItem, onBack }: Props) {
-  // Pipeline = completed work by stage; open/todo stays in the sidebar.
-  const done = collectItems(tree).filter((i) => i.status === 'done')
-  const unstaged = done.filter((i) => !i.stage)
-
+export function PipelineView({ tree, onOpenTema, onBack }: Props) {
   return (
     <div className="pane pipeline-pane">
       <header className="pane-header">
@@ -45,60 +55,46 @@ export function PipelineView({ tree, onOpenItem, onBack }: Props) {
           </button>
           <h1>Pipeline</h1>
           <p className="muted small">
-            Done items by stage · Development → UAT → Production
+            Temi with done work · DEV → UAT — what to carry forward
           </p>
         </div>
       </header>
 
-      <div className="pipeline-board">
+      <div className="pipeline-board pipeline-board-2">
         {COLUMNS.map((col) => {
-          const colItems = done.filter((i) => i.stage === col.stage)
+          const temi = temiForStage(tree, col.stage)
           return (
             <section key={col.stage} className="pipeline-col">
               <header>
                 <h2>{col.label}</h2>
-                <span className="muted small">{colItems.length}</span>
+                <span className="muted small">{temi.length}</span>
               </header>
               <ul>
-                {colItems.map((item) => (
-                  <li key={item.id}>
-                    <button type="button" onClick={() => onOpenItem(item.id)}>
-                      <StatusMark status={item.status} priority={item.top_priority} />
+                {temi.map((tema) => (
+                  <li key={`${col.stage}:${tema.id}`}>
+                    <button type="button" onClick={() => onOpenTema(tema.id)}>
+                      <IconTema className="kind-icon" />
                       <span className="pipeline-item-text">
-                        <ItemTypeTag type={item.item_type} />
-                        {item.title}
+                        <strong>{tema.title}</strong>
                         <span className="muted small">
-                          {item.accountName} · {item.projectName}
+                          {tema.accountName} · {tema.projectName}
+                        </span>
+                        <span className="muted small">
+                          {tema.doneCount}{' '}
+                          {tema.doneCount === 1 ? 'done item' : 'done items'}
                         </span>
                       </span>
                     </button>
                   </li>
                 ))}
-                {colItems.length === 0 && (
-                  <li className="empty-hint">No done items</li>
+                {temi.length === 0 && (
+                  <li className="empty-hint">No temi ready</li>
                 )}
               </ul>
             </section>
           )
         })}
       </div>
-
-      {unstaged.length > 0 && (
-        <section className="moc-section">
-          <h2>Done · unstaged</h2>
-          <ul className="moc-items flat">
-            {unstaged.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => onOpenItem(item.id)}>
-                  <StatusMark status={item.status} priority={item.top_priority} />
-                  <ItemTypeTag type={item.item_type} />
-                  {item.title}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   )
 }
