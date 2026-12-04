@@ -32,6 +32,13 @@ type FlatProject = TreeAccount['projects'][number] & {
   accountColor: string
 }
 
+type AccountProjectGroup = {
+  id: string
+  name: string
+  color: string
+  projects: FlatProject[]
+}
+
 type Props = {
   tree: TreeAccount[]
   selection: NavSelection
@@ -81,18 +88,23 @@ function Chevron({ open }: { open: boolean }) {
   return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
 }
 
-function flattenProjects(tree: TreeAccount[]): FlatProject[] {
-  const list: FlatProject[] = []
-  for (const account of tree) {
-    for (const project of account.projects) {
-      list.push({
-        ...project,
-        accountId: account.id,
-        accountColor: account.color,
-      })
-    }
-  }
-  return list.sort((a, b) => a.name.localeCompare(b.name))
+/** Visual Account groups with projects A–Z inside each (Account stays an attribute). */
+function groupProjectsByAccount(tree: TreeAccount[]): AccountProjectGroup[] {
+  return tree
+    .map((account) => ({
+      id: account.id,
+      name: account.name,
+      color: account.color,
+      projects: [...account.projects]
+        .map((project) => ({
+          ...project,
+          accountId: account.id,
+          accountColor: account.color,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+    }))
+    .filter((group) => group.projects.length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 }
 
 function collectProjectTreeIds(projects: FlatProject[]): string[] {
@@ -144,7 +156,11 @@ export function Sidebar({
   const [defaultsReady, setDefaultsReady] = useState(false)
   const defaultsAppliedRef = useRef(false)
 
-  const projects = useMemo(() => flattenProjects(tree), [tree])
+  const accountGroups = useMemo(() => groupProjectsByAccount(tree), [tree])
+  const projects = useMemo(
+    () => accountGroups.flatMap((group) => group.projects),
+    [accountGroups],
+  )
   const allIds = useMemo(() => collectProjectTreeIds(projects), [projects])
 
   // Until defaults land, keep everything collapsed (avoids expand-all flash).
@@ -430,167 +446,207 @@ export function Sidebar({
             project.
           </p>
         )}
-        {projects.map((project) => {
-          const projectOpen = expanded(project.id)
-          const projectDrop = dropTarget === `project:${project.id}`
-          return (
-            <div key={project.id} className="tree-project">
-              <div
-                className={`tree-row ${projectDrop ? 'drop-target' : ''}`}
-                onDragOver={(e) => {
-                  allowDrop(e)
-                  setDropTarget(`project:${project.id}`)
-                }}
-                onDragLeave={() => setDropTarget(null)}
-                onDrop={(e) => onDropProject(e, project.id)}
-              >
-                <button
-                  type="button"
-                  className="ghost tiny twisty"
-                  title={projectOpen ? 'Collapse' : 'Expand'}
-                  onClick={() => toggle(project.id)}
-                >
-                  <Chevron open={projectOpen} />
-                </button>
-                <button
-                  type="button"
-                  className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
-                  style={
-                    {
-                      ['--account-color']: project.accountColor,
-                    } as CSSProperties
-                  }
-                  onClick={() => selectAndToggle('project', project.id)}
-                >
-                  <span
-                    className="tree-account-dot"
-                    style={{ background: project.accountColor }}
-                    aria-hidden
-                  />
-                  <IconProject className="kind-icon" />
-                  <span className="tree-label">{project.name}</span>
-                </button>
-                <button
-                  type="button"
-                  className="ghost tiny"
-                  title="New tema"
-                  onClick={() => onCreateTema(project.id)}
-                >
-                  +
-                </button>
-              </div>
-
-              {projectOpen && (
-                <div className="tree-children level-1">
-                  {project.temi.map((tema) => {
-                    const temaOpen = expanded(tema.id)
-                    const temaDrop = dropTarget === `tema:${tema.id}`
-                    return (
-                      <div key={tema.id} className="tree-cluster">
-                        <div
-                          className={`tree-row ${temaDrop ? 'drop-target' : ''}`}
-                          onDragOver={(e) => {
-                            allowDrop(e)
-                            setDropTarget(`tema:${tema.id}`)
-                          }}
-                          onDragLeave={() => setDropTarget(null)}
-                          onDrop={(e) => onDropTema(e, project.id, tema.id)}
-                        >
-                          <button
-                            type="button"
-                            className="ghost tiny twisty"
-                            title={temaOpen ? 'Collapse' : 'Expand'}
-                            onClick={() => toggle(tema.id)}
-                          >
-                            <Chevron open={temaOpen} />
-                          </button>
-                          <button
-                            type="button"
-                            className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
-                            draggable
-                            onDragStart={(e) => {
-                              setPayload(e, { kind: 'tema', id: tema.id })
-                            }}
-                            onClick={() => selectAndToggle('tema', tema.id)}
-                          >
-                            <IconTema className="kind-icon" />
-                            <span className="tree-label">{tema.title}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="ghost tiny"
-                            title="New item"
-                            onClick={() => onCreateItem(project.id, tema.id)}
-                          >
-                            +
-                          </button>
-                        </div>
-                        {temaOpen && (
-                          <div className="tree-children level-2">
-                            {tema.items.map((item) => (
-                              <button
-                                key={item.id}
-                                type="button"
-                                className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                                draggable
-                                onDragStart={(e) => {
-                                  setPayload(e, { kind: 'item', id: item.id })
-                                }}
-                                onClick={() =>
-                                  onSelect({ kind: 'item', id: item.id })
-                                }
-                              >
-                                <ItemStatusIcon
-                                  status={item.status}
-                                  priority={item.top_priority}
-                                />
-                                <ItemTypeTag type={item.item_type} />
-                                <span className="item-title">{item.title}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-
+        {accountGroups.map((group) => (
+          <div key={group.id} className="tree-account-group">
+            <div
+              className="tree-account-heading"
+              style={
+                {
+                  ['--account-color']: group.color,
+                } as CSSProperties
+              }
+            >
+              <span
+                className="tree-account-dot"
+                style={{ background: group.color }}
+                aria-hidden
+              />
+              <IconAccount className="kind-icon tree-account-heading-icon" />
+              <span className="tree-account-heading-label">{group.name}</span>
+            </div>
+            {group.projects.map((project) => {
+              const projectOpen = expanded(project.id)
+              const projectDrop = dropTarget === `project:${project.id}`
+              return (
+                <div key={project.id} className="tree-project">
                   <div
-                    className={`tree-cluster ${dropTarget === `quick:${project.id}` ? 'drop-target' : ''}`}
+                    className={`tree-row ${projectDrop ? 'drop-target' : ''}`}
                     onDragOver={(e) => {
                       allowDrop(e)
-                      setDropTarget(`quick:${project.id}`)
+                      setDropTarget(`project:${project.id}`)
                     }}
                     onDragLeave={() => setDropTarget(null)}
                     onDrop={(e) => onDropProject(e, project.id)}
                   >
-                    {project.looseItems.length > 0 ? (
-                      <>
-                        <div className="tree-loose-label">
-                          <IconQuickItems className="kind-icon" />
-                          Quick Items
-                        </div>
-                        <div className="tree-children level-2">
-                          {project.looseItems.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                              draggable
-                              onDragStart={(e) => {
-                                setPayload(e, { kind: 'item', id: item.id })
+                    <button
+                      type="button"
+                      className="ghost tiny twisty"
+                      title={projectOpen ? 'Collapse' : 'Expand'}
+                      onClick={() => toggle(project.id)}
+                    >
+                      <Chevron open={projectOpen} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
+                      style={
+                        {
+                          ['--account-color']: project.accountColor,
+                        } as CSSProperties
+                      }
+                      onClick={() => selectAndToggle('project', project.id)}
+                    >
+                      <IconProject className="kind-icon" />
+                      <span className="tree-label">{project.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost tiny"
+                      title="New tema"
+                      onClick={() => onCreateTema(project.id)}
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  {projectOpen && (
+                    <div className="tree-children level-1">
+                      {project.temi.map((tema) => {
+                        const temaOpen = expanded(tema.id)
+                        const temaDrop = dropTarget === `tema:${tema.id}`
+                        return (
+                          <div key={tema.id} className="tree-cluster">
+                            <div
+                              className={`tree-row ${temaDrop ? 'drop-target' : ''}`}
+                              onDragOver={(e) => {
+                                allowDrop(e)
+                                setDropTarget(`tema:${tema.id}`)
                               }}
-                              onClick={() =>
-                                onSelect({ kind: 'item', id: item.id })
+                              onDragLeave={() => setDropTarget(null)}
+                              onDrop={(e) =>
+                                onDropTema(e, project.id, tema.id)
                               }
                             >
-                              <ItemStatusIcon
-                                status={item.status}
-                                priority={item.top_priority}
-                              />
-                              <ItemTypeTag type={item.item_type} />
-                              <span className="item-title">{item.title}</span>
-                            </button>
-                          ))}
+                              <button
+                                type="button"
+                                className="ghost tiny twisty"
+                                title={temaOpen ? 'Collapse' : 'Expand'}
+                                onClick={() => toggle(tema.id)}
+                              >
+                                <Chevron open={temaOpen} />
+                              </button>
+                              <button
+                                type="button"
+                                className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
+                                draggable
+                                onDragStart={(e) => {
+                                  setPayload(e, { kind: 'tema', id: tema.id })
+                                }}
+                                onClick={() =>
+                                  selectAndToggle('tema', tema.id)
+                                }
+                              >
+                                <IconTema className="kind-icon" />
+                                <span className="tree-label">{tema.title}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost tiny"
+                                title="New item"
+                                onClick={() =>
+                                  onCreateItem(project.id, tema.id)
+                                }
+                              >
+                                +
+                              </button>
+                            </div>
+                            {temaOpen && (
+                              <div className="tree-children level-2">
+                                {tema.items.map((item) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                    draggable
+                                    onDragStart={(e) => {
+                                      setPayload(e, {
+                                        kind: 'item',
+                                        id: item.id,
+                                      })
+                                    }}
+                                    onClick={() =>
+                                      onSelect({ kind: 'item', id: item.id })
+                                    }
+                                  >
+                                    <ItemStatusIcon
+                                      status={item.status}
+                                      priority={item.top_priority}
+                                    />
+                                    <ItemTypeTag type={item.item_type} />
+                                    <span className="item-title">
+                                      {item.title}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+
+                      <div
+                        className={`tree-cluster ${dropTarget === `quick:${project.id}` ? 'drop-target' : ''}`}
+                        onDragOver={(e) => {
+                          allowDrop(e)
+                          setDropTarget(`quick:${project.id}`)
+                        }}
+                        onDragLeave={() => setDropTarget(null)}
+                        onDrop={(e) => onDropProject(e, project.id)}
+                      >
+                        {project.looseItems.length > 0 ? (
+                          <>
+                            <div className="tree-loose-label">
+                              <IconQuickItems className="kind-icon" />
+                              Quick Items
+                            </div>
+                            <div className="tree-children level-2">
+                              {project.looseItems.map((item) => (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    setPayload(e, {
+                                      kind: 'item',
+                                      id: item.id,
+                                    })
+                                  }}
+                                  onClick={() =>
+                                    onSelect({ kind: 'item', id: item.id })
+                                  }
+                                >
+                                  <ItemStatusIcon
+                                    status={item.status}
+                                    priority={item.top_priority}
+                                  />
+                                  <ItemTypeTag type={item.item_type} />
+                                  <span className="item-title">
+                                    {item.title}
+                                  </span>
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                className="tree-btn add-inline"
+                                onClick={() => onCreateItem(project.id, null)}
+                              >
+                                <IconQuickItems className="kind-icon" />
+                                + Quick Item
+                              </button>
+                            </div>
+                          </>
+                        ) : (
                           <button
                             type="button"
                             className="tree-btn add-inline"
@@ -599,24 +655,15 @@ export function Sidebar({
                             <IconQuickItems className="kind-icon" />
                             + Quick Item
                           </button>
-                        </div>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="tree-btn add-inline"
-                        onClick={() => onCreateItem(project.id, null)}
-                      >
-                        <IconQuickItems className="kind-icon" />
-                        + Quick Item
-                      </button>
-                    )}
-                  </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          )
-        })}
+              )
+            })}
+          </div>
+        ))}
       </nav>
     </aside>
   )

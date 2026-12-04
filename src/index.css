@@ -821,6 +821,49 @@ a {
   background: var(--account-color, var(--accent));
 }
 
+.tree-account-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin-top: 0.55rem;
+}
+
+.tree-account-group:first-child {
+  margin-top: 0.1rem;
+}
+
+.tree-account-heading {
+  --account-color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.35rem 0.28rem 0.2rem;
+  margin: 0 0 0.08rem;
+  color: color-mix(in srgb, var(--account-color) 72%, var(--ink));
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--account-color) 28%, var(--line));
+  user-select: none;
+  pointer-events: none;
+}
+
+.tree-account-heading-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--account-color, var(--accent));
+  flex: 0 0 auto;
+}
+
+.tree-account-heading-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .section-head-title {
   display: inline-flex;
   align-items: center;
