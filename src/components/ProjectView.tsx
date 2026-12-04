@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Account, Item, Project, Tema } from '../db/types'
 import {
   formatTrackedDuration,
@@ -32,6 +33,10 @@ type Props = {
   onAccountChange: (accountId: string) => void
 }
 
+function Chevron({ open }: { open: boolean }) {
+  return <span className={`chevron ${open ? 'open' : ''}`}>▸</span>
+}
+
 export function ProjectView({
   project,
   account,
@@ -56,6 +61,16 @@ export function ProjectView({
     (i) => i.status === 'todo',
   ).length
   const projectTrackedMs = sumTrackedMsForProject(project.id)
+  /** Collapsed tema ids — open by default, like an expanded sidebar branch. */
+  const [collapsedTemi, setCollapsedTemi] = useState<Record<string, boolean>>(
+    {},
+  )
+
+  const temaExpanded = (id: string) => collapsedTemi[id] !== true
+
+  const toggleTema = (id: string) => {
+    setCollapsedTemi((prev) => ({ ...prev, [id]: prev[id] !== true }))
+  }
 
   return (
     <div className="pane project-pane">
@@ -151,38 +166,65 @@ export function ProjectView({
           {temi.map((tema) => {
             const open = tema.items.filter((i) => i.status === 'todo').length
             const temaMs = sumTrackedMsForTema(tema.id)
+            const itemsOpen = temaExpanded(tema.id)
             return (
-              <li key={tema.id}>
-                <button type="button" className="moc-cluster" onClick={() => onOpenTema(tema.id)}>
-                  <strong>{tema.title}</strong>
-                  <span>
-                    {tema.items.length} {tema.items.length === 1 ? 'item' : 'items'} · {open}{' '}
-                    open · tracked {formatTrackedDuration(temaMs)}
-                  </span>
-                </button>
-                <ul className="moc-items">
-                  {tema.items.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" onClick={() => onOpenItem(item.id)}>
-                        <StatusMark
-                          status={item.status}
-                          priority={item.top_priority}
-                        />
-                        <ItemTypeTag type={item.item_type} />
-                        {item.title}
+              <li key={tema.id} className="moc-tema">
+                <div className="moc-tema-row">
+                  <button
+                    type="button"
+                    className="ghost tiny twisty"
+                    title={itemsOpen ? 'Collapse' : 'Expand'}
+                    aria-expanded={itemsOpen}
+                    aria-label={
+                      itemsOpen
+                        ? `Collapse items in ${tema.title}`
+                        : `Expand items in ${tema.title}`
+                    }
+                    onClick={() => toggleTema(tema.id)}
+                  >
+                    <Chevron open={itemsOpen} />
+                  </button>
+                  <button
+                    type="button"
+                    className="moc-cluster"
+                    onClick={() => onOpenTema(tema.id)}
+                  >
+                    <strong>{tema.title}</strong>
+                    <span>
+                      {tema.items.length}{' '}
+                      {tema.items.length === 1 ? 'item' : 'items'} · {open} open
+                      · tracked {formatTrackedDuration(temaMs)}
+                    </span>
+                  </button>
+                </div>
+                {itemsOpen ? (
+                  <ul className="moc-items">
+                    {tema.items.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => onOpenItem(item.id)}
+                        >
+                          <StatusMark
+                            status={item.status}
+                            priority={item.top_priority}
+                          />
+                          <ItemTypeTag type={item.item_type} />
+                          {item.title}
+                        </button>
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        type="button"
+                        className="add-inline"
+                        onClick={() => onCreateItem(tema.id)}
+                      >
+                        + item in this tema
                       </button>
                     </li>
-                  ))}
-                  <li>
-                    <button
-                      type="button"
-                      className="add-inline"
-                      onClick={() => onCreateItem(tema.id)}
-                    >
-                      + item in this tema
-                    </button>
-                  </li>
-                </ul>
+                  </ul>
+                ) : null}
               </li>
             )
           })}
@@ -195,7 +237,11 @@ export function ProjectView({
             <IconQuickItems className="kind-icon" />
             Quick Items
           </h2>
-          <button type="button" className="ghost" onClick={() => onCreateItem(null)}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => onCreateItem(null)}
+          >
             + Quick Item
           </button>
         </div>

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
 import { ItemEditor } from './components/ItemEditor'
@@ -701,7 +708,14 @@ export default function App() {
         )}
 
         {selection.kind === 'account' && selectedAccount && (
-          <div className="pane account-pane">
+          <div
+            className="pane account-pane"
+            style={
+              {
+                ['--account-color']: selectedAccount.color,
+              } as CSSProperties
+            }
+          >
             <header className="pane-header">
               <div>
                 <PaneBackNav
