@@ -984,31 +984,38 @@ a {
 
 .account-tile-stats {
   display: grid;
-  grid-template-columns: minmax(5.5rem, max-content) minmax(3.75rem, max-content);
+  /* Fixed meta columns so clocks/values line up across tiles */
+  grid-template-columns: 6.75rem 4.75rem;
   align-items: center;
-  column-gap: 0.85rem;
+  column-gap: 0.9rem;
   flex: 0 0 auto;
-  margin-left: 0.75rem;
+  width: 12.4rem;
+  margin-left: auto;
+  padding-left: 0.75rem;
 }
 
 .account-tile-projects,
 .account-tile-tracked {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.28rem;
   line-height: 1.05rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
 }
 
 .account-tile-projects {
   justify-content: flex-end;
-  min-width: 5.5rem;
+  width: 100%;
 }
 
 .account-tile-tracked {
-  min-width: 3.75rem;
+  display: grid;
+  grid-template-columns: 0.85rem minmax(0, 1fr);
+  column-gap: 0.28rem;
+  align-items: center;
+  width: 100%;
+  justify-items: start;
 }
 
 .account-tile-clock {

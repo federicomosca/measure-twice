@@ -768,14 +768,6 @@ export default function App() {
               <div className="pane-actions">
                 <button
                   type="button"
-                  onClick={() =>
-                    setDialog({ type: 'project', accountId: selectedAccount.id })
-                  }
-                >
-                  + Project
-                </button>
-                <button
-                  type="button"
                   className="ghost danger"
                   onClick={() => {
                     const c = countAccountChildren(selectedAccount.id)
