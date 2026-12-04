@@ -1,26 +1,120 @@
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::panic;
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager};
+use std::sync::Mutex;
+use tauri::{AppHandle, Manager, RunEvent};
 
 const DB_DUMP_FILE: &str = "mtco.sqlite.v5.b64";
+const LOG_FILE: &str = "mtco.log";
+const MAX_LOG_BYTES: u64 = 2 * 1024 * 1024;
 
-fn app_data_file(app: &AppHandle) -> Result<PathBuf, String> {
+static LOG_PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
         .path()
         .app_data_dir()
         .map_err(|e| format!("app data dir: {e}"))?;
     fs::create_dir_all(&dir).map_err(|e| format!("create app data dir: {e}"))?;
-    Ok(dir.join(DB_DUMP_FILE))
+    Ok(dir)
+}
+
+fn app_data_file(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app_data_dir(app)?.join(DB_DUMP_FILE))
+}
+
+fn log_file_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app_data_dir(app)?.join(LOG_FILE))
+}
+
+fn set_cached_log_path(path: PathBuf) {
+    if let Ok(mut guard) = LOG_PATH.lock() {
+        *guard = Some(path);
+    }
+}
+
+fn cached_log_path() -> Option<PathBuf> {
+    LOG_PATH.lock().ok().and_then(|g| g.clone())
+}
+
+fn trim_log_if_huge(path: &PathBuf) {
+    let Ok(meta) = fs::metadata(path) else {
+        return;
+    };
+    if meta.len() <= MAX_LOG_BYTES {
+        return;
+    }
+    let Ok(data) = fs::read(path) else {
+        return;
+    };
+    let keep = (MAX_LOG_BYTES / 2) as usize;
+    if data.len() <= keep {
+        return;
+    }
+    let start = data.len() - keep;
+    let mut trimmed = b"--- mtco.log truncated ---\n".to_vec();
+    trimmed.extend_from_slice(&data[start..]);
+    let _ = fs::write(path, trimmed);
+}
+
+fn write_log_line(path: &PathBuf, line: &str) {
+    trim_log_if_huge(path);
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
+fn stamp_line(level: &str, message: &str) -> String {
+    let now = chrono_lite_stamp();
+    format!("[{now}] [{level}] {message}")
+}
+
+/// Lightweight UTC stamp without extra crates (YYYY-MM-DDTHH:MM:SSZ).
+fn chrono_lite_stamp() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    // Enough for crash triage; not a full calendar crate.
+    format!("unix:{secs}")
+}
+
+fn append_log_to_path(path: &PathBuf, level: &str, message: &str) {
+    write_log_line(path, &stamp_line(level, message));
+}
+
+fn append_log_for_app(app: &AppHandle, level: &str, message: &str) {
+    if let Ok(path) = log_file_path(app) {
+        set_cached_log_path(path.clone());
+        append_log_to_path(&path, level, message);
+    }
 }
 
 /// Absolute path to the local DB dump (survives app updates / reinstalls).
 #[tauri::command]
 fn get_data_dir(app: AppHandle) -> Result<String, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("app data dir: {e}"))?;
-    Ok(dir.to_string_lossy().into_owned())
+    Ok(app_data_dir(&app)?.to_string_lossy().into_owned())
+}
+
+/// Absolute path to the crash/diagnostic log file.
+#[tauri::command]
+fn get_log_path(app: AppHandle) -> Result<String, String> {
+    Ok(log_file_path(&app)?.to_string_lossy().into_owned())
+}
+
+/// Append one diagnostic line (JS errors, Tauri failures, etc.).
+#[tauri::command]
+fn append_log(app: AppHandle, level: String, message: String) -> Result<(), String> {
+    let level = if level.trim().is_empty() {
+        "INFO"
+    } else {
+        level.trim()
+    };
+    let msg = message.replace('\0', "");
+    append_log_for_app(&app, level, &msg);
+    Ok(())
 }
 
 /// Load the sql.js base64 dump from the user AppData directory, if present.
@@ -49,12 +143,57 @@ fn save_db_dump(app: AppHandle, data: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_data_dir,
+            get_log_path,
+            append_log,
             load_db_dump,
             save_db_dump
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .setup(|app| {
+            let handle = app.handle().clone();
+            if let Ok(path) = log_file_path(&handle) {
+                set_cached_log_path(path.clone());
+                append_log_to_path(
+                    &path,
+                    "INFO",
+                    &format!("MTCO starting (log={})", path.display()),
+                );
+            }
+
+            let panic_handle = handle.clone();
+            panic::set_hook(Box::new(move |info| {
+                let location = info
+                    .location()
+                    .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+                    .unwrap_or_else(|| "unknown".into());
+                let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
+                    (*s).to_string()
+                } else if let Some(s) = info.payload().downcast_ref::<String>() {
+                    s.clone()
+                } else {
+                    "Box<Any>".into()
+                };
+                let line = format!("PANIC at {location}: {payload}");
+                if let Some(path) = cached_log_path() {
+                    append_log_to_path(&path, "PANIC", &line);
+                } else {
+                    append_log_for_app(&panic_handle, "PANIC", &line);
+                }
+            }));
+
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::ExitRequested { .. } = event {
+            append_log_for_app(app_handle, "INFO", "Exit requested");
+        }
+        if let RunEvent::Exit = event {
+            append_log_for_app(app_handle, "INFO", "Exited");
+        }
+    });
 }
