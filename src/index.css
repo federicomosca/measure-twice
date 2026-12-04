@@ -1793,6 +1793,12 @@ h2 {
   align-items: center;
 }
 
+.home-actions-tools {
+  margin-top: -0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
 .home-nav-icon.nav-icon-btn {
   display: inline-flex;
   align-items: center;

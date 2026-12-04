@@ -569,6 +569,8 @@ export default function App() {
                 <IconAccount />
                 <span className="home-nav-label">Accounts</span>
               </button>
+            </div>
+            <div className="home-actions home-actions-tools">
               <button
                 type="button"
                 className="ghost nav-icon-btn home-nav-icon"
