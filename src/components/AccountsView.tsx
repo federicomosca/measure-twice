@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { TreeAccount } from '../db/types'
 import { ACCOUNT_COLORS } from '../db/types'
 import { formatTrackedDuration, sumTrackedMsForAccount } from '../db/timeAndActivity'
@@ -47,21 +47,27 @@ export function AccountsListView({
       ) : (
         <ul className="moc-items flat project-list account-list">
           {tree.map((account) => (
-            <li key={account.id} className="account-list-card">
+            <li
+              key={account.id}
+              className="account-list-card"
+              style={
+                {
+                  ['--account-color']: account.color,
+                } as CSSProperties
+              }
+            >
               <button
                 type="button"
-                className="project-list-btn"
+                className="project-list-btn account-tile-btn"
                 onClick={() => onOpen(account.id)}
               >
-                <IconAccount className="kind-icon" />
-                <span className="account-list-text">
-                  <strong>{account.name}</strong>
-                  <span className="muted small">
-                    {account.projects.length}{' '}
-                    {account.projects.length === 1 ? 'project' : 'projects'}
-                  </span>
+                <IconAccount className="kind-icon account-tile-icon" />
+                <strong className="account-tile-name">{account.name}</strong>
+                <span className="muted small account-tile-meta">
+                  {account.projects.length}{' '}
+                  {account.projects.length === 1 ? 'project' : 'projects'}
                 </span>
-                <span className="muted small">
+                <span className="muted small account-tile-tracked">
                   {formatTrackedDuration(sumTrackedMsForAccount(account.id))}
                 </span>
               </button>
