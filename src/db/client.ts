@@ -15,6 +15,11 @@ let SQL: SqlJsStatic | null = null
 let db: Database | null = null
 let desktopPersistChain: Promise<void> = Promise.resolve()
 
+export type OpenDatabaseResult = {
+  /** Desktop had no AppData dump — fictional demo seed was created. */
+  freshDesktopSeed: boolean
+}
+
 function uint8ToBase64(bytes: Uint8Array): string {
   let binary = ''
   const chunk = 0x8000
@@ -282,19 +287,24 @@ function ensureDistinctAccountColors(database: Database): void {
   }
 }
 
-export async function openDatabase(): Promise<Database> {
-  if (db) return db
+export async function openDatabase(): Promise<OpenDatabaseResult> {
+  if (db) return { freshDesktopSeed: false }
 
   SQL = await initSqlJs({ locateFile: () => wasmUrl })
 
   // Desktop: prefer AppData file (survives updates). Browser: localStorage.
+  // These are separate stores — Vite browser data does NOT auto-move into Tauri.
   let saved: string | null = null
+  let hadDesktopFile = false
   if (isDesktopApp()) {
     saved = await loadDesktopDbDump()
+    hadDesktopFile = Boolean(saved)
   }
   if (!saved) {
     saved = localStorage.getItem(STORAGE_KEY)
   }
+
+  let freshDesktopSeed = false
 
   if (saved) {
     db = new SQL.Database(base64ToUint8(saved))
@@ -317,10 +327,11 @@ export async function openDatabase(): Promise<Database> {
       applySchemaAndMigrate(db)
       seedDatabase(db)
       persistDatabase()
+      freshDesktopSeed = isDesktopApp() && !hadDesktopFile
     }
   }
 
-  return db
+  return { freshDesktopSeed }
 }
 
 /** SCHEMA_SQL is additive; never let a mid-script failure skip column migrations. */
@@ -341,8 +352,7 @@ export function getDatabase(): Database {
 
 export function persistDatabase(): void {
   if (!db) return
-  const data = db.export()
-  const b64 = uint8ToBase64(data)
+  const b64 = exportDatabaseBase64()
   try {
     localStorage.setItem(STORAGE_KEY, b64)
   } catch (err) {
@@ -356,6 +366,12 @@ export function persistDatabase(): void {
         console.error('MTCO: AppData persist failed', err)
       })
   }
+}
+
+/** Raw sql.js dump as base64 — Import / USB round-trip format. */
+export function exportDatabaseBase64(): string {
+  if (!db) throw new Error('Database not initialized')
+  return uint8ToBase64(db.export())
 }
 
 export function resetDatabase(): Database {
