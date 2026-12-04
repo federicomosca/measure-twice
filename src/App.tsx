@@ -45,11 +45,21 @@ import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
 import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
-import { loadDatabaseFromBase64, openDatabase } from './db/client'
+import {
+  loadDatabaseFromBase64,
+  openDatabase,
+  switchDatabaseWorkspace,
+} from './db/client'
 import { isDesktopApp } from './db/desktopStore'
+import {
+  createWorkspace,
+  getActiveWorkspaceId,
+  listWorkspaces,
+  setActiveWorkspaceId,
+  type WorkspaceMeta,
+} from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
-import { checkForAppUpdate } from './lib/appUpdater'
-import { loadCheckOnStartup } from './lib/updaterPrefs'
+import { useUpdateAvailable } from './hooks/useUpdateAvailable'
 import {
   downloadJsonFile,
   exportWorkspaceDump,
@@ -159,6 +169,14 @@ export default function App() {
   const [tree, setTree] = useState<TreeAccount[]>([])
   const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false)
+  const [workspaces, setWorkspaces] = useState<WorkspaceMeta[]>(() =>
+    listWorkspaces(),
+  )
+  const [activeWorkspaceId, setActiveWorkspaceIdState] = useState(() =>
+    getActiveWorkspaceId(),
+  )
+  const [workspaceBusy, setWorkspaceBusy] = useState(false)
   const [deletePrompt, setDeletePrompt] = useState<DeletePrompt | null>(null)
   const [lifecyclePrompt, setLifecyclePrompt] = useState<LifecyclePrompt | null>(
     null,
@@ -169,6 +187,7 @@ export default function App() {
   const [noteFocusBody, setNoteFocusBody] = useState(false)
   const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -176,11 +195,80 @@ export default function App() {
   selectionRef.current = selection
   const importFileRef = useRef<HTMLInputElement>(null)
   const { theme, setTheme } = useTheme()
+  const {
+    available: availableUpdate,
+    installing: updateInstalling,
+    install: installAvailableUpdate,
+    reportFromSettings,
+  } = useUpdateAvailable(ready)
 
   const refresh = useCallback(() => {
     setTree(listTree())
     setTick((t) => t + 1)
   }, [])
+
+  const reloadWorkspaceUi = useCallback((workspaceId: string) => {
+    setActiveWorkspaceIdState(workspaceId)
+    setWorkspaces(listWorkspaces())
+    navHistoryRef.current = []
+    setNavHistoryLen(0)
+    selectionRef.current = { kind: 'schematic' }
+    setSelection({ kind: 'schematic' })
+    setDialog(null)
+    setDeletePrompt(null)
+    setLifecyclePrompt(null)
+    setNoteFocusBody(false)
+    setQuickSwitcherOpen(false)
+    repairImportedAccounts()
+    migrateLeftoverSalProjects()
+    setTree(listTree())
+    setTick((t) => t + 1)
+  }, [])
+
+  const handleSwitchWorkspace = useCallback(
+    async (id: string) => {
+      if (id === activeWorkspaceId || workspaceBusy) return
+      setWorkspaceBusy(true)
+      try {
+        setActiveWorkspaceId(id)
+        await switchDatabaseWorkspace(id, { seedIfEmpty: false })
+        reloadWorkspaceUi(id)
+        const name =
+          listWorkspaces().find((w) => w.id === id)?.name ?? 'Workspace'
+        setFlash(`Switched to ${name}`)
+      } catch (e) {
+        const msg =
+          e instanceof Error ? e.message : 'Failed to switch workspace'
+        setFlash(msg)
+        void appendCrashLog('ERROR', `switchWorkspace failed: ${msg}`)
+      } finally {
+        setWorkspaceBusy(false)
+      }
+    },
+    [activeWorkspaceId, reloadWorkspaceUi, workspaceBusy],
+  )
+
+  const handleCreateWorkspace = useCallback(
+    async (name: string) => {
+      if (workspaceBusy) return
+      setWorkspaceDialogOpen(false)
+      setWorkspaceBusy(true)
+      try {
+        const meta = createWorkspace(name)
+        await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
+        reloadWorkspaceUi(meta.id)
+        setFlash(`Created workspace “${meta.name}”`)
+      } catch (e) {
+        const msg =
+          e instanceof Error ? e.message : 'Failed to create workspace'
+        setFlash(msg)
+        void appendCrashLog('ERROR', `createWorkspace failed: ${msg}`)
+      } finally {
+        setWorkspaceBusy(false)
+      }
+    },
+    [reloadWorkspaceUi, workspaceBusy],
+  )
 
   /** Push current view, then open next (Obsidian-like history). */
   const navigate = useCallback((next: NavSelection) => {
@@ -289,22 +377,6 @@ export default function App() {
     setFlash(message)
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
-
-  useEffect(() => {
-    if (!ready || !isDesktopApp() || !loadCheckOnStartup()) return
-    let cancelled = false
-    void checkForAppUpdate().then((result) => {
-      if (cancelled) return
-      if (result.status === 'available') {
-        showFlash(
-          `Update available: v${result.version} — open Settings → Updates`,
-        )
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [ready, showFlash])
 
   const openTodaySal = useCallback(() => {
     const { sal, created, prefilled } = getOrCreateTodaySal()
@@ -483,6 +555,15 @@ export default function App() {
         lessonsCount={lessons.length}
         onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
+        workspaces={workspaces}
+        activeWorkspaceId={activeWorkspaceId}
+        onSwitchWorkspace={(id) => {
+          void handleSwitchWorkspace(id)
+        }}
+        onCreateWorkspace={() => setWorkspaceDialogOpen(true)}
+        workspaceBusy={workspaceBusy}
+        updateAvailableVersion={availableUpdate?.version ?? null}
+        onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
       />
 
       <main className="main">
@@ -501,8 +582,10 @@ export default function App() {
                   To restore your trial data: open Vite in the same browser →
                   Export (downloads <code>.b64</code>) → here use{' '}
                   <strong>Import</strong>. Or paste the dump as{' '}
-                  <code>%APPDATA%\com.federicomosca.mtco\mtco.sqlite.v5.b64</code>{' '}
-                  and restart.
+                  <code>
+                    %APPDATA%\com.federicomosca.mtco\workspaces\default\mtco.sqlite.v5.b64
+                  </code>{' '}
+                  (legacy root dump still loads once) and restart.
                 </p>
                 <button
                   type="button"
@@ -792,6 +875,7 @@ export default function App() {
             theme={theme}
             onThemeChange={setTheme}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onUpdateCheckResult={reportFromSettings}
             onDataLoaded={() => {
               const fix = repairImportedAccounts()
               const sal = migrateLeftoverSalProjects()
@@ -1455,6 +1539,29 @@ export default function App() {
 
       {flash && <div className="flash-toast">{flash}</div>}
 
+      {updatePromptOpen && availableUpdate ? (
+        <ConfirmDialog
+          title="Update available"
+          message={`Version ${availableUpdate.version} is ready (you have ${availableUpdate.currentVersion}). Download and install now? The app will relaunch when finished.`}
+          confirmLabel={updateInstalling ? 'Installing…' : 'Download & install'}
+          cancelLabel="Later"
+          danger={false}
+          onCancel={() => {
+            if (!updateInstalling) setUpdatePromptOpen(false)
+          }}
+          onConfirm={() => {
+            if (updateInstalling) return
+            showFlash('Downloading and installing…')
+            void installAvailableUpdate().then((result) => {
+              if (!result.ok) {
+                setUpdatePromptOpen(false)
+                showFlash(`Install failed: ${result.message}`)
+              }
+            })
+          }}
+        />
+      ) : null}
+
       {deletePrompt && (
         <ConfirmDialog
           title={deletePrompt.title}
@@ -1557,6 +1664,19 @@ export default function App() {
           }
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}
+        />
+      )}
+
+      {workspaceDialogOpen && (
+        <CreateDialog
+          title="New workspace"
+          label="Workspace name"
+          placeholder="e.g. Personal"
+          confirmLabel="Create"
+          onCancel={() => setWorkspaceDialogOpen(false)}
+          onConfirm={(name) => {
+            void handleCreateWorkspace(name)
+          }}
         />
       )}
 

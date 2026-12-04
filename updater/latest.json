@@ -1,0 +1,19 @@
+{
+  "version": "0.1.5",
+  "notes": "Windows desktop release of MTCO.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).",
+  "pub_date": "2026-12-04T19:34:02.226Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFpYVHhpR0EwcjhOdzNmUnlzNVNUNk5HZWIwUW43azkvcy81dlNBNzVhSzlUTFhsNHRUWmFXbzIwaHFzK0IxSk9wU2FXTHpqc29lemM5YmNhL0FmNGdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDEyODM3CWZpbGU6TVRDT18wLjEuNV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjUKbk5iRW1oUE9keld6Ym9sZXRvRG9xZVh4c3JoZTFqWFY1amZmTTlkQ0lxZEpoKzVLMTg4WE1qZ1F4ZDlEdWRmMHZzaWVXNGYvaTFicm83L1NxdkpCQlE9PQo=",
+      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/833650272"
+    },
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFpYVHhpR0EwcjhOdzNmUnlzNVNUNk5HZWIwUW43azkvcy81dlNBNzVhSzlUTFhsNHRUWmFXbzIwaHFzK0IxSk9wU2FXTHpqc29lemM5YmNhL0FmNGdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDEyODM3CWZpbGU6TVRDT18wLjEuNV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjUKbk5iRW1oUE9keld6Ym9sZXRvRG9xZVh4c3JoZTFqWFY1amZmTTlkQ0lxZEpoKzVLMTg4WE1qZ1F4ZDlEdWRmMHZzaWVXNGYvaTFicm83L1NxdkpCQlE9PQo=",
+      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/833650272"
+    },
+    "windows-x86_64-msi": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGRFZ1ZTU2lESlkveC9WbjgvOEdDVjFiSDJRUW05WVoyYitiUkxIeHJEWFA2SE11K1dDMUc5dHJEU0NkTlVKNGIzZy9xVDhnbnVFL0d6L0xqNkNmcUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDEyODM3CWZpbGU6TVRDT18wLjEuNV94NjRfZW4tVVMubXNpCXZlcnNpb246MC4xLjUKangrY0dBRDJTQjV4Uk5NNGNFbmM2V2owMW5EemV0M1Z4eXVHS3RhcVRVNmlEWDNKcjRwU0RHMTBoY0Y1MUFEVG1ueUJRMjdXNHFrMjNxdDR2RjVDQ3c9PQo=",
+      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/833650196"
+    }
+  }
+}

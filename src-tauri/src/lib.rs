@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager, RunEvent};
 
 const DB_DUMP_FILE: &str = "mtco.sqlite.v5.b64";
+const WORKSPACES_DIR: &str = "workspaces";
+const DEFAULT_WORKSPACE_ID: &str = "default";
 const LOG_FILE: &str = "mtco.log";
 const MAX_LOG_BYTES: u64 = 2 * 1024 * 1024;
 
@@ -20,7 +22,40 @@ fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-fn app_data_file(app: &AppHandle) -> Result<PathBuf, String> {
+/// Sanitize workspace id for a folder name (uuid / default stay intact).
+fn sanitize_workspace_id(workspace_id: &str) -> String {
+    let trimmed = workspace_id.trim();
+    if trimmed.is_empty() {
+        return DEFAULT_WORKSPACE_ID.to_string();
+    }
+    let safe: String = trimmed
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(80)
+        .collect();
+    if safe.is_empty() {
+        DEFAULT_WORKSPACE_ID.to_string()
+    } else {
+        safe
+    }
+}
+
+/// Per-workspace dump: `%APPDATA%\…\workspaces\<id>\mtco.sqlite.v5.b64`
+fn workspace_dump_path(app: &AppHandle, workspace_id: &str) -> Result<PathBuf, String> {
+    let id = sanitize_workspace_id(workspace_id);
+    let dir = app_data_dir(app)?.join(WORKSPACES_DIR).join(id);
+    fs::create_dir_all(&dir).map_err(|e| format!("create workspace dir: {e}"))?;
+    Ok(dir.join(DB_DUMP_FILE))
+}
+
+/// Legacy single-vault path (pre-multi-workspace).
+fn legacy_dump_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app_data_dir(app)?.join(DB_DUMP_FILE))
 }
 
@@ -117,24 +152,36 @@ fn append_log(app: AppHandle, level: String, message: String) -> Result<(), Stri
     Ok(())
 }
 
-/// Load the sql.js base64 dump from the user AppData directory, if present.
-#[tauri::command]
-fn load_db_dump(app: AppHandle) -> Result<Option<String>, String> {
-    let path = app_data_file(&app)?;
+fn read_dump_file(path: &PathBuf) -> Result<Option<String>, String> {
     if !path.exists() {
         return Ok(None);
     }
-    let data = fs::read_to_string(&path).map_err(|e| format!("read db dump: {e}"))?;
+    let data = fs::read_to_string(path).map_err(|e| format!("read db dump: {e}"))?;
     if data.trim().is_empty() {
         return Ok(None);
     }
     Ok(Some(data))
 }
 
-/// Persist the sql.js base64 dump under the user AppData directory.
+/// Load the sql.js base64 dump for a workspace (falls back to legacy root dump for `default`).
 #[tauri::command]
-fn save_db_dump(app: AppHandle, data: String) -> Result<(), String> {
-    let path = app_data_file(&app)?;
+fn load_db_dump(app: AppHandle, workspace_id: String) -> Result<Option<String>, String> {
+    let path = workspace_dump_path(&app, &workspace_id)?;
+    if let Some(data) = read_dump_file(&path)? {
+        return Ok(Some(data));
+    }
+    // Migrate: first open of default workspace still finds the old single-file vault.
+    let id = sanitize_workspace_id(&workspace_id);
+    if id == DEFAULT_WORKSPACE_ID {
+        return read_dump_file(&legacy_dump_path(&app)?);
+    }
+    Ok(None)
+}
+
+/// Persist the sql.js base64 dump under the workspace folder in AppData.
+#[tauri::command]
+fn save_db_dump(app: AppHandle, data: String, workspace_id: String) -> Result<(), String> {
+    let path = workspace_dump_path(&app, &workspace_id)?;
     let tmp = path.with_extension("b64.tmp");
     fs::write(&tmp, data.as_bytes()).map_err(|e| format!("write db dump temp: {e}"))?;
     fs::rename(&tmp, &path).map_err(|e| format!("replace db dump: {e}"))?;
