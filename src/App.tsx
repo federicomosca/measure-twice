@@ -46,6 +46,8 @@ import { LifecycleFollowUpDialog } from './components/LifecycleFollowUpDialog'
 import { loadDatabaseFromBase64, openDatabase } from './db/client'
 import { isDesktopApp } from './db/desktopStore'
 import { appendCrashLog } from './lib/crashLog'
+import { checkForAppUpdate } from './lib/appUpdater'
+import { loadCheckOnStartup } from './lib/updaterPrefs'
 import {
   downloadJsonFile,
   exportWorkspaceDump,
@@ -285,6 +287,22 @@ export default function App() {
     setFlash(message)
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
+
+  useEffect(() => {
+    if (!ready || !isDesktopApp() || !loadCheckOnStartup()) return
+    let cancelled = false
+    void checkForAppUpdate().then((result) => {
+      if (cancelled) return
+      if (result.status === 'available') {
+        showFlash(
+          `Update available: v${result.version} — open Settings → Updates`,
+        )
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [ready, showFlash])
 
   const openTodaySal = useCallback(() => {
     const { sal, created, prefilled } = getOrCreateTodaySal()

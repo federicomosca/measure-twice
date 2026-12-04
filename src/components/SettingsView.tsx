@@ -5,7 +5,20 @@ import {
   downloadJsonFile,
   exportWorkspaceDump,
 } from '../db/exportJson'
+import {
+  checkForAppUpdate,
+  getAppVersionLabel,
+  installAppUpdate,
+  openReleasesPage,
+  type UpdateCheckResult,
+} from '../lib/appUpdater'
 import { getCrashLogPath } from '../lib/crashLog'
+import {
+  loadCheckOnStartup,
+  loadGithubUpdaterToken,
+  saveCheckOnStartup,
+  saveGithubUpdaterToken,
+} from '../lib/updaterPrefs'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import {
   loadUatFollowUpPref,
@@ -32,6 +45,14 @@ export function SettingsView({
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
+  const [appVersion, setAppVersion] = useState('…')
+  const [checkOnStartup, setCheckOnStartup] = useState(() => loadCheckOnStartup())
+  const [ghToken, setGhToken] = useState(() => loadGithubUpdaterToken())
+  const [updateBusy, setUpdateBusy] = useState(false)
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null)
+  const [pendingUpdate, setPendingUpdate] = useState<UpdateCheckResult | null>(
+    null,
+  )
   const fileRef = useRef<HTMLInputElement>(null)
   const desktop = isDesktopApp()
 
@@ -39,7 +60,39 @@ export function SettingsView({
     if (!desktop) return
     void getDesktopDataDir().then(setDataDir)
     void getCrashLogPath().then(setLogPath)
+    void getAppVersionLabel().then(setAppVersion)
   }, [desktop])
+
+  const runUpdateCheck = async () => {
+    setUpdateBusy(true)
+    setUpdateMsg(null)
+    setPendingUpdate(null)
+    const result = await checkForAppUpdate()
+    setPendingUpdate(result)
+    if (result.status === 'up-to-date') {
+      setUpdateMsg(`Up to date (v${result.currentVersion}).`)
+    } else if (result.status === 'available') {
+      setUpdateMsg(
+        `Update available: v${result.version} (current v${result.currentVersion}).`,
+      )
+    } else if (result.status === 'error') {
+      setUpdateMsg(
+        `Check failed: ${result.message}. Private repo needs a GitHub token below, or open Releases manually.`,
+      )
+    }
+    setUpdateBusy(false)
+  }
+
+  const runInstallUpdate = async () => {
+    setUpdateBusy(true)
+    setUpdateMsg('Downloading and installing…')
+    const result = await installAppUpdate()
+    if (!result.ok) {
+      setUpdateMsg(`Install failed: ${result.message}`)
+      setUpdateBusy(false)
+    }
+    // On success the app relaunches.
+  }
 
   const setPref = (pref: UatFollowUpPref) => {
     saveUatFollowUpPref(pref)
@@ -183,6 +236,70 @@ export function SettingsView({
           ))}
         </div>
       </section>
+
+      {desktop ? (
+        <section className="moc-section">
+          <h2>Updates</h2>
+          <p className="muted small">
+            App version <code>v{appVersion}</code>. Checks GitHub Releases
+            (signed). Private repo: paste a fine-grained PAT with Contents read
+            access, or open Releases in the browser.
+          </p>
+          <div className="settings-data-actions">
+            <button
+              type="button"
+              disabled={updateBusy}
+              onClick={() => void runUpdateCheck()}
+            >
+              {updateBusy ? 'Checking…' : 'Check for updates'}
+            </button>
+            {pendingUpdate?.status === 'available' ? (
+              <button
+                type="button"
+                disabled={updateBusy}
+                onClick={() => void runInstallUpdate()}
+              >
+                Download &amp; install
+              </button>
+            ) : null}
+            <button type="button" className="ghost" onClick={openReleasesPage}>
+              Open Releases…
+            </button>
+          </div>
+          {updateMsg ? <p className="muted small">{updateMsg}</p> : null}
+          <label className="settings-option" style={{ marginTop: '0.75rem' }}>
+            <input
+              type="checkbox"
+              checked={checkOnStartup}
+              onChange={(e) => {
+                const on = e.target.checked
+                setCheckOnStartup(on)
+                saveCheckOnStartup(on)
+              }}
+            />
+            <span>
+              <strong>Check on startup</strong>
+              <span className="muted small">
+                Quiet check when the desktop app opens
+              </span>
+            </span>
+          </label>
+          <p className="muted small" style={{ marginTop: '0.75rem' }}>
+            GitHub token (optional, stored in this browser/webview only — not
+            uploaded):
+          </p>
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="ghp_… or github_pat_…"
+            value={ghToken}
+            onChange={(e) => setGhToken(e.target.value)}
+            onBlur={() => saveGithubUpdaterToken(ghToken)}
+            style={{ width: 'min(100%, 28rem)' }}
+          />
+        </section>
+      ) : null}
 
       <section className="moc-section">
         <h2>Data</h2>
