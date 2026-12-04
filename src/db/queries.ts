@@ -1180,6 +1180,39 @@ export function createScratchNote(title: string, body = ''): Note {
   return createNote(title, body, null)
 }
 
+/**
+ * Today’s Quick Note (daily note): create once per local day, then reopen.
+ * Matches by daily title, or an unassigned scratch created today.
+ */
+export function getOrCreateTodayQuickNote(): { note: Note; created: boolean } {
+  const day = todayLocalDay()
+  const title = `${day} Quick Note`
+
+  const byTitle = allRows(
+    `SELECT * FROM notes WHERE title = :title ORDER BY created_at ASC LIMIT 1`,
+    { ':title': title },
+  )
+  if (byTitle[0]) {
+    return { note: mapNote(byTitle[0]), created: false }
+  }
+
+  // Legacy / earlier same-day scratch (timestamp title, unassigned)
+  const sameDayScratch = allRows(
+    `SELECT * FROM notes
+     WHERE project_id IS NULL
+       AND substr(created_at, 1, 10) = :day
+     ORDER BY created_at ASC
+     LIMIT 1`,
+    { ':day': day },
+  )
+  if (sameDayScratch[0]) {
+    return { note: mapNote(sameDayScratch[0]), created: false }
+  }
+
+  const note = createScratchNote(title)
+  return { note, created: true }
+}
+
 export function updateNote(
   id: string,
   patch: Partial<Pick<Note, 'title' | 'body' | 'project_id'>>,

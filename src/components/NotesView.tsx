@@ -42,7 +42,8 @@ export function NotesListView({
           </button>
           <h1>Notes</h1>
           <p className="muted small">
-            Scratch notes are unassigned — capture first, link a project later.
+            Today’s Quick Note is one scratch per day (like SAL). Link a project
+            later if needed.
           </p>
         </div>
         <div className="pane-header-actions">
@@ -50,13 +51,15 @@ export function NotesListView({
             + Note
           </button>
           <button type="button" onClick={onQuickNote}>
-            Quick Note
+            Today’s Quick Note
           </button>
         </div>
       </header>
 
       {notes.length === 0 ? (
-        <p className="empty-hint">No notes yet. Use Quick Note for fast capture.</p>
+        <p className="empty-hint">
+          No notes yet. Use Today’s Quick Note for fast capture.
+        </p>
       ) : (
         <>
           {scratch.length > 0 && (

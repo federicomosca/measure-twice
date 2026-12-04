@@ -44,7 +44,6 @@ import {
   createAccount,
   createItem,
   createNote,
-  createScratchNote,
   createProject,
   createTema,
   deleteAccount,
@@ -56,6 +55,7 @@ import {
   getItem,
   getLesson,
   getNote,
+  getOrCreateTodayQuickNote,
   getOrCreateTodaySal,
   getProject,
   getSal,
@@ -83,7 +83,10 @@ import {
   type ShortcutCreate,
 } from './hooks/useAppShortcuts'
 import { useTheme } from './hooks/useTheme'
-import { formatDateTime, formatNoteTitleNow } from './lib/formatDate'
+import {
+  formatDateTime,
+  formatNoteTitleNow,
+} from './lib/formatDate'
 import {
   applyLifecycleFollowUpPref,
   createLifecycleFollowUp,
@@ -193,11 +196,15 @@ export default function App() {
   }, [refresh, showFlash])
 
   const openQuickNote = useCallback(() => {
-    const n = createScratchNote(formatNoteTitleNow())
+    const { note, created } = getOrCreateTodayQuickNote()
     refresh()
     setNoteFocusBody(true)
-    setSelection({ kind: 'note', id: n.id })
-    showFlash('Quick Note — assign a project later if needed')
+    setSelection({ kind: 'note', id: note.id })
+    showFlash(
+      created
+        ? 'Created today’s Quick Note'
+        : 'Opened today’s Quick Note',
+    )
   }, [refresh, showFlash])
 
   useAppShortcuts({
@@ -384,7 +391,7 @@ export default function App() {
                 Notes
               </button>
               <button type="button" className="ghost" onClick={openQuickNote}>
-                Quick Note
+                Today’s Quick Note
               </button>
               <button
                 type="button"
@@ -448,8 +455,8 @@ export default function App() {
               </ul>
               <p className="muted small">
                 Like Obsidian: K/I/P use the open context. Alt+S opens today’s SAL
-                (creates only if none exists for today). Alt+N captures a scratch
-                note — assign a project later.
+                (creates only if none exists for today). Alt+N opens today’s Quick
+                Note the same way — assign a project later if needed.
               </p>
             </div>
           </div>
