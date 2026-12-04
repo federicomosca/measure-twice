@@ -4,28 +4,35 @@ App personale di lavoro (Slice 1): **Account → Progetto → Tema → Item**, c
 
 ## Stack
 
-- **Slice 1 (ora):** Vite + React + TypeScript + **sql.js** (SQLite WASM, `localStorage`) — per iterare in cloud/browser.
-- **Target packaging:** **Windows first** (Tauri Windows o simile). Non richiesto per Slice 1; schema SQL + frontend React pronti per la shell desktop.
-- In questo ambiente cloud manca WebKit/GTK → niente `tauri dev` Linux qui.
+- Vite + React + TypeScript + **sql.js** (SQLite WASM).
+- **Desktop packaging:** Tauri 2 — **Windows first** (MSI + NSIS). Browser/Vite remains fine for fast QA.
+- Cloud Linux agents cannot build WebKit/GTK or Windows installers; Windows artifacts come from GitHub Actions on tag `v*`.
 
 ## Privacy / repo
 
-- I **dati utente restano solo in locale** (browser o file SQLite su Windows).
+- I **dati utente restano solo in locale** (browser `localStorage`, or `%APPDATA%\com.federicomosca.mtco\` on Windows desktop).
 - **Non** commitare vault Obsidian, DB, export personali o note reali.
 - Nel repository GitHub va **solo il codice sorgente**.
 - Seed incluso = **fittizio / non sensibile**.
 - Trasferimento tra PC: **export + USB** (niente sync cloud in V1).
-- Import vault Obsidian: **richiesto in V1**, non in Slice 1.
 
-## Avvio
+## Avvio (browser)
 
 ```bash
-cd apps/mtco   # oppure /agent/mtco in cloud
 npm install
 npm run dev
 ```
 
 Apri `http://127.0.0.1:5173`.
+
+## Desktop (Windows)
+
+```bash
+npm install
+npm run tauri:build   # on Windows: produces MSI + NSIS under src-tauri/target/release/bundle/
+```
+
+Release installers are attached to GitHub Releases when a `v*` tag is pushed (see `.github/workflows/release-windows.yml`).
 
 ## Cosa funziona (Slice 1)
 

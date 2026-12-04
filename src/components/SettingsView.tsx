@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadDatabaseFromBase64 } from '../db/client'
+import { getDesktopDataDir, isDesktopApp } from '../db/desktopStore'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import {
   loadUatFollowUpPref,
@@ -24,7 +25,14 @@ export function SettingsView({
   const [uatPref, setUatPref] = useState<UatFollowUpPref>(() => loadUatFollowUpPref())
   const { spellcheck, setSpellcheck } = useSpellcheck()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
+  const [dataDir, setDataDir] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const desktop = isDesktopApp()
+
+  useEffect(() => {
+    if (!desktop) return
+    void getDesktopDataDir().then(setDataDir)
+  }, [desktop])
 
   const setPref = (pref: UatFollowUpPref) => {
     saveUatFollowUpPref(pref)
@@ -36,7 +44,11 @@ export function SettingsView({
     try {
       const text = await file.text()
       loadDatabaseFromBase64(text)
-      setLoadMsg(`Loaded ${file.name} into this browser only.`)
+      setLoadMsg(
+        desktop
+          ? `Loaded ${file.name} into local AppData.`
+          : `Loaded ${file.name} into this browser only.`,
+      )
       onDataLoaded?.()
     } catch (err) {
       setLoadMsg(err instanceof Error ? err.message : 'Failed to load seed dump')
@@ -168,10 +180,27 @@ export function SettingsView({
       <section className="moc-section">
         <h2>Data</h2>
         <p className="muted small">
-          Workspace data stays in this browser only (sql.js / localStorage). Nothing
-          is synced to the cloud. Export JSON or Markdown from Home when you need a
-          USB copy.
+          {desktop ? (
+            <>
+              Workspace data stays on this PC only (sql.js dump under AppData).
+              Nothing is synced to the cloud. The file survives app updates and
+              reinstalls of the same identifier.
+            </>
+          ) : (
+            <>
+              Workspace data stays in this browser only (sql.js / localStorage).
+              Nothing is synced to the cloud. Export JSON or Markdown from Home
+              when you need a USB copy.
+            </>
+          )}
         </p>
+        {desktop && dataDir ? (
+          <p className="muted small">
+            Data folder: <code>{dataDir}</code>
+            <br />
+            Database file: <code>mtco.sqlite.v5.b64</code>
+          </p>
+        ) : null}
         <p className="muted small">
           To fill the demo from a sanitized vault: run{' '}
           <code>node scripts/seed-local-from-zip.mjs</code> locally (writes{' '}

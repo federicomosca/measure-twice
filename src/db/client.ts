@@ -1,5 +1,10 @@
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
+import {
+  isDesktopApp,
+  loadDesktopDbDump,
+  saveDesktopDbDump,
+} from './desktopStore'
 import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
@@ -8,6 +13,7 @@ export const STORAGE_KEY = 'mtco.sqlite.v5'
 
 let SQL: SqlJsStatic | null = null
 let db: Database | null = null
+let desktopPersistChain: Promise<void> = Promise.resolve()
 
 function uint8ToBase64(bytes: Uint8Array): string {
   let binary = ''
@@ -281,11 +287,23 @@ export async function openDatabase(): Promise<Database> {
 
   SQL = await initSqlJs({ locateFile: () => wasmUrl })
 
-  const saved = localStorage.getItem(STORAGE_KEY)
+  // Desktop: prefer AppData file (survives updates). Browser: localStorage.
+  let saved: string | null = null
+  if (isDesktopApp()) {
+    saved = await loadDesktopDbDump()
+  }
+  if (!saved) {
+    saved = localStorage.getItem(STORAGE_KEY)
+  }
+
   if (saved) {
     db = new SQL.Database(base64ToUint8(saved))
     db.run('PRAGMA foreign_keys = ON')
     applySchemaAndMigrate(db)
+    // Migrate browser/WebView dump into AppData on first desktop launch.
+    if (isDesktopApp()) {
+      persistDatabase()
+    }
   } else {
     // One-time migrate from v4 dump if present
     const legacy = localStorage.getItem('mtco.sqlite.v4')
@@ -324,7 +342,20 @@ export function getDatabase(): Database {
 export function persistDatabase(): void {
   if (!db) return
   const data = db.export()
-  localStorage.setItem(STORAGE_KEY, uint8ToBase64(data))
+  const b64 = uint8ToBase64(data)
+  try {
+    localStorage.setItem(STORAGE_KEY, b64)
+  } catch (err) {
+    console.error('MTCO: localStorage persist failed', err)
+  }
+  if (isDesktopApp()) {
+    // Serialize desktop writes so rapid edits don't race on the dump file.
+    desktopPersistChain = desktopPersistChain
+      .then(() => saveDesktopDbDump(b64))
+      .catch((err) => {
+        console.error('MTCO: AppData persist failed', err)
+      })
+  }
 }
 
 export function resetDatabase(): Database {
