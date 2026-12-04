@@ -64,6 +64,7 @@ import {
   listTemiForProject,
   listTree,
   markItemAsLesson,
+  promoteItemToTema,
   moveItem,
   moveProject,
   moveTema,
@@ -898,6 +899,12 @@ export default function App() {
                 message: 'This permanently removes the item and its tracked time.',
                 after,
               })
+            }}
+            onPromoteToTema={() => {
+              const tema = promoteItemToTema(selectedItem)
+              refresh()
+              showFlash('Promoted to Tema — item kept under it')
+              setSelection({ kind: 'tema', id: tema.id })
             }}
             onMarkAsLesson={() => {
               const lesson = markItemAsLesson(selectedItem)
