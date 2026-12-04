@@ -134,8 +134,10 @@ export function SettingsView({
         <p className="muted small">
           To fill the demo from a sanitized vault: run{' '}
           <code>node scripts/seed-local-from-zip.mjs</code> locally (writes{' '}
-          <code>/tmp/mtco-local-seed.b64</code> — never commit), then load that file
-          here. Vault zip / DB dumps must not go to GitHub.
+          <code>mtco-local-seed.b64</code> under your OS temp dir — never commit),
+          then load that file here. On Windows the script uses PowerShell
+          Expand-Archive (no unzip.exe). Vault zip / DB dumps must not go to
+          GitHub.
         </p>
         <div className="settings-data-actions">
           <input

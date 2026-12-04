@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 /**
- * LOCAL-ONLY vault seed. Writes base64 SQLite dump to /tmp (never the repo).
+ * LOCAL-ONLY vault seed. Writes base64 SQLite dump under os.tmpdir() (never the repo).
  * Do NOT commit output. Do NOT copy into apps/ or git.
  *
  * Usage:
  *   node scripts/seed-local-from-zip.mjs [/path/to/struttura-sanitized.zip]
+ *
+ * Zip extract works cross-platform:
+ *   - Windows: PowerShell Expand-Archive
+ *   - Unix: unzip when available, else PowerShell if present
  */
 import { createRequire } from 'node:module'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -22,7 +26,8 @@ const root = path.resolve(__dirname, '..')
 const zipDefault =
   '/cursor/stores/self/uploads/struttura-sanitized.zip'
 const zipPath = process.argv[2] || zipDefault
-const outPath = process.env.MTCO_SEED_OUT || '/tmp/mtco-local-seed.b64'
+const outPath =
+  process.env.MTCO_SEED_OUT || path.join(os.tmpdir(), 'mtco-local-seed.b64')
 const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mtco-vault-'))
 
 if (!fs.existsSync(zipPath)) {
@@ -30,8 +35,60 @@ if (!fs.existsSync(zipPath)) {
   process.exit(1)
 }
 
+function commandExists(cmd) {
+  const probe = process.platform === 'win32' ? 'where' : 'which'
+  const r = spawnSync(probe, [cmd], { encoding: 'utf8' })
+  return r.status === 0
+}
+
+/** Cross-platform unzip — no unzip.exe required on Windows. */
+function extractZip(zip, dest) {
+  const absZip = path.resolve(zip)
+  const absDest = path.resolve(dest)
+
+  if (process.platform === 'win32' || !commandExists('unzip')) {
+    // PowerShell Expand-Archive (Windows / pwsh)
+    const ps =
+      process.platform === 'win32'
+        ? commandExists('pwsh')
+          ? 'pwsh'
+          : 'powershell'
+        : commandExists('pwsh')
+          ? 'pwsh'
+          : null
+    if (!ps) {
+      if (commandExists('unzip')) {
+        execFileSync('unzip', ['-q', '-o', absZip, '-d', absDest], {
+          stdio: 'inherit',
+        })
+        return 'unzip'
+      }
+      throw new Error(
+        'No unzip tool found. On Windows install PowerShell, or add unzip to PATH.',
+      )
+    }
+    execFileSync(
+      ps,
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `Expand-Archive -LiteralPath '${absZip.replace(/'/g, "''")}' -DestinationPath '${absDest.replace(/'/g, "''")}' -Force`,
+      ],
+      { stdio: 'inherit' },
+    )
+    return ps
+  }
+
+  execFileSync('unzip', ['-q', '-o', absZip, '-d', absDest], {
+    stdio: 'inherit',
+  })
+  return 'unzip'
+}
+
 console.log('Extracting (local tmp only):', zipPath, '→', extractDir)
-execFileSync('unzip', ['-q', '-o', zipPath, '-d', extractDir])
+const extractor = extractZip(zipPath, extractDir)
+console.log('Extracted with:', extractor)
 
 function walk(dir, base = dir, acc = []) {
   for (const name of fs.readdirSync(dir)) {
