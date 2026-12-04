@@ -912,7 +912,6 @@ a {
   gap: 0.28rem;
   line-height: 1.05rem;
   white-space: nowrap;
-  tabular-nums: true;
   font-variant-numeric: tabular-nums;
 }
 
