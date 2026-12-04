@@ -850,18 +850,35 @@ a {
 }
 
 .tree-btn.cluster {
-  color: var(--sidebar-muted);
-  font-size: 0.8rem;
-  font-style: italic;
+  color: var(--sidebar-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-style: normal;
   gap: 0.35rem;
 }
 
-.tree-btn.item {
-  font-size: 0.78rem;
+.tree-btn.cluster .kind-icon {
   color: var(--sidebar-text);
+  opacity: 1;
+}
+
+.tree-btn.item {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--sidebar-muted);
   padding-left: 0.55rem;
   width: 100%;
   gap: 0.3rem;
+}
+
+.tree-btn.item .kind-icon,
+.tree-btn.item .item-type-tag {
+  opacity: 0.85;
+}
+
+.tree-btn.item:hover,
+.tree-btn.item.active {
+  color: var(--sidebar-text);
 }
 
 .item-title {
@@ -872,6 +889,7 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+  color: inherit;
 }
 
 .tree-loose-label,
