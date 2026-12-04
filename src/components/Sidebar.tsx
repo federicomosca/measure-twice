@@ -395,8 +395,8 @@ export function Sidebar({
               : ''
           }`}
           onClick={() => onSelect({ kind: 'lessons' })}
-          title={lessonsCount ? `Lessons · ${lessonsCount}` : 'Lessons'}
-          aria-label={lessonsCount ? `Lessons, ${lessonsCount}` : 'Lessons'}
+          title={lessonsCount ? `Learn · ${lessonsCount}` : 'Learn'}
+          aria-label={lessonsCount ? `Learn, ${lessonsCount}` : 'Learn'}
         >
           <IconBook />
         </button>

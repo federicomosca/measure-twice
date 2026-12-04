@@ -48,7 +48,7 @@ const KIND_LABEL: Record<SwitcherHit['kind'], string> = {
   tema: 'Tema',
   item: 'Item',
   note: 'Note',
-  lesson: 'Lesson',
+  lesson: 'Learn',
   sal: 'SAL',
 }
 
@@ -136,7 +136,7 @@ function buildHits(tree: TreeAccount[]): SwitcherHit[] {
       id: `lesson:${lesson.id}`,
       kind: 'lesson',
       title: lesson.title || 'Untitled lesson',
-      subtitle: 'Lesson',
+      subtitle: 'Learn',
       selection: { kind: 'lesson', id: lesson.id },
     })
   }

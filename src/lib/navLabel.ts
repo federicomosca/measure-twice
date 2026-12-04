@@ -35,9 +35,9 @@ export function navTitle(sel: NavSelection): string {
     case 'note':
       return getNote(sel.id)?.title || 'Note'
     case 'lessons':
-      return 'Lessons'
+      return 'Learn'
     case 'lesson':
-      return getLesson(sel.id)?.title || 'Lesson'
+      return getLesson(sel.id)?.title || 'Learn'
     case 'sals':
       return 'SAL'
     case 'sal': {

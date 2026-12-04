@@ -505,7 +505,7 @@ export default function App() {
                 className="ghost"
                 onClick={() => navigate({ kind: 'lessons' })}
               >
-                Lessons
+                Learn
               </button>
               <button
                 type="button"
@@ -556,7 +556,7 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>S</kbd> today’s SAL
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>L</kbd> Lessons
+                  <kbd>Alt</kbd>+<kbd>L</kbd> Learn
                 </li>
                 <li>
                   <kbd>Alt</kbd>+<kbd>N</kbd> Daily Note
@@ -704,7 +704,7 @@ export default function App() {
                 : null
             }
             onBack={() => goBack(() => replaceNav({ kind: 'lessons' }))}
-            backLabel={historyBackLabel ?? 'Lessons'}
+            backLabel={historyBackLabel ?? 'Learn'}
             onOpenSourceItem={(id) => navigate({ kind: 'item', id })}
             onDelete={() => {
               const lesson = getLesson(selection.id)!

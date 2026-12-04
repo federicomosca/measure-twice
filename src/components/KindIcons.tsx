@@ -218,7 +218,7 @@ export function IconSettings(props: IconProps) {
 }
 
 
-/** Lessons — Federico’s tray mark (lessons-icon-user.png) */
+/** Learn — Federico’s tray mark (lessons-icon-user.png) */
 export function IconBook(props: IconProps) {
   return (
     <Svg {...props}>

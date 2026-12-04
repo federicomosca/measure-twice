@@ -1538,7 +1538,7 @@ export function deleteLesson(id: string): void {
   persistDatabase()
 }
 
-/** Editable copy of an item under Lessons (Edu). */
+/** Editable copy of an item under Learn (Edu). */
 export function markItemAsLesson(item: Item): Lesson {
   return createLesson({
     title: item.title,

@@ -18,12 +18,12 @@ export function LessonsListView({ lessons, onOpen, onBack }: ListProps) {
           <button type="button" className="linkish" onClick={onBack}>
             ← Workspace
           </button>
-          <h1>Lessons</h1>
+          <h1>Learn</h1>
           <p className="muted small">Edu — editable copies of items marked as lessons.</p>
         </div>
       </header>
       {lessons.length === 0 ? (
-        <p className="empty-hint">No lessons yet. Mark an item as a lesson to create one.</p>
+        <p className="empty-hint">Nothing in Learn yet. Mark an item as a lesson to create one.</p>
       ) : (
         <ul className="moc-items flat">
           {lessons.map((l) => (
@@ -54,7 +54,7 @@ export function LessonEditorView({
   sourceItem,
   onChange,
   onBack,
-  backLabel = 'Lessons',
+  backLabel = 'Learn',
   onDelete,
   onOpenSourceItem,
 }: EditorProps) {
@@ -62,10 +62,10 @@ export function LessonEditorView({
     <div className="pane">
       <header className="pane-header">
         <div>
-          <PaneBackNav kind="Lesson" backLabel={backLabel} onBack={onBack} />
+          <PaneBackNav kind="Learn" backLabel={backLabel} onBack={onBack} />
           <TitleInput
             value={lesson.title}
-            aria-label="Lesson title"
+            aria-label="Learn title"
             onChange={(title) => onChange({ title })}
           />
         </div>
@@ -101,12 +101,12 @@ export function LessonEditorView({
       ) : null}
 
       <label className="body-field">
-        <span>Lesson notes</span>
+        <span>Notes</span>
         <NotesEditor
           value={lesson.body}
           rows={16}
-          placeholder="Lesson…"
-          aria-label="Lesson body"
+          placeholder="Learn…"
+          aria-label="Learn body"
           onChange={(body) => onChange({ body })}
         />
       </label>

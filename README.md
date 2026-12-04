@@ -47,4 +47,4 @@ Apri `http://127.0.0.1:5173`.
 
 ## Fuori scope ancora
 
-Timer, cronologia 7 giorni, SAL (`Alt+S`), Lessons (`Alt+L`), vista pipeline, import Obsidian (V1), sync.
+Timer, cronologia 7 giorni, SAL (`Alt+S`), Learn (`Alt+L`), vista pipeline, import Obsidian (V1), sync.
