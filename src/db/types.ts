@@ -26,6 +26,8 @@ export type Project = {
   gitlab_url: string | null
   /** Federico “Hot” flag for schematic focus / sidebar Hot group. */
   hot: boolean
+  /** Live / in-esercizio (SAL globe): green online, gray offline. */
+  online: boolean
   /** Hidden from the active project tree; listed in Archive. */
   archived: boolean
   created_at: string

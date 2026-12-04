@@ -5,13 +5,14 @@ import {
   listSalEntries,
   listSals,
   setProjectHot,
+  setProjectOnline,
   syncSalEntries,
   updateSalEntry,
 } from '../db/queries'
 import type { Sal, SalEntry, TreeAccount } from '../db/types'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
-import { IconHotFlame, IconTimeline } from './KindIcons'
+import { IconGlobe, IconHotFlame, IconTimeline } from './KindIcons'
 
 type ListProps = {
   onOpen: (id: string) => void
@@ -60,10 +61,10 @@ const FLAGS: Array<{
   >
   label: string
 }> = [
-  { key: 'developments', label: 'Developments' },
+  { key: 'developments', label: 'DEV' },
   { key: 'uat', label: 'UAT' },
-  { key: 'in_production', label: 'In production' },
-  { key: 'closed', label: 'Closed' },
+  { key: 'in_production', label: 'PROD' },
+  { key: 'closed', label: 'CLOSED' },
 ]
 
 type EditorProps = {
@@ -138,6 +139,19 @@ export function SalEditorView({
             {title}
           </button>
           <div className="sal-tile-banner-actions">
+            <button
+              type="button"
+              className={`sal-online-toggle ${project?.online ? 'on' : ''}`}
+              title={project?.online ? 'Mark offline' : 'Mark online'}
+              aria-label={project?.online ? 'Mark offline' : 'Mark online'}
+              aria-pressed={Boolean(project?.online)}
+              onClick={() => {
+                setProjectOnline(entry.project_id, !project?.online)
+                onChanged()
+              }}
+            >
+              <IconGlobe className="kind-icon sal-online-globe" />
+            </button>
             <button
               type="button"
               className={`sal-hot-toggle ${entry.hot ? 'on' : ''}`}

@@ -54,6 +54,7 @@ function mapProject(r: Record<string, SqlValue>): Project {
     end_date: r.end_date == null ? null : String(r.end_date),
     gitlab_url: r.gitlab_url == null ? null : String(r.gitlab_url),
     hot: bool(Number(r.hot ?? 0)),
+    online: bool(Number(r.online ?? 0)),
     archived: bool(Number(r.archived ?? 0)),
     created_at: String(r.created_at),
   }
@@ -319,8 +320,8 @@ export function createProject(input: {
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, archived, created_at)
-     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, :created_at)`,
+    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, online, archived, created_at)
+     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, :created_at)`,
     {
       ':id': id,
       ':account_id': input.account_id,
@@ -513,6 +514,7 @@ export function updateProject(
       | 'start_date'
       | 'end_date'
       | 'hot'
+      | 'online'
       | 'archived'
     >
   >,
@@ -529,6 +531,7 @@ export function updateProject(
       start_date = :start_date,
       end_date = :end_date,
       hot = :hot,
+      online = :online,
       archived = :archived
      WHERE id = :id`,
     {
@@ -539,6 +542,7 @@ export function updateProject(
       ':start_date': next.start_date,
       ':end_date': next.end_date,
       ':hot': next.hot ? 1 : 0,
+      ':online': next.online ? 1 : 0,
       ':archived': next.archived ? 1 : 0,
     },
   )
@@ -556,6 +560,11 @@ export function setProjectHot(id: string, hot: boolean): Project {
   })
   persistDatabase()
   return project
+}
+
+/** Toggle project Online (live / in esercizio) — shown on SAL next to Hot. */
+export function setProjectOnline(id: string, online: boolean): Project {
+  return updateProject(id, { online })
 }
 
 export function setProjectArchived(id: string, archived: boolean): Project {

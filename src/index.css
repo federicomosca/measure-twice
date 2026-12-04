@@ -612,7 +612,8 @@ a {
   flex: 0 0 auto;
 }
 
-.sal-hot-toggle {
+.sal-hot-toggle,
+.sal-online-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -626,12 +627,14 @@ a {
   line-height: 1;
 }
 
-.sal-hot-toggle .sal-hot-flame {
+.sal-hot-toggle .sal-hot-flame,
+.sal-online-toggle .sal-online-globe {
   width: 0.95rem;
   height: 0.95rem;
 }
 
-.sal-hot-toggle:hover {
+.sal-hot-toggle:hover,
+.sal-online-toggle:hover {
   background: rgba(0, 0, 0, 0.28);
   color: #fff;
 }
@@ -641,6 +644,19 @@ a {
   border-color: color-mix(in srgb, var(--priority) 70%, #fff);
   color: #fff;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Offline = muted gray; Online = green */
+.sal-online-toggle {
+  color: rgba(220, 220, 220, 0.72);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.sal-online-toggle.on {
+  color: #dff7e6;
+  background: color-mix(in srgb, #2f9e5f 82%, #000);
+  border-color: color-mix(in srgb, #3dbf72 65%, #fff);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
 .sal-tile-title {
