@@ -54,17 +54,13 @@ export function SalListView({ onOpen, onOpenToday, onBack, tick }: ListProps) {
   )
 }
 
-const FLAGS: Array<{
-  key: keyof Pick<
-    SalEntry,
-    'developments' | 'uat' | 'in_production' | 'closed'
-  >
+const PHASE_FLAGS: Array<{
+  key: 'developments' | 'uat' | 'in_production'
   label: string
 }> = [
   { key: 'developments', label: 'DEV' },
   { key: 'uat', label: 'UAT' },
   { key: 'in_production', label: 'PROD' },
-  { key: 'closed', label: 'CLOSED' },
 ]
 
 type EditorProps = {
@@ -168,20 +164,48 @@ export function SalEditorView({
           </div>
         </header>
 
-        <div className="sal-tile-flags">
-          {FLAGS.map((f) => (
+        <div className="sal-tile-flags" role="group" aria-label="Phase">
+          {PHASE_FLAGS.map((f) => (
             <label key={f.key} className="check sal-flag">
               <input
-                type="checkbox"
+                type="radio"
+                name={`sal-phase-${entry.id}`}
                 checked={entry[f.key]}
-                onChange={(e) => {
-                  updateSalEntry(entry.id, { [f.key]: e.target.checked })
+                onChange={() => {
+                  updateSalEntry(entry.id, {
+                    developments: f.key === 'developments',
+                    uat: f.key === 'uat',
+                    in_production: f.key === 'in_production',
+                  })
                   onChanged()
+                }}
+                onClick={(e) => {
+                  // Allow clearing the phase by clicking the active radio again.
+                  if (entry[f.key]) {
+                    e.preventDefault()
+                    updateSalEntry(entry.id, {
+                      developments: false,
+                      uat: false,
+                      in_production: false,
+                    })
+                    onChanged()
+                  }
                 }}
               />
               <strong>{f.label}</strong>
             </label>
           ))}
+          <label className="check sal-flag">
+            <input
+              type="checkbox"
+              checked={entry.closed}
+              onChange={(e) => {
+                updateSalEntry(entry.id, { closed: e.target.checked })
+                onChanged()
+              }}
+            />
+            <strong>CLOSED</strong>
+          </label>
         </div>
 
         <label className="sal-tile-notes">

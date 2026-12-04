@@ -6,6 +6,7 @@ import {
 } from '../lib/salMarkdown'
 import { getDatabase, persistDatabase } from './client'
 import { parseItemType } from '../lib/itemType'
+import { mergeSalPhasePatch, salPhaseFlags, resolveSalPhase } from '../lib/salPhase'
 import type {
   Account,
   Item,
@@ -1101,11 +1102,17 @@ export function carryForwardSalContent(
     const src = sourceByProject.get(dest.project_id)
     if (!src || !salEntryHasContent(src)) continue
 
-    const next = {
-      hot: dest.hot || src.hot,
+    const mergedPhase = resolveSalPhase({
       developments: dest.developments || src.developments,
       uat: dest.uat || src.uat,
       in_production: dest.in_production || src.in_production,
+    })
+    const phaseFlags = salPhaseFlags(mergedPhase)
+    const next = {
+      hot: dest.hot || src.hot,
+      developments: phaseFlags.developments,
+      uat: phaseFlags.uat,
+      in_production: phaseFlags.in_production,
       closed: dest.closed || src.closed,
       notes: dest.notes.trim() ? dest.notes : src.notes,
       color: dest.color,
@@ -1215,14 +1222,21 @@ export function updateSal(
 }
 
 function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
+  const phase = salPhaseFlags(
+    resolveSalPhase({
+      developments: bool(Number(r.developments)),
+      uat: bool(Number(r.uat)),
+      in_production: bool(Number(r.in_production)),
+    }),
+  )
   return {
     id: String(r.id),
     sal_id: String(r.sal_id),
     project_id: String(r.project_id),
     hot: bool(Number(r.hot)),
-    developments: bool(Number(r.developments)),
-    uat: bool(Number(r.uat)),
-    in_production: bool(Number(r.in_production)),
+    developments: phase.developments,
+    uat: phase.uat,
+    in_production: phase.in_production,
     closed: bool(Number(r.closed)),
     notes: String(r.notes ?? ''),
     color: String(r.color || SAL_TILE_COLORS[0]),
@@ -1292,7 +1306,18 @@ export function updateSalEntry(
   const rows = allRows(`SELECT * FROM sal_entries WHERE id = :id`, { ':id': id })
   if (!rows[0]) throw new Error('SAL entry not found')
   const current = mapSalEntry(rows[0])
-  const next = { ...current, ...patch }
+  const phaseTouched =
+    'developments' in patch || 'uat' in patch || 'in_production' in patch
+  const phaseFlags = phaseTouched
+    ? mergeSalPhasePatch(current, patch)
+    : salPhaseFlags(resolveSalPhase(current))
+  const next = {
+    ...current,
+    ...patch,
+    developments: phaseFlags.developments,
+    uat: phaseFlags.uat,
+    in_production: phaseFlags.in_production,
+  }
   getDatabase().run(
     `UPDATE sal_entries SET
       hot = :hot,
