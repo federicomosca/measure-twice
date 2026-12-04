@@ -233,15 +233,12 @@ export function SalEditorView({
           </section>
         ) : null}
 
-        {otherEntries.length > 0 || hotEntries.length > 0 ? (
+        {otherEntries.length > 0 ? (
           <section
             className={`sal-tile-group sal-tile-group-other ${
               hotEntries.length > 0 ? 'has-hot-above' : ''
             }`}
           >
-            {hotEntries.length > 0 ? (
-              <h2 className="sal-group-heading">Other</h2>
-            ) : null}
             <div className="sal-tile-group-list">
               {otherEntries.map(renderTile)}
             </div>
