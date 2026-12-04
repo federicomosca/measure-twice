@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import type { NavSelection, TreeAccount } from '../db/types'
 import {
   IconAccount,
@@ -21,10 +21,20 @@ type Props = {
   onCreateProject: (accountId: string) => void
   onCreateTema: (projectId: string) => void
   onCreateItem: (projectId: string, temaId: string | null) => void
+  onMoveProject?: (projectId: string, accountId: string) => void
+  onMoveTema?: (temaId: string, projectId: string) => void
+  onMoveItem?: (itemId: string, projectId: string, temaId: string | null) => void
   notesCount?: number
   lessonsCount?: number
   onQuickNote?: () => void
 }
+
+type DragPayload =
+  | { kind: 'project'; id: string }
+  | { kind: 'tema'; id: string }
+  | { kind: 'item'; id: string }
+
+const DND_MIME = 'application/x-mtco-tree'
 
 function itemIconClass(status: string): string {
   if (status === 'done') return 'kind-icon item-icon done'
@@ -91,6 +101,27 @@ function collectAccountSubtreeIds(account: TreeAccount): string[] {
   return ids
 }
 
+function readPayload(e: DragEvent): DragPayload | null {
+  try {
+    const raw = e.dataTransfer.getData(DND_MIME) || e.dataTransfer.getData('text/plain')
+    if (!raw) return null
+    const data = JSON.parse(raw) as DragPayload
+    if (data?.kind === 'project' || data?.kind === 'tema' || data?.kind === 'item') {
+      return data
+    }
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
+function setPayload(e: DragEvent, payload: DragPayload) {
+  const raw = JSON.stringify(payload)
+  e.dataTransfer.setData(DND_MIME, raw)
+  e.dataTransfer.setData('text/plain', raw)
+  e.dataTransfer.effectAllowed = 'move'
+}
+
 export function Sidebar({
   tree,
   selection,
@@ -99,11 +130,15 @@ export function Sidebar({
   onCreateProject,
   onCreateTema,
   onCreateItem,
+  onMoveProject,
+  onMoveTema,
+  onMoveItem,
   notesCount = 0,
   lessonsCount = 0,
   onQuickNote,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [dropTarget, setDropTarget] = useState<string | null>(null)
 
   const expanded = (id: string) => collapsed[id] !== true
 
@@ -122,97 +157,110 @@ export function Sidebar({
   const expandIds = (ids: string[]) => {
     setCollapsed((prev) => {
       const next = { ...prev }
-      for (const id of ids) next[id] = false
+      for (const id of ids) delete next[id]
       return next
     })
   }
 
-  const collapseAll = () => collapseIds(collectTreeIds(tree))
-  const expandAll = () => expandIds(collectTreeIds(tree))
+  const allIds = useMemo(() => collectTreeIds(tree), [tree])
 
-  const collapseAccount = (account: TreeAccount) => {
-    collapseIds(collectAccountSubtreeIds(account))
-  }
-
-  const autoExpandIds = useMemo(() => {
-    const ids: string[] = []
-    if (
-      selection.kind === 'home' ||
-      selection.kind === 'schematic' ||
-      selection.kind === 'pipeline' ||
-      selection.kind === 'timeline' ||
-      selection.kind === 'settings' ||
-      selection.kind === 'notes' ||
-      selection.kind === 'note' ||
-      selection.kind === 'lessons' ||
-      selection.kind === 'lesson' ||
-      selection.kind === 'sals' ||
-      selection.kind === 'sal'
-    ) {
-      return ids
+  useEffect(() => {
+    // Expand ancestors so the selection stays visible — do not force-open the
+    // selected Account/Project/Tema itself (name click toggles that).
+    if (selection.kind === 'project') {
+      const acc = tree.find((a) => a.projects.some((p) => p.id === selection.id))
+      if (acc) expandIds([acc.id])
     }
-    for (const account of tree) {
-      if (selection.kind === 'account' && selection.id === account.id) {
-        ids.push(account.id)
-      }
-      for (const project of account.projects) {
-        const underProject =
-          (selection.kind === 'project' && selection.id === project.id) ||
-          project.temi.some(
-            (t) =>
-              (selection.kind === 'tema' && selection.id === t.id) ||
-              t.items.some((i) => selection.kind === 'item' && selection.id === i.id),
-          ) ||
-          project.looseItems.some(
-            (i) => selection.kind === 'item' && selection.id === i.id,
-          )
-        if (underProject || (selection.kind === 'account' && selection.id === account.id)) {
-          ids.push(account.id)
-        }
-        if (underProject) ids.push(project.id)
-        for (const tema of project.temi) {
-          if (
-            (selection.kind === 'tema' && selection.id === tema.id) ||
-            tema.items.some((i) => selection.kind === 'item' && selection.id === i.id)
-          ) {
-            ids.push(tema.id)
+    if (selection.kind === 'tema') {
+      for (const a of tree) {
+        for (const p of a.projects) {
+          if (p.temi.some((t) => t.id === selection.id)) {
+            expandIds([a.id, p.id])
+            return
           }
         }
       }
     }
-    return ids
-  }, [selection, tree])
-
-  useEffect(() => {
-    if (!autoExpandIds.length) return
-    setCollapsed((prev) => {
-      const next = { ...prev }
-      let changed = false
-      for (const id of autoExpandIds) {
-        if (next[id] === true) {
-          next[id] = false
-          changed = true
+    if (selection.kind === 'item') {
+      for (const a of tree) {
+        for (const p of a.projects) {
+          if (p.looseItems.some((i) => i.id === selection.id)) {
+            expandIds([a.id, p.id])
+            return
+          }
+          for (const t of p.temi) {
+            if (t.items.some((i) => i.id === selection.id)) {
+              expandIds([a.id, p.id, t.id])
+              return
+            }
+          }
         }
       }
-      return changed ? next : prev
-    })
-  }, [autoExpandIds])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection, tree])
+
+  const collapseAll = () => collapseIds(allIds)
+  const expandAll = () => expandIds(allIds)
+  const collapseAccount = (account: TreeAccount) =>
+    collapseIds(collectAccountSubtreeIds(account))
 
   const isSel = (kind: NavSelection['kind'], id?: string) => {
     if (selection.kind !== kind) return false
-    if (
-      kind === 'home' ||
-      kind === 'schematic' ||
-      kind === 'pipeline' ||
-      kind === 'timeline' ||
-      kind === 'settings' ||
-      kind === 'notes' ||
-      kind === 'lessons' ||
-      kind === 'sals'
-    ) {
+    if (kind === 'home' || kind === 'schematic' || kind === 'pipeline' || kind === 'timeline' || kind === 'settings' || kind === 'notes' || kind === 'scratch' || kind === 'lessons' || kind === 'sals') {
       return true
     }
     return 'id' in selection && selection.id === id
+  }
+
+  /** Name click: select + toggle expand for folders. */
+  const selectAndToggle = (
+    kind: 'account' | 'project' | 'tema',
+    id: string,
+  ) => {
+    onSelect({ kind, id })
+    toggle(id)
+  }
+
+  const allowDrop = (
+    e: DragEvent,
+    accepts: Array<DragPayload['kind']>,
+  ) => {
+    const types = Array.from(e.dataTransfer.types)
+    if (types.includes(DND_MIME) || types.includes('text/plain')) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+    }
+    // refine with payload when available (some browsers only expose on drop)
+    void accepts
+  }
+
+  const onDropAccount = (e: DragEvent, accountId: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDropTarget(null)
+    const payload = readPayload(e)
+    if (!payload || payload.kind !== 'project') return
+    onMoveProject?.(payload.id, accountId)
+  }
+
+  const onDropProject = (e: DragEvent, projectId: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDropTarget(null)
+    const payload = readPayload(e)
+    if (!payload) return
+    if (payload.kind === 'tema') onMoveTema?.(payload.id, projectId)
+    if (payload.kind === 'item') onMoveItem?.(payload.id, projectId, null)
+  }
+
+  const onDropTema = (e: DragEvent, projectId: string, temaId: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDropTarget(null)
+    const payload = readPayload(e)
+    if (!payload || payload.kind !== 'item') return
+    onMoveItem?.(payload.id, projectId, temaId)
   }
 
   return (
@@ -335,9 +383,18 @@ export function Sidebar({
         )}
         {tree.map((account) => {
           const accountOpen = expanded(account.id)
+          const accountDrop = dropTarget === `account:${account.id}`
           return (
             <div key={account.id} className="tree-account">
-              <div className="tree-row">
+              <div
+                className={`tree-row ${accountDrop ? 'drop-target' : ''}`}
+                onDragOver={(e) => {
+                  allowDrop(e, ['project'])
+                  setDropTarget(`account:${account.id}`)
+                }}
+                onDragLeave={() => setDropTarget(null)}
+                onDrop={(e) => onDropAccount(e, account.id)}
+              >
                 <button
                   type="button"
                   className="ghost tiny twisty"
@@ -349,7 +406,7 @@ export function Sidebar({
                 <button
                   type="button"
                   className={`tree-btn account ${isSel('account', account.id) ? 'active' : ''}`}
-                  onClick={() => onSelect({ kind: 'account', id: account.id })}
+                  onClick={() => selectAndToggle('account', account.id)}
                 >
                   <IconAccount className="kind-icon" />
                   <span className="tree-label">{account.name}</span>
@@ -377,9 +434,18 @@ export function Sidebar({
                 <div className="tree-children level-1">
                   {account.projects.map((project) => {
                     const projectOpen = expanded(project.id)
+                    const projectDrop = dropTarget === `project:${project.id}`
                     return (
                       <div key={project.id} className="tree-project">
-                        <div className="tree-row">
+                        <div
+                          className={`tree-row ${projectDrop ? 'drop-target' : ''}`}
+                          onDragOver={(e) => {
+                            allowDrop(e, ['tema', 'item'])
+                            setDropTarget(`project:${project.id}`)
+                          }}
+                          onDragLeave={() => setDropTarget(null)}
+                          onDrop={(e) => onDropProject(e, project.id)}
+                        >
                           <button
                             type="button"
                             className="ghost tiny twisty"
@@ -391,7 +457,11 @@ export function Sidebar({
                           <button
                             type="button"
                             className={`tree-btn project ${isSel('project', project.id) ? 'active' : ''}`}
-                            onClick={() => onSelect({ kind: 'project', id: project.id })}
+                            draggable
+                            onDragStart={(e) => {
+                              setPayload(e, { kind: 'project', id: project.id })
+                            }}
+                            onClick={() => selectAndToggle('project', project.id)}
                           >
                             <IconProject className="kind-icon" />
                             <span className="tree-label">{project.name}</span>
@@ -410,9 +480,18 @@ export function Sidebar({
                           <div className="tree-children level-2">
                             {project.temi.map((tema) => {
                               const temaOpen = expanded(tema.id)
+                              const temaDrop = dropTarget === `tema:${tema.id}`
                               return (
                                 <div key={tema.id} className="tree-cluster">
-                                  <div className="tree-row">
+                                  <div
+                                    className={`tree-row ${temaDrop ? 'drop-target' : ''}`}
+                                    onDragOver={(e) => {
+                                      allowDrop(e, ['item'])
+                                      setDropTarget(`tema:${tema.id}`)
+                                    }}
+                                    onDragLeave={() => setDropTarget(null)}
+                                    onDrop={(e) => onDropTema(e, project.id, tema.id)}
+                                  >
                                     <button
                                       type="button"
                                       className="ghost tiny twisty"
@@ -424,7 +503,11 @@ export function Sidebar({
                                     <button
                                       type="button"
                                       className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
-                                      onClick={() => onSelect({ kind: 'tema', id: tema.id })}
+                                      draggable
+                                      onDragStart={(e) => {
+                                        setPayload(e, { kind: 'tema', id: tema.id })
+                                      }}
+                                      onClick={() => selectAndToggle('tema', tema.id)}
                                     >
                                       <IconTema className="kind-icon" />
                                       <span className="tree-label">{tema.title}</span>
@@ -445,6 +528,10 @@ export function Sidebar({
                                           key={item.id}
                                           type="button"
                                           className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                          draggable
+                                          onDragStart={(e) => {
+                                            setPayload(e, { kind: 'item', id: item.id })
+                                          }}
                                           onClick={() => onSelect({ kind: 'item', id: item.id })}
                                         >
                                           <ItemStatusIcon
@@ -460,44 +547,56 @@ export function Sidebar({
                               )
                             })}
 
-                            {project.looseItems.length > 0 && (
-                              <div className="tree-cluster">
-                                <div className="tree-loose-label">Quick Items</div>
-                                <div className="tree-children level-3">
-                                  {project.looseItems.map((item) => (
+                            <div
+                              className={`tree-cluster ${dropTarget === `quick:${project.id}` ? 'drop-target' : ''}`}
+                              onDragOver={(e) => {
+                                allowDrop(e, ['item'])
+                                setDropTarget(`quick:${project.id}`)
+                              }}
+                              onDragLeave={() => setDropTarget(null)}
+                              onDrop={(e) => onDropProject(e, project.id)}
+                            >
+                              {project.looseItems.length > 0 ? (
+                                <>
+                                  <div className="tree-loose-label">Quick Items</div>
+                                  <div className="tree-children level-3">
+                                    {project.looseItems.map((item) => (
+                                      <button
+                                        key={item.id}
+                                        type="button"
+                                        className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
+                                        draggable
+                                        onDragStart={(e) => {
+                                          setPayload(e, { kind: 'item', id: item.id })
+                                        }}
+                                        onClick={() => onSelect({ kind: 'item', id: item.id })}
+                                      >
+                                        <ItemStatusIcon
+                                          status={item.status}
+                                          priority={item.top_priority}
+                                        />
+                                        <span className="item-title">{item.title}</span>
+                                      </button>
+                                    ))}
                                     <button
-                                      key={item.id}
                                       type="button"
-                                      className={`tree-btn item ${isSel('item', item.id) ? 'active' : ''}`}
-                                      onClick={() => onSelect({ kind: 'item', id: item.id })}
+                                      className="tree-btn add-inline"
+                                      onClick={() => onCreateItem(project.id, null)}
                                     >
-                                      <ItemStatusIcon
-                                        status={item.status}
-                                        priority={item.top_priority}
-                                      />
-                                      <span className="item-title">{item.title}</span>
+                                      + Quick Item
                                     </button>
-                                  ))}
-                                  <button
-                                    type="button"
-                                    className="tree-btn add-inline"
-                                    onClick={() => onCreateItem(project.id, null)}
-                                  >
-                                    + Quick Item
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-
-                            {project.temi.length === 0 && project.looseItems.length === 0 && (
-                              <button
-                                type="button"
-                                className="tree-btn add-inline"
-                                onClick={() => onCreateItem(project.id, null)}
-                              >
-                                + Quick Item
-                              </button>
-                            )}
+                                  </div>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="tree-btn add-inline"
+                                  onClick={() => onCreateItem(project.id, null)}
+                                >
+                                  + Quick Item
+                                </button>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>

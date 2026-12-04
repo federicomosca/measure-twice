@@ -418,6 +418,154 @@ export function setProjectHot(id: string, hot: boolean): Project {
   return updateProject(id, { hot })
 }
 
+/** Move a project to another account. */
+export function moveProject(projectId: string, accountId: string): Project {
+  const project = getProject(projectId)
+  const account = getAccount(accountId)
+  if (!project) throw new Error('Project not found')
+  if (!account) throw new Error('Account not found')
+  if (project.account_id === accountId) return project
+  const db = getDatabase()
+  db.run(`UPDATE projects SET account_id = :account_id WHERE id = :id`, {
+    ':account_id': accountId,
+    ':id': projectId,
+  })
+  persistDatabase()
+  return getProject(projectId)!
+}
+
+/** Move a tema (and its items) to another project. */
+export function moveTema(temaId: string, projectId: string): Tema {
+  const tema = getTema(temaId)
+  const project = getProject(projectId)
+  if (!tema) throw new Error('Tema not found')
+  if (!project) throw new Error('Project not found')
+  if (tema.project_id === projectId) return tema
+  const db = getDatabase()
+  db.run(`UPDATE temi SET project_id = :project_id, updated_at = :updated_at WHERE id = :id`, {
+    ':project_id': projectId,
+    ':updated_at': nowIso(),
+    ':id': temaId,
+  })
+  db.run(
+    `UPDATE items SET project_id = :project_id, updated_at = :updated_at WHERE tema_id = :tema_id`,
+    {
+      ':project_id': projectId,
+      ':updated_at': nowIso(),
+      ':tema_id': temaId,
+    },
+  )
+  persistDatabase()
+  return getTema(temaId)!
+}
+
+/** Move an item to a project + optional tema (null = Quick Item). */
+export function moveItem(
+  itemId: string,
+  projectId: string,
+  temaId: string | null,
+): Item {
+  const item = getItem(itemId)
+  const project = getProject(projectId)
+  if (!item) throw new Error('Item not found')
+  if (!project) throw new Error('Project not found')
+  if (temaId) {
+    const tema = getTema(temaId)
+    if (!tema) throw new Error('Tema not found')
+    if (tema.project_id !== projectId) {
+      throw new Error('Tema does not belong to target project')
+    }
+  }
+  if (item.project_id === projectId && item.tema_id === temaId) return item
+  const db = getDatabase()
+  db.run(
+    `UPDATE items SET project_id = :project_id, tema_id = :tema_id, updated_at = :updated_at WHERE id = :id`,
+    {
+      ':project_id': projectId,
+      ':tema_id': temaId,
+      ':updated_at': nowIso(),
+      ':id': itemId,
+    },
+  )
+  persistDatabase()
+  return getItem(itemId)!
+}
+
+function normalizeAccountKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\s+s\.?p\.?a\.?\s*$/i, '')
+    .replace(/[^a-z0-9]+/g, '')
+}
+
+/**
+ * Reparent projects stuck under a bogus "Imported" account onto real accounts
+ * (match by project name prefix "Account - Project" or similar account names).
+ * Removes empty Imported accounts afterward.
+ */
+export function repairImportedAccounts(): {
+  moved: number
+  removedAccounts: number
+} {
+  const db = getDatabase()
+  const accounts = allRows(`SELECT * FROM accounts`).map(mapAccount)
+  const projects = allRows(`SELECT * FROM projects`).map(mapProject)
+  const byKey = new Map<string, Account>()
+  for (const a of accounts) {
+    if (/^imported$/i.test(a.name.trim())) continue
+    byKey.set(normalizeAccountKey(a.name), a)
+  }
+
+  let moved = 0
+  for (const project of projects) {
+    const account = accounts.find((a) => a.id === project.account_id)
+    if (!account || !/^imported$/i.test(account.name.trim())) continue
+
+    let target: Account | undefined
+    const dash = project.name.match(/^(.+?)\s+[-–—]\s+/)
+    if (dash) {
+      target = byKey.get(normalizeAccountKey(dash[1]))
+    }
+    if (!target) {
+      // Fuzzy: project name starts with an account key
+      for (const [key, acc] of byKey) {
+        if (key.length < 3) continue
+        if (normalizeAccountKey(project.name).startsWith(key)) {
+          target = acc
+          break
+        }
+      }
+    }
+    // Prefer Bluarancio for "ISO" / Certificazione under Imported when name hints
+    if (!target && /bluarancio|certificazione\s+iso|iso\s+cert/i.test(project.name)) {
+      target =
+        byKey.get(normalizeAccountKey('Bluarancio')) ||
+        byKey.get(normalizeAccountKey('Bluarancio S.p.A.')) ||
+        byKey.get(normalizeAccountKey('BLUARANCIO'))
+    }
+    if (!target) continue
+    db.run(`UPDATE projects SET account_id = :account_id WHERE id = :id`, {
+      ':account_id': target.id,
+      ':id': project.id,
+    })
+    moved += 1
+  }
+
+  let removedAccounts = 0
+  const importedLeft = allRows(
+    `SELECT a.id AS id FROM accounts a
+     WHERE LOWER(TRIM(a.name)) = 'imported'
+       AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.account_id = a.id)`,
+  )
+  for (const row of importedLeft) {
+    db.run(`DELETE FROM accounts WHERE id = :id`, { ':id': String(row.id) })
+    removedAccounts += 1
+  }
+
+  if (moved > 0 || removedAccounts > 0) persistDatabase()
+  return { moved, removedAccounts }
+}
+
 export type SchematicGroup = {
   project: Project
   accountName: string

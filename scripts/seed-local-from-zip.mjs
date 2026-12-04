@@ -187,7 +187,12 @@ for (const f of files) {
     const folder = parts[0]
     const body = scrub(f.content)
     const accountMatch = body.match(/account:\s*["']?\[\[([^\]]+)\]\]/i)
-    const accountName = (accountMatch?.[1] || 'Imported').trim()
+    const fromFolder = folder.match(/^(.+?)\s+[-–—]\s+/)
+    const accountName = (
+      accountMatch?.[1] ||
+      fromFolder?.[1] ||
+      'Imported'
+    ).trim()
     let accountId = accountIdByName.get(accountName)
     if (!accountId) {
       accountId = uuid()

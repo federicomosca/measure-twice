@@ -51,6 +51,10 @@ import {
   listTemiForProject,
   listTree,
   markItemAsLesson,
+  moveItem,
+  moveProject,
+  moveTema,
+  repairImportedAccounts,
   updateAccount,
   updateItem,
   updateLesson,
@@ -102,6 +106,7 @@ export default function App() {
       try {
         await openDatabase()
         if (cancelled) return
+        repairImportedAccounts()
         setTree(listTree())
         setReady(true)
       } catch (e) {
@@ -235,6 +240,21 @@ export default function App() {
         onCreateItem={(projectId, temaId) =>
           setDialog({ type: 'item', projectId, temaId })
         }
+        onMoveProject={(projectId, accountId) => {
+          moveProject(projectId, accountId)
+          refresh()
+          showFlash('Project moved')
+        }}
+        onMoveTema={(temaId, projectId) => {
+          moveTema(temaId, projectId)
+          refresh()
+          showFlash('Tema moved')
+        }}
+        onMoveItem={(itemId, projectId, temaId) => {
+          moveItem(itemId, projectId, temaId)
+          refresh()
+          showFlash(temaId ? 'Item moved' : 'Item moved to Quick Items')
+        }}
         notesCount={notes.length}
         lessonsCount={lessons.length}
         onQuickNote={openQuickNote}
@@ -453,9 +473,14 @@ export default function App() {
             onThemeChange={setTheme}
             onBack={() => setSelection({ kind: 'home' })}
             onDataLoaded={() => {
+              const fix = repairImportedAccounts()
               refresh()
               setSelection({ kind: 'schematic' })
-              showFlash('Local vault seed loaded (browser only)')
+              showFlash(
+                fix.moved
+                  ? `Local vault seed loaded · moved ${fix.moved} project(s) off Imported`
+                  : 'Local vault seed loaded (browser only)',
+              )
             }}
           />
         )}

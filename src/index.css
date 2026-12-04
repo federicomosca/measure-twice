@@ -600,6 +600,22 @@ a {
   margin: 0.05rem 0;
 }
 
+.tree-row.drop-target,
+.tree-cluster.drop-target {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.tree-btn[draggable='true'] {
+  cursor: grab;
+}
+
+.tree-btn[draggable='true']:active {
+  cursor: grabbing;
+}
+
 .tree-btn {
   flex: 1;
   display: flex;
