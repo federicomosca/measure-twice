@@ -824,6 +824,7 @@ a {
 
 .sal-tile-title {
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-weight: 700;
@@ -831,6 +832,20 @@ a {
   text-align: left;
   padding: 0;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  text-decoration: none;
+  text-underline-offset: 0.16em;
+}
+
+/* Override generic button:hover (dark sidebar-hover pill on Account banner). */
+.sal-tile-title:hover,
+.sal-tile-title:focus-visible {
+  background: transparent;
+  color: #fff;
+  filter: brightness(1.12);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(255, 255, 255, 0.88);
+  outline: none;
 }
 
 .sal-tile-flags {
