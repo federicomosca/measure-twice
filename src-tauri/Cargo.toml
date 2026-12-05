@@ -1,6 +1,6 @@
 [package]
 name = "mtco"
-version = "0.1.8"
+version = "0.1.9"
 description = "MTCO — Measure Twice Cut Once"
 authors = ["Federico Mosca"]
 edition = "2021"
