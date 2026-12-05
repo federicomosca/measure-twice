@@ -173,36 +173,68 @@ export function IconTimeline(props: IconProps) {
   )
 }
 
-/** Calendar — month grid (Tema due dates). */
+/**
+ * Calendar nav — Ionicons “calendar-outline” via SVG Repo (MIT).
+ * Source: https://www.svgrepo.com/svg/326533/calendar-outline
+ * (inline SVG, currentColor; 512→16 scale).
+ */
 export function IconCalendar(props: IconProps) {
   return (
     <Svg {...props}>
-      <path
-        d="M3.25 2.75h9.5A1.25 1.25 0 0 1 14 4v9a1.25 1.25 0 0 1-1.25 1.25h-9.5A1.25 1.25 0 0 1 2 13V4a1.25 1.25 0 0 1 1.25-1.25Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M2 6.25h12"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      <path
-        d="M5.25 1.75v2M10.75 1.75v2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      <circle cx="5.5" cy="9" r="0.85" fill="currentColor" />
-      <circle cx="8" cy="9" r="0.85" fill="currentColor" />
-      <circle cx="10.5" cy="9" r="0.85" fill="currentColor" />
-      <circle cx="5.5" cy="11.5" r="0.85" fill="currentColor" />
-      <circle cx="8" cy="11.5" r="0.85" fill="currentColor" />
+      <g transform="scale(0.03125)">
+        <rect
+          x="48"
+          y="80"
+          width="416"
+          height="384"
+          rx="48"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="128"
+          y1="48"
+          x2="128"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="384"
+          y1="48"
+          x2="384"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="464"
+          y1="160"
+          x2="48"
+          y2="160"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <circle cx="296" cy="232" r="24" fill="currentColor" />
+        <circle cx="376" cy="232" r="24" fill="currentColor" />
+        <circle cx="296" cy="312" r="24" fill="currentColor" />
+        <circle cx="376" cy="312" r="24" fill="currentColor" />
+        <circle cx="136" cy="312" r="24" fill="currentColor" />
+        <circle cx="216" cy="312" r="24" fill="currentColor" />
+        <circle cx="136" cy="392" r="24" fill="currentColor" />
+        <circle cx="216" cy="392" r="24" fill="currentColor" />
+        <circle cx="296" cy="392" r="24" fill="currentColor" />
+      </g>
     </Svg>
   )
 }
