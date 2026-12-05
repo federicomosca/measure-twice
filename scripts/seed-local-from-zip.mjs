@@ -264,16 +264,18 @@ for (const f of files) {
   if (/collaudo:\s*true/i.test(head)) stage = 'collaudo'
   else if (/produzione:\s*true/i.test(head)) stage = 'produzione'
   else if (/sviluppo:\s*true/i.test(head)) stage = 'sviluppo'
-  // 3-level priority: prefer priority: high|medium|low; legacy top_priority true → high (2)
-  let priority = 0
+  // Levels 1|2|3 (1=top, 2=default, 3=lowest). Also high|medium|low / top_priority.
+  let priority = 2
   const priMatch = head.match(/priority:\s*(high|medium|low|\d+)/i)
   if (priMatch) {
     const v = priMatch[1].toLowerCase()
-    if (v === 'high' || v === '2') priority = 2
-    else if (v === 'medium' || v === '1') priority = 1
-    else priority = 0
+    if (v === 'high') priority = 1
+    else if (v === 'medium') priority = 2
+    else if (v === 'low' || v === '0') priority = 3
+    else if (v === '1' || v === '2' || v === '3') priority = Number(v)
+    else priority = 2
   } else if (/top_priority:\s*true/i.test(head)) {
-    priority = 2
+    priority = 1
   }
   const id = uuid()
   const t = nowIso()

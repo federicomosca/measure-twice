@@ -1,70 +1,32 @@
 import type { ItemPriority } from '../db/types'
-import { priorityRingCount } from '../lib/itemPriority'
+import { IconPriority1, IconPriority2, IconPriority3 } from './KindIcons'
 
 type Props = {
   className?: string
   title?: string
   /** Pixel size (width=height). Default 12. */
   size?: number
-  /** Ring count: low = status-only circle, medium = +1, high = +2. */
+  /** 1 = top, 2 = default, 3 = lowest. */
   level?: ItemPriority
 }
 
 /**
- * Priority affordance — concentric circles (outer rings = priority level).
- * Used on the item editor control; lists use StatusMark with priority.
+ * Priority affordance — colored diamond icons from Federico’s SVG Repo /
+ * Icons8 flat-color PNGs (level 1 red!, 2 yellow···, 3 green↓).
  */
 export function PriorityMark({
   className,
   title,
   size = 12,
-  level = 'medium',
+  level = 2,
 }: Props) {
-  const rings = priorityRingCount(level)
-  const cx = 6
-  const cy = 6
-  // Always draw the inner status circle; add 0–2 outer rings.
-  const innerR = rings === 0 ? 3.6 : rings === 1 ? 2.6 : 1.9
-  const midR = 3.4
-  const outerR = 4.55
+  const Icon =
+    level === 1 ? IconPriority1 : level === 3 ? IconPriority3 : IconPriority2
   return (
-    <svg
+    <Icon
       className={className ?? 'priority-mark'}
-      width={size}
-      height={size}
-      viewBox="0 0 12 12"
-      aria-hidden={title ? undefined : true}
-      role={title ? 'img' : undefined}
-    >
-      {title ? <title>{title}</title> : null}
-      {rings >= 2 ? (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={outerR}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.15"
-        />
-      ) : null}
-      {rings >= 1 ? (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={rings >= 2 ? midR : outerR}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-        />
-      ) : null}
-      <circle
-        cx={cx}
-        cy={cy}
-        r={innerR}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.35"
-      />
-    </svg>
+      title={title}
+      size={size}
+    />
   )
 }

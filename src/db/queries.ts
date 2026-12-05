@@ -138,7 +138,7 @@ export function listTree(): TreeAccount[] {
   const items = allRows(
     `SELECT * FROM items ORDER BY
       CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
-      priority DESC,
+      priority ASC,
       created_at DESC`,
   ).map(mapItem)
 
@@ -193,7 +193,7 @@ export function listItemsForProject(projectId: string): Item[] {
   return allRows(
     `SELECT * FROM items WHERE project_id = :pid ORDER BY
       CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
-      priority DESC, created_at DESC`,
+      priority ASC, created_at DESC`,
     { ':pid': projectId },
   ).map(mapItem)
 }
@@ -421,7 +421,7 @@ export function createItem(input: {
       item_type, crm_artifact, priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, :crm_artifact, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :item_type, :crm_artifact, 2, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -472,8 +472,8 @@ export function updateItem(
     next.end_at = nowIso()
   }
   if (patch.status === 'done' || patch.status === 'suspended') {
-    // Done / suspended: priority does not apply — reset to lowest.
-    next.priority = 'low' satisfies ItemPriority
+    // Done / suspended: priority does not apply — reset to lowest (3).
+    next.priority = 3 satisfies ItemPriority
   }
   if (patch.status && patch.status !== 'done') {
     next.end_at = null

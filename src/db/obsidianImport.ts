@@ -56,15 +56,19 @@ function stageRank(s: TemaStage | null): number {
   return 0
 }
 
-/** Prefer `priority: low|medium|high`; legacy `top_priority: true` → high. */
+/** Prefer `priority: 1|2|3`; also high|medium|low and legacy top_priority. */
 function priorityFromFm(data: Record<string, unknown>): ItemPriority {
   const raw = asString(data.priority).toLowerCase()
-  if (raw === 'high' || raw === 'medium' || raw === 'low') return raw
-  if (raw === '2' || raw === '1' || raw === '0') {
+  if (raw === '1' || raw === '2' || raw === '3') {
     return intToPriority(Number(raw))
   }
-  if (asBool(data.top_priority)) return 'high'
-  return 'low'
+  // Legacy labels from interim PR / markdown.
+  if (raw === 'high') return 1
+  if (raw === 'medium') return 2
+  if (raw === 'low') return 3
+  if (raw === '0') return 3
+  if (asBool(data.top_priority)) return 1
+  return 2
 }
 
 function findProjectsRoot(files: ImportFile[]): string | null {

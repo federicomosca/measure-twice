@@ -2818,11 +2818,22 @@ textarea.title-input {
   display: inline-block;
   vertical-align: -0.15em;
   flex: 0 0 auto;
-  color: var(--priority);
 }
 
 .priority-mark.inline {
   margin-right: 0.2rem;
+}
+
+.status-priority-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+.status-priority-diamond {
+  flex: 0 0 auto;
 }
 
 .item-type-tag {
@@ -2883,34 +2894,29 @@ textarea.title-input {
   justify-content: center;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: inherit;
   padding: 0.15rem 0.25rem;
   line-height: 1;
+  border-radius: var(--radius);
 }
 
 .priority-btn .priority-mark {
-  color: inherit;
-}
-
-.priority-btn.on,
-.priority-btn.level-medium,
-.priority-btn.level-high {
-  color: var(--priority);
-}
-
-.priority-btn.level-high {
-  filter: saturate(1.15);
+  display: block;
 }
 
 .priority-btn:hover {
-  background: transparent;
-  color: var(--priority);
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
 }
 
 .item-priority-option {
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
+}
+
+.item-priority-option .priority-mark {
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 .linkish {

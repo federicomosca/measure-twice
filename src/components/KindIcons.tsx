@@ -1,22 +1,23 @@
 import type { ReactNode } from 'react'
 import type { ItemPriority } from '../db/types'
-import { priorityRingCount } from '../lib/itemPriority'
 
 /** Small entity + nav icons (16×16). Primary nav uses Federico’s filled glyphs. */
 
-type IconProps = { className?: string; title?: string }
+type IconProps = { className?: string; title?: string; size?: number }
 
 function Svg({
   className,
   title,
+  size = 16,
   children,
-}: IconProps & { children: ReactNode }) {
+  viewBox = '0 0 16 16',
+}: IconProps & { children: ReactNode; viewBox?: string }) {
   return (
     <svg
       className={className ?? 'kind-icon'}
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
+      viewBox={viewBox}
+      width={size}
+      height={size}
       aria-hidden={title ? undefined : true}
       role={title ? 'img' : undefined}
     >
@@ -74,51 +75,72 @@ export function IconTema(props: IconProps) {
 }
 
 /**
- * Item status icon — always a circle.
+ * Item status icon — always a circle (no priority rings).
  * todo: red ring; done: grey filled; suspended: amber ring.
- * Priority rings: low = none, medium = 1 outer, high = 2 outer.
+ * Priority uses IconPriority1/2/3 diamonds instead.
  */
 export function IconItem({
   status = 'todo',
-  priority = 'low',
+  /** @deprecated Priority is a separate diamond icon; ignored for rendering. */
+  priority: _priority,
   ...props
 }: IconProps & { status?: string; priority?: ItemPriority }) {
-  const rings = priorityRingCount(priority)
-  // Shrink the status circle as rings are added so the glyph stays in 16×16.
-  const innerR = rings === 0 ? 4.55 : rings === 1 ? 3.4 : 2.55
-  const midR = 4.35
-  const outerR = 5.7
+  void _priority
   const filled = status === 'done'
   return (
     <Svg {...props}>
-      {rings >= 2 ? (
-        <circle
-          cx="8"
-          cy="8"
-          r={outerR}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.1"
-        />
-      ) : null}
-      {rings >= 1 ? (
-        <circle
-          cx="8"
-          cy="8"
-          r={rings >= 2 ? midR : outerR}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.15"
-        />
-      ) : null}
       <circle
         cx="8"
         cy="8"
-        r={innerR}
+        r="4.55"
         fill={filled ? 'currentColor' : 'none'}
         stroke="currentColor"
         strokeWidth="1.35"
       />
+    </Svg>
+  )
+}
+
+/** Shared diamond path — Icons8 flat-color / SVG Repo priority icons. */
+const PRIORITY_DIAMOND =
+  'M21.2,44.8l-18-18c-1.6-1.6-1.6-4.1,0-5.7l18-18c1.6-1.6,4.1-1.6,5.7,0l18,18c1.6,1.6,1.6,4.1,0,5.7l-18,18 C25.3,46.4,22.7,46.4,21.2,44.8z'
+
+/** Priority 1 (top) — red diamond + white exclamation (priority-level-1-user.png) */
+export function IconPriority1(props: IconProps) {
+  return (
+    <Svg {...props} viewBox="0 0 48 48" size={props.size ?? 16}>
+      <path fill="#F44336" d={PRIORITY_DIAMOND} />
+      <path
+        fill="#fff"
+        d="M21.6,32.7c0-0.3,0.1-0.6,0.2-0.9c0.1-0.3,0.3-0.5,0.5-0.7c0.2-0.2,0.5-0.4,0.8-0.5s0.6-0.2,1-0.2 s0.7,0.1,1,0.2c0.3,0.1,0.6,0.3,0.8,0.5c0.2,0.2,0.4,0.4,0.5,0.7c0.1,0.3,0.2,0.6,0.2,0.9s-0.1,0.6-0.2,0.9s-0.3,0.5-0.5,0.7 c-0.2,0.2-0.5,0.4-0.8,0.5c-0.3,0.1-0.6,0.2-1,0.2s-0.7-0.1-1-0.2s-0.5-0.3-0.8-0.5c-0.2-0.2-0.4-0.4-0.5-0.7S21.6,33.1,21.6,32.7z M25.8,28.1h-3.6L21.7,13h4.6L25.8,28.1z"
+      />
+    </Svg>
+  )
+}
+
+/** Priority 2 (default) — yellow diamond + three dark dots (priority-level-2-user.png) */
+export function IconPriority2(props: IconProps) {
+  return (
+    <Svg {...props} viewBox="0 0 48 48" size={props.size ?? 16}>
+      <path fill="#FFC107" d={PRIORITY_DIAMOND} />
+      <g fill="#37474F">
+        <circle cx="24" cy="24" r="2" />
+        <circle cx="32" cy="24" r="2" />
+        <circle cx="16" cy="24" r="2" />
+      </g>
+    </Svg>
+  )
+}
+
+/** Priority 3 (lowest) — green diamond + yellow down arrow (priority-level-3-user.png) */
+export function IconPriority3(props: IconProps) {
+  return (
+    <Svg {...props} viewBox="0 0 48 48" size={props.size ?? 16}>
+      <path fill="#4CAF50" d={PRIORITY_DIAMOND} />
+      <g fill="#FFEB3B">
+        <polygon points="24,33.4 17,25 31,25" />
+        <rect x="22" y="14.8" width="4" height="12.3" />
+      </g>
     </Svg>
   )
 }

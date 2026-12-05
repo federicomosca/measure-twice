@@ -10,7 +10,7 @@ function yamlEscape(value: string): string {
 function itemFrontmatter(item: {
   title: string
   status: string
-  priority: string
+  priority: number | string
   crm_artifact: string | null
   start_at: string | null
   end_at: string | null

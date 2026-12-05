@@ -164,7 +164,7 @@ function KindIcon({ kind }: { kind: SwitcherHit['kind'] }) {
     case 'tema':
       return <IconTema className={className} />
     case 'item':
-      return <IconItem className={className} status="todo" priority="low" />
+      return <IconItem className={className} status="todo" />
     case 'note':
       return <IconPage className={className} />
     case 'lesson':

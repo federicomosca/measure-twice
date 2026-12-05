@@ -1,37 +1,32 @@
 import type { ItemPriority } from '../db/types'
 
+/** UI order: escalate 3 → 2 → 1 (1 = top). */
 export const ITEM_PRIORITIES: { value: ItemPriority; label: string }[] = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
+  { value: 3, label: '3' },
+  { value: 2, label: '2' },
+  { value: 1, label: '1' },
 ]
 
-/** DB storage: 0 = low, 1 = medium, 2 = high. */
+export const DEFAULT_ITEM_PRIORITY: ItemPriority = 2
+
+/** DB storage is the level itself: 1 = top, 2 = default, 3 = lowest. */
 export function priorityToInt(priority: ItemPriority): number {
-  if (priority === 'high') return 2
-  if (priority === 'medium') return 1
-  return 0
+  return priority
 }
 
 export function intToPriority(value: number | null | undefined): ItemPriority {
-  const n = Number(value ?? 0)
-  if (n >= 2) return 'high'
-  if (n === 1) return 'medium'
-  return 'low'
+  const n = Number(value ?? DEFAULT_ITEM_PRIORITY)
+  if (n === 1 || n === 3) return n
+  return 2
 }
 
-/** Cycle low → medium → high → low (title-row control). */
+/** Cycle 3 → 2 → 1 → 3 (title-row control). */
 export function nextPriority(priority: ItemPriority): ItemPriority {
-  if (priority === 'low') return 'medium'
-  if (priority === 'medium') return 'high'
-  return 'low'
-}
-
-/** Outer rings beyond the status circle: low 0, medium 1, high 2. */
-export function priorityRingCount(priority: ItemPriority): number {
-  return priorityToInt(priority)
+  if (priority === 3) return 2
+  if (priority === 2) return 1
+  return 3
 }
 
 export function priorityLabel(priority: ItemPriority): string {
-  return ITEM_PRIORITIES.find((p) => p.value === priority)?.label ?? 'Low'
+  return String(priority)
 }

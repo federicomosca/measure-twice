@@ -361,16 +361,14 @@ export function ItemEditor({
             {showPriority ? (
               <button
                 type="button"
-                className={`priority-btn level-${item.priority}${
-                  item.priority !== 'low' ? ' on' : ''
-                }`}
-                title={`Priority: ${priorityLabel(item.priority)} (click to cycle)`}
+                className={`priority-btn level-${item.priority} on`}
+                title={`Priority ${priorityLabel(item.priority)} (click to cycle)`}
                 aria-label={`Priority ${priorityLabel(item.priority)}`}
                 onClick={() =>
                   onChange({ priority: nextPriority(item.priority) })
                 }
               >
-                <PriorityMark size={14} level={item.priority} />
+                <PriorityMark size={16} level={item.priority} />
               </button>
             ) : null}
             <TitleInput
@@ -537,7 +535,7 @@ export function ItemEditor({
                   />
                   <PriorityMark
                     className="priority-mark inline"
-                    size={11}
+                    size={14}
                     level={p.value}
                   />
                   {p.label}
