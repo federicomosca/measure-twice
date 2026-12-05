@@ -625,7 +625,7 @@ export async function wipeWorkspaceVault(workspaceId: string): Promise<void> {
   if (activeVaultId === workspaceId) {
     throw new Error('Cannot wipe the open workspace vault; switch away first')
   }
-  await desktopPersistChain
+  await persistChain
   wipeBrowserVaultStorage(workspaceId)
   if (isDesktopApp()) {
     await deleteDesktopVault(workspaceId)
