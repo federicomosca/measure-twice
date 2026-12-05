@@ -1,5 +1,10 @@
 import { listTree } from './queries'
-import { exportDatabaseBase64, getDatabase, getStorageKey } from './client'
+import {
+  exportDatabaseBase64,
+  exportVaultFileContent,
+  getDatabase,
+  getStorageKey,
+} from './client'
 
 export type WorkspaceExport = {
   exported_at: string
@@ -12,6 +17,7 @@ export type WorkspaceExport = {
 /**
  * Full sql.js dump for Import / USB (same format as AppData workspace vault `.b64`).
  * Prefer this over JSON for restore into the desktop app.
+ * When the vault is encrypted, prefer `exportWorkspaceDumpAsync` (ciphertext blob).
  */
 export function exportWorkspaceDump(): { filename: string; content: string } {
   const stamp = new Date().toISOString().slice(0, 10)
@@ -19,6 +25,14 @@ export function exportWorkspaceDump(): { filename: string; content: string } {
     filename: `${getStorageKey()}-${stamp}.b64`,
     content: exportDatabaseBase64(),
   }
+}
+
+/** Export plaintext `.b64` or encrypted `.mtcoenc.json` depending on vault crypto. */
+export async function exportWorkspaceDumpAsync(): Promise<{
+  filename: string
+  content: string
+}> {
+  return exportVaultFileContent()
 }
 
 /** Readable workspace JSON (inspection / USB). Not accepted by Import — use .b64 dump. */
