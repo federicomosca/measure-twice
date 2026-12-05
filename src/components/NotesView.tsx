@@ -5,7 +5,13 @@ import {
   loadNotesKnowledgeFilterPref,
   saveNotesKnowledgeFilterPref,
 } from '../lib/notesKnowledgeFilterPref'
-import { IconKnowledge, IconPenLine, IconPlus, IconTrash } from './KindIcons'
+import {
+  IconDailyNote,
+  IconKnowledge,
+  IconPenLine,
+  IconPlus,
+  IconTrash,
+} from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { TitleInput } from './TitleInput'
@@ -114,10 +120,17 @@ export function DailyNotesView({
         <ol className="notes-numbered-list" start={1}>
           {listed.map((n, index) => {
             const isKnowledge = n.kind === 'knowledge'
+            const isDaily = n.kind === 'daily'
             return (
               <li
                 key={n.id}
-                className={isKnowledge ? 'notes-list-item knowledge' : undefined}
+                className={
+                  isKnowledge
+                    ? 'notes-list-item knowledge'
+                    : isDaily
+                      ? 'notes-list-item daily'
+                      : undefined
+                }
               >
                 <button type="button" onClick={() => onOpenPast(n.id)}>
                   <span className="notes-list-index" aria-hidden>
@@ -128,6 +141,11 @@ export function DailyNotesView({
                     <span className="notes-knowledge-badge" title="Knowledge">
                       <IconKnowledge className="kind-icon" />
                       <span>Knowledge</span>
+                    </span>
+                  ) : isDaily ? (
+                    <span className="notes-daily-badge" title="Daily note">
+                      <IconDailyNote className="kind-icon" />
+                      <span>Daily</span>
                     </span>
                   ) : null}
                 </button>
