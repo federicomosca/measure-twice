@@ -101,6 +101,8 @@ export type Tema = {
   notes: string
   /** null = unset; drives Pipeline DEV/UAT. */
   stage: TemaStage | null
+  /** Local calendar day YYYY-MM-DD when set; shown on Calendar. */
+  due_at: string | null
   created_at: string
   updated_at: string
 }
@@ -156,6 +158,7 @@ export type NavSelection =
   | { kind: 'home' }
   | { kind: 'schematic' }
   | { kind: 'pipeline' }
+  | { kind: 'calendar' }
   | { kind: 'timeline' }
   | { kind: 'settings' }
   | { kind: 'notes' }

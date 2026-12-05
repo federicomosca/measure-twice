@@ -245,14 +245,15 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
       createdRaw.length === 10 ? `${createdRaw}T00:00:00` : createdRaw
     const temaStage = stageFromFm(data)
     run(
-      `INSERT INTO temi (id, project_id, title, notes, stage, created_at, updated_at)
-       VALUES (:id, :project_id, :title, :notes, :stage, :created_at, :updated_at)`,
+      `INSERT INTO temi (id, project_id, title, notes, stage, due_at, created_at, updated_at)
+       VALUES (:id, :project_id, :title, :notes, :stage, :due_at, :created_at, :updated_at)`,
       {
         ':id': temaId,
         ':project_id': projectId,
         ':title': title,
         ':notes': scrubSecrets(body.trim()).slice(0, 8000),
         ':stage': temaStage,
+        ':due_at': null,
         ':created_at': created,
         ':updated_at': created,
       },

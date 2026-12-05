@@ -173,6 +173,40 @@ export function IconTimeline(props: IconProps) {
   )
 }
 
+/** Calendar — month grid (Tema due dates). */
+export function IconCalendar(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M3.25 2.75h9.5A1.25 1.25 0 0 1 14 4v9a1.25 1.25 0 0 1-1.25 1.25h-9.5A1.25 1.25 0 0 1 2 13V4a1.25 1.25 0 0 1 1.25-1.25Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M2 6.25h12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <path
+        d="M5.25 1.75v2M10.75 1.75v2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <circle cx="5.5" cy="9" r="0.85" fill="currentColor" />
+      <circle cx="8" cy="9" r="0.85" fill="currentColor" />
+      <circle cx="10.5" cy="9" r="0.85" fill="currentColor" />
+      <circle cx="5.5" cy="11.5" r="0.85" fill="currentColor" />
+      <circle cx="8" cy="11.5" r="0.85" fill="currentColor" />
+    </Svg>
+  )
+}
+
 
 /** Theme — sun */
 export function IconSun(props: IconProps) {
