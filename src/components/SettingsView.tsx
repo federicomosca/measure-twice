@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { getStorageKey, loadDatabaseFromBase64 } from '../db/client'
+import {
+  disableVaultEncryption,
+  enableVaultEncryption,
+  getStorageKey,
+  isActiveVaultEncrypted,
+  loadDatabaseFromImportText,
+} from '../db/client'
 import { getDesktopDataDir, isDesktopApp } from '../db/desktopStore'
 import {
   getActiveWorkspace,
@@ -7,7 +13,7 @@ import {
 } from '../lib/workspaces'
 import {
   downloadJsonFile,
-  exportWorkspaceDump,
+  exportWorkspaceDumpAsync,
 } from '../db/exportJson'
 import {
   checkForAppUpdate,
@@ -17,6 +23,7 @@ import {
   type UpdateCheckResult,
 } from '../lib/appUpdater'
 import { getCrashLogPath } from '../lib/crashLog'
+import { looksLikeEncryptedVault } from '../lib/vaultCrypto'
 import {
   loadCheckOnStartup,
   loadGithubUpdaterToken,
@@ -25,6 +32,7 @@ import {
 } from '../lib/updaterPrefs'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import type { ThemeMode } from '../hooks/useTheme'
+import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
 
 type Props = {
   onBack: () => void
@@ -52,6 +60,15 @@ export function SettingsView({
   const [updateBusy, setUpdateBusy] = useState(false)
   const [updateMsg, setUpdateMsg] = useState<string | null>(null)
   const [pendingUpdate, setPendingUpdate] = useState<UpdateCheckResult | null>(
+    null,
+  )
+  const [encrypted, setEncrypted] = useState(() => isActiveVaultEncrypted())
+  const [cryptoBusy, setCryptoBusy] = useState(false)
+  const [passwordMode, setPasswordMode] = useState<PasswordDialogMode | null>(
+    null,
+  )
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [pendingImportText, setPendingImportText] = useState<string | null>(
     null,
   )
   const fileRef = useRef<HTMLInputElement>(null)
@@ -96,19 +113,57 @@ export function SettingsView({
     // On success the app relaunches.
   }
 
+  const finishImport = async (text: string, password?: string) => {
+    const result = await loadDatabaseFromImportText(text, password)
+    setEncrypted(isActiveVaultEncrypted())
+    setLoadMsg(
+      desktop
+        ? `Loaded dump into local AppData${result.encrypted ? ' (encrypted)' : ''}.`
+        : `Loaded dump into this browser only${result.encrypted ? ' (encrypted)' : ''}.`,
+    )
+    onDataLoaded?.()
+  }
+
   const onPickSeed = async (file: File | null) => {
     if (!file) return
     try {
       const text = await file.text()
-      loadDatabaseFromBase64(text)
-      setLoadMsg(
-        desktop
-          ? `Loaded ${file.name} into local AppData.`
-          : `Loaded ${file.name} into this browser only.`,
-      )
-      onDataLoaded?.()
+      if (looksLikeEncryptedVault(text)) {
+        setPendingImportText(text)
+        setPasswordError(null)
+        setPasswordMode('import')
+        return
+      }
+      await finishImport(text)
     } catch (err) {
       setLoadMsg(err instanceof Error ? err.message : 'Failed to load seed dump')
+    }
+  }
+
+  const onPasswordSubmit = async (password: string) => {
+    if (!passwordMode) return
+    setCryptoBusy(true)
+    setPasswordError(null)
+    try {
+      if (passwordMode === 'enable') {
+        await enableVaultEncryption(password)
+        setEncrypted(true)
+        setLoadMsg('Vault encrypted at rest. Exports will be ciphertext.')
+      } else if (passwordMode === 'disable') {
+        await disableVaultEncryption(password)
+        setEncrypted(false)
+        setLoadMsg('Encryption turned off. Vault stored as plaintext.')
+      } else if (passwordMode === 'import' && pendingImportText) {
+        await finishImport(pendingImportText, password)
+        setPendingImportText(null)
+      }
+      setPasswordMode(null)
+    } catch (err) {
+      setPasswordError(
+        err instanceof Error ? err.message : 'Password action failed',
+      )
+    } finally {
+      setCryptoBusy(false)
     }
   }
 
@@ -122,6 +177,23 @@ export function SettingsView({
           <h1>Settings</h1>
         </div>
       </header>
+
+      {passwordMode ? (
+        <PasswordDialog
+          mode={passwordMode}
+          busy={cryptoBusy}
+          error={passwordError}
+          onSubmit={(pw) => {
+            void onPasswordSubmit(pw)
+          }}
+          onCancel={() => {
+            if (cryptoBusy) return
+            setPasswordMode(null)
+            setPasswordError(null)
+            setPendingImportText(null)
+          }}
+        />
+      ) : null}
 
       <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
         <h2>Appearance</h2>
@@ -299,7 +371,40 @@ export function SettingsView({
             nothing is uploaded automatically.
           </p>
         ) : null}
+
+        <h2 style={{ marginTop: '1.25rem' }}>Encrypt data</h2>
         <p className="muted small">
+          Encrypt this workspace at rest with a password (PBKDF2 + AES-GCM).
+          Only salt and a verifier are stored — never the password. Unlock on
+          launch when encryption is on. There is no recovery without the
+          password.
+        </p>
+        <label
+          className={`settings-option ${encrypted ? 'on' : ''}`}
+          style={{ marginTop: '0.75rem' }}
+        >
+          <input
+            type="checkbox"
+            checked={encrypted}
+            disabled={cryptoBusy}
+            onChange={(e) => {
+              const on = e.target.checked
+              setPasswordError(null)
+              if (on) setPasswordMode('enable')
+              else setPasswordMode('disable')
+            }}
+          />
+          <span>
+            <strong>Encrypt data</strong>
+            <span className="muted small">
+              {encrypted
+                ? 'On — vault stored as ciphertext; Export needs the same password to Import'
+                : 'Off — vault stored as plaintext dump'}
+            </span>
+          </span>
+        </label>
+
+        <p className="muted small" style={{ marginTop: '1rem' }}>
           Seed from zip: <code>node scripts/seed-local-from-zip.mjs</code> →
           temp <code>mtco-local-seed.b64</code> (never commit). Load below or
           via Workspace Import.
@@ -308,22 +413,26 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => {
-              const { filename, content } = exportWorkspaceDump()
-              downloadJsonFile(filename, content)
-              setLoadMsg(`Downloaded ${filename}`)
+              void (async () => {
+                const { filename, content } = await exportWorkspaceDumpAsync()
+                downloadJsonFile(filename, content)
+                setLoadMsg(`Downloaded ${filename}`)
+              })()
             }}
           >
-            Download vault dump (.b64)…
+            {encrypted
+              ? 'Download encrypted vault…'
+              : 'Download vault dump (.b64)…'}
           </button>
           <input
             ref={fileRef}
             type="file"
-            accept=".b64,text/plain"
+            accept=".b64,.json,text/plain,application/json"
             hidden
             onChange={(e) => onPickSeed(e.target.files?.[0] ?? null)}
           />
           <button type="button" onClick={() => fileRef.current?.click()}>
-            Load vault dump (.b64)…
+            Load vault dump…
           </button>
         </div>
         {loadMsg ? <p className="muted small">{loadMsg}</p> : null}

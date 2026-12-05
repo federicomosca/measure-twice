@@ -48,15 +48,17 @@ import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
 import {
-  loadDatabaseFromBase64,
+  loadDatabaseFromImportText,
   openDatabase,
   switchDatabaseWorkspace,
+  unlockVaultWithPassword,
   wipeWorkspaceVault,
 } from './db/client'
 import { isDesktopApp } from './db/desktopStore'
 import {
   createWorkspace,
   deleteWorkspace,
+  getActiveWorkspace,
   getActiveWorkspaceId,
   listWorkspaces,
   renameWorkspace,
@@ -64,6 +66,7 @@ import {
   type WorkspaceMeta,
 } from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
+import { looksLikeEncryptedVault } from './lib/vaultCrypto'
 import { resolveRunningAppVersion } from './lib/changelogNotes'
 import {
   buildWhatsNewPayload,
@@ -73,8 +76,9 @@ import {
 import { useUpdateAvailable } from './hooks/useUpdateAvailable'
 import {
   downloadJsonFile,
-  exportWorkspaceDump,
+  exportWorkspaceDumpAsync,
 } from './db/exportJson'
+import { PasswordDialog } from './components/PasswordDialog'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
 import {
   formatTrackedDuration,
@@ -169,6 +173,17 @@ const TEMA_STAGES: { value: TemaStage; label: string }[] = [
 export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [locked, setLocked] = useState(false)
+  const [unlockBusy, setUnlockBusy] = useState(false)
+  const [unlockError, setUnlockError] = useState<string | null>(null)
+  const [importPasswordOpen, setImportPasswordOpen] = useState(false)
+  const [importPasswordBusy, setImportPasswordBusy] = useState(false)
+  const [importPasswordError, setImportPasswordError] = useState<string | null>(
+    null,
+  )
+  const [pendingImportText, setPendingImportText] = useState<string | null>(
+    null,
+  )
   const [tree, setTree] = useState<TreeAccount[]>([])
   const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
@@ -243,8 +258,18 @@ export default function App() {
       setWorkspaceBusy(true)
       try {
         setActiveWorkspaceId(id)
-        await switchDatabaseWorkspace(id, { seedIfEmpty: false })
+        const result = await switchDatabaseWorkspace(id, { seedIfEmpty: false })
+        if (result.locked) {
+          setActiveWorkspaceIdState(id)
+          setWorkspaces(listWorkspaces())
+          setReady(false)
+          setLocked(true)
+          setUnlockError(null)
+          return
+        }
         reloadWorkspaceUi(id)
+        setLocked(false)
+        setReady(true)
         const name =
           listWorkspaces().find((w) => w.id === id)?.name ?? 'Workspace'
         setFlash(`Switched to ${name}`)
@@ -410,14 +435,20 @@ const handleRenameWorkspace = useCallback(
     let cancelled = false
     ;(async () => {
       try {
-        const { freshDesktopSeed } = await openDatabase()
+        const result = await openDatabase()
         if (cancelled) return
+        if (result.locked) {
+          setLocked(true)
+          setReady(false)
+          return
+        }
         repairImportedAccounts()
         migrateLeftoverSalProjects()
         setTree(listTree())
+        setLocked(false)
         setReady(true)
         if (
-          freshDesktopSeed &&
+          result.freshDesktopSeed &&
           isDesktopApp() &&
           localStorage.getItem('mtco.desktop.importHintDismissed') !== '1'
         ) {
@@ -434,7 +465,7 @@ const handleRenameWorkspace = useCallback(
     }
   }, [])
 
-  // After a successful update (or first launch of a new version), show What’s new.
+// After a successful update (or first launch of a new version), show What’s new.
   useEffect(() => {
     if (!ready) return
     let cancelled = false
@@ -499,41 +530,82 @@ const handleRenameWorkspace = useCallback(
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
 
+  const handleUnlock = useCallback(
+    async (password: string) => {
+      setUnlockBusy(true)
+      setUnlockError(null)
+      try {
+        const result = await unlockVaultWithPassword(password)
+        repairImportedAccounts()
+        migrateLeftoverSalProjects()
+        reloadWorkspaceUi(result.workspaceId)
+        setLocked(false)
+        setReady(true)
+        showFlash('Vault unlocked')
+      } catch (e) {
+        setUnlockError(e instanceof Error ? e.message : 'Unlock failed')
+      } finally {
+        setUnlockBusy(false)
+      }
+    },
+    [reloadWorkspaceUi, showFlash],
+  )
+
   const exportVault = useCallback(() => {
-    const { filename, content } = exportWorkspaceDump()
-    downloadJsonFile(filename, content)
-    showFlash(`Exported ${filename}`)
+    void (async () => {
+      try {
+        const { filename, content } = await exportWorkspaceDumpAsync()
+        downloadJsonFile(filename, content)
+        showFlash(`Exported ${filename}`)
+      } catch (err) {
+        showFlash(err instanceof Error ? err.message : 'Export failed')
+      }
+    })()
   }, [showFlash])
+
+  const applyImportedVault = useCallback(
+    (fileName: string, encrypted: boolean) => {
+      const fix = repairImportedAccounts()
+      const sal = migrateLeftoverSalProjects()
+      refresh()
+      navHistoryRef.current = []
+      setNavHistoryLen(0)
+      replaceNav({ kind: 'schematic' })
+      if (isDesktopApp()) {
+        setImportHint(false)
+        localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+      }
+      const bits = [
+        isDesktopApp()
+          ? `Imported ${fileName} into AppData`
+          : `Imported ${fileName} (this browser only)`,
+      ]
+      if (encrypted) bits.push('encrypted')
+      if (fix.moved) {
+        bits.push(`moved ${fix.moved} project(s) off Imported`)
+      }
+      if (sal.salsCreated) {
+        bits.push(
+          `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
+        )
+      }
+      showFlash(bits.join(' · '))
+    },
+    [refresh, replaceNav, showFlash],
+  )
 
   const importVaultFromText = useCallback(
     async (file: File) => {
       try {
         const text = await file.text()
-        loadDatabaseFromBase64(text)
-        const fix = repairImportedAccounts()
-        const sal = migrateLeftoverSalProjects()
-        refresh()
-        navHistoryRef.current = []
-        setNavHistoryLen(0)
-        replaceNav({ kind: 'schematic' })
-        if (isDesktopApp()) {
-          setImportHint(false)
-          localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+        if (looksLikeEncryptedVault(text)) {
+          setPendingImportText(text)
+          setImportPasswordError(null)
+          setImportPasswordOpen(true)
+          return
         }
-        const bits = [
-          isDesktopApp()
-            ? `Imported ${file.name} into AppData`
-            : `Imported ${file.name} (this browser only)`,
-        ]
-        if (fix.moved) {
-          bits.push(`moved ${fix.moved} project(s) off Imported`)
-        }
-        if (sal.salsCreated) {
-          bits.push(
-            `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
-          )
-        }
-        showFlash(bits.join(' · '))
+        const result = await loadDatabaseFromImportText(text)
+        applyImportedVault(file.name, result.encrypted)
       } catch (err) {
         showFlash(
           err instanceof Error
@@ -542,7 +614,31 @@ const handleRenameWorkspace = useCallback(
         )
       }
     },
-    [refresh, replaceNav, showFlash],
+    [applyImportedVault, showFlash],
+  )
+
+  const importEncryptedWithPassword = useCallback(
+    async (password: string) => {
+      if (!pendingImportText) return
+      setImportPasswordBusy(true)
+      setImportPasswordError(null)
+      try {
+        const result = await loadDatabaseFromImportText(
+          pendingImportText,
+          password,
+        )
+        setImportPasswordOpen(false)
+        setPendingImportText(null)
+        applyImportedVault('encrypted vault', result.encrypted)
+      } catch (err) {
+        setImportPasswordError(
+          err instanceof Error ? err.message : 'Import failed',
+        )
+      } finally {
+        setImportPasswordBusy(false)
+      }
+    },
+    [applyImportedVault, pendingImportText],
   )
 
   const openImportPicker = useCallback(() => {
@@ -688,6 +784,20 @@ const handleRenameWorkspace = useCallback(
     )
   }
 
+  if (locked) {
+    return (
+      <PasswordDialog
+        mode="unlock"
+        workspaceName={getActiveWorkspace().name}
+        busy={unlockBusy}
+        error={unlockError}
+        onSubmit={(pw) => {
+          void handleUnlock(pw)
+        }}
+      />
+    )
+  }
+
   if (!ready) {
     return (
       <div className="boot">
@@ -752,7 +862,7 @@ const handleRenameWorkspace = useCallback(
       <input
         ref={importFileRef}
         type="file"
-        accept=".b64,text/plain"
+        accept=".b64,.json,text/plain,application/json"
         hidden
         onChange={async (e) => {
           const file = e.target.files?.[0] ?? null
@@ -761,6 +871,23 @@ const handleRenameWorkspace = useCallback(
           await importVaultFromText(file)
         }}
       />
+
+      {importPasswordOpen ? (
+        <PasswordDialog
+          mode="import"
+          busy={importPasswordBusy}
+          error={importPasswordError}
+          onSubmit={(pw) => {
+            void importEncryptedWithPassword(pw)
+          }}
+          onCancel={() => {
+            if (importPasswordBusy) return
+            setImportPasswordOpen(false)
+            setPendingImportText(null)
+            setImportPasswordError(null)
+          }}
+        />
+      ) : null}
 
       <main className="main">
         {whatsNew ? (
