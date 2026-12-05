@@ -63,6 +63,8 @@ type Props = {
   activeWorkspaceId: string
   onSwitchWorkspace: (id: string) => void
   onCreateWorkspace: () => void
+  onRenameWorkspace: (id: string) => void
+  onDeleteWorkspace: (id: string) => void
   workspaceBusy?: boolean
   /** When set, show a discreet update badge next to Settings. */
   updateAvailableVersion?: string | null
@@ -388,6 +390,8 @@ export function Sidebar({
   activeWorkspaceId,
   onSwitchWorkspace,
   onCreateWorkspace,
+  onRenameWorkspace,
+  onDeleteWorkspace,
   workspaceBusy = false,
   updateAvailableVersion,
   onUpdateAvailableClick,
@@ -588,6 +592,8 @@ export function Sidebar({
         activeId={activeWorkspaceId}
         onSwitch={onSwitchWorkspace}
         onCreate={onCreateWorkspace}
+        onRename={onRenameWorkspace}
+        onDelete={onDeleteWorkspace}
         disabled={workspaceBusy}
       />
 

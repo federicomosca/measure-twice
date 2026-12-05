@@ -424,6 +424,29 @@ export function IconPlus(props: IconProps) {
   )
 }
 
+/** Rename / pencil — lightweight stroke glyph (not the Notes post-it). */
+export function IconRename(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M11.2 2.6l2.2 2.2-7.4 7.4H3.8V10z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.6 3.8l2.6 2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+    </Svg>
+  )
+}
+
 /** Trash / delete — Federico (trash-icon-user.png) */
 export function IconTrash(props: IconProps) {
   return (
