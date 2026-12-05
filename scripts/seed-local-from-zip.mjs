@@ -264,11 +264,23 @@ for (const f of files) {
   if (/collaudo:\s*true/i.test(head)) stage = 'collaudo'
   else if (/produzione:\s*true/i.test(head)) stage = 'produzione'
   else if (/sviluppo:\s*true/i.test(head)) stage = 'sviluppo'
-  const top = /top_priority:\s*true/i.test(head) ? 1 : 0
+  // Levels 1|2|3 (1=top, 2=default, 3=lowest). Also high|medium|low / top_priority.
+  let priority = 2
+  const priMatch = head.match(/priority:\s*(high|medium|low|\d+)/i)
+  if (priMatch) {
+    const v = priMatch[1].toLowerCase()
+    if (v === 'high') priority = 1
+    else if (v === 'medium') priority = 2
+    else if (v === 'low' || v === '0') priority = 3
+    else if (v === '1' || v === '2' || v === '3') priority = Number(v)
+    else priority = 2
+  } else if (/top_priority:\s*true/i.test(head)) {
+    priority = 1
+  }
   const id = uuid()
   const t = nowIso()
   run(
-    `INSERT INTO items (id, project_id, tema_id, title, body, status, stage, top_priority, start_at, end_at, due_at, created_at, updated_at)
+    `INSERT INTO items (id, project_id, tema_id, title, body, status, stage, priority, start_at, end_at, due_at, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
     [
       id,
@@ -278,7 +290,7 @@ for (const f of files) {
       scrub(f.content).slice(0, 20000),
       status,
       stage,
-      top,
+      priority,
       t,
       t,
       t,

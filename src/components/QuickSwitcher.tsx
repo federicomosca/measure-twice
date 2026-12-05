@@ -6,7 +6,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { listLessons, listPastDailyNotes, listSals } from '../db/queries'
-import type { NavSelection, TreeAccount } from '../db/types'
+import type { Item, NavSelection, TemaStage, TreeAccount } from '../db/types'
+import { compareItems } from '../lib/itemSort'
 import {
   IconAccount,
   IconBook,
@@ -23,6 +24,8 @@ export type SwitcherHit = {
   title: string
   subtitle: string
   selection: NavSelection
+  /** Present for item hits — keeps search ties on the shared item order. */
+  itemSort?: { item: Item; stage: TemaStage | null }
 }
 
 type Props = {
@@ -106,6 +109,7 @@ function buildHits(tree: TreeAccount[]): SwitcherHit[] {
             title: item.title,
             subtitle: `${project.name} · ${tema.title}`,
             selection: { kind: 'item', id: item.id },
+            itemSort: { item, stage: tema.stage },
           })
         }
       }
@@ -116,6 +120,7 @@ function buildHits(tree: TreeAccount[]): SwitcherHit[] {
           title: item.title,
           subtitle: `${project.name} · Quick Items`,
           selection: { kind: 'item', id: item.id },
+          itemSort: { item, stage: null },
         })
       }
     }
@@ -164,7 +169,7 @@ function KindIcon({ kind }: { kind: SwitcherHit['kind'] }) {
     case 'tema':
       return <IconTema className={className} />
     case 'item':
-      return <IconItem className={className} status="todo" priority={false} />
+      return <IconItem className={className} status="todo" />
     case 'note':
       return <IconPage className={className} />
     case 'lesson':
@@ -194,6 +199,14 @@ export function QuickSwitcher({ tree, tick, onOpen, onClose }: Props) {
         const ka = KIND_ORDER.indexOf(a.hit.kind)
         const kb = KIND_ORDER.indexOf(b.hit.kind)
         if (ka !== kb) return ka - kb
+        if (a.hit.itemSort && b.hit.itemSort) {
+          return compareItems(
+            a.hit.itemSort.item,
+            b.hit.itemSort.item,
+            a.hit.itemSort.stage,
+            b.hit.itemSort.stage,
+          )
+        }
         return a.hit.title.localeCompare(b.hit.title)
       })
       .slice(0, 50)

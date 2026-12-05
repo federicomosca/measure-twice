@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react'
-import type { NavSelection, TreeAccount } from '../db/types'
+import type { ItemPriority, NavSelection, TreeAccount } from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
@@ -86,7 +86,7 @@ function ItemStatusIcon({
   priority,
 }: {
   status: string
-  priority?: boolean
+  priority?: ItemPriority
 }) {
   return (
     <IconItem
@@ -299,7 +299,7 @@ function ProjectBranch({
                       >
                         <ItemStatusIcon
                           status={item.status}
-                          priority={item.top_priority}
+                          priority={item.priority}
                         />
                         <ItemTypeTag type={item.item_type} />
                         <span className="item-title">{item.title}</span>
@@ -356,7 +356,7 @@ function ProjectBranch({
                   >
                     <ItemStatusIcon
                       status={item.status}
-                      priority={item.top_priority}
+                      priority={item.priority}
                     />
                     <ItemTypeTag type={item.item_type} />
                     <span className="item-title">{item.title}</span>

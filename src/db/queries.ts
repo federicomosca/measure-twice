@@ -6,12 +6,15 @@ import {
 } from '../lib/salMarkdown'
 import { getDatabase, persistDatabase } from './client'
 import { parseCrmArtifact } from '../lib/crmArtifact'
+import { intToPriority, priorityToInt } from '../lib/itemPriority'
+import { ITEM_LIST_ORDER_SQL, sortItems, stageSortKey } from '../lib/itemSort'
 import { parseItemType } from '../lib/itemType'
 import { mergeSalPhasePatch, salPhaseFlags, resolveSalPhase } from '../lib/salPhase'
 import type {
   Account,
   CrmArtifact,
   Item,
+  ItemPriority,
   ItemStatus,
   ItemType,
   TemaStage,
@@ -97,7 +100,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     status: String(r.status) as ItemStatus,
     item_type: parseItemType(r.item_type),
     crm_artifact: parseCrmArtifact(r.crm_artifact),
-    top_priority: bool(Number(r.top_priority)),
+    priority: intToPriority(Number(r.priority)),
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
     start_at: r.start_at == null ? null : String(r.start_at),
     end_at: r.end_at == null ? null : String(r.end_at),
@@ -134,10 +137,7 @@ export function listTree(): TreeAccount[] {
   const temi = allRows(`SELECT * FROM temi ORDER BY created_at DESC`).map(mapTema)
 
   const items = allRows(
-    `SELECT * FROM items ORDER BY
-      CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
-      top_priority DESC,
-      created_at DESC`,
+    `SELECT * FROM items ORDER BY ${ITEM_LIST_ORDER_SQL}`,
   ).map(mapItem)
 
   return accounts.map((account) => ({
@@ -150,10 +150,16 @@ export function listTree(): TreeAccount[] {
           ...project,
           temi: projectTemi.map((tema) => ({
             ...tema,
-            items: items.filter((i) => i.tema_id === tema.id),
+            // priority → stage → time → name (stage from owning Tema)
+            items: sortItems(
+              items.filter((i) => i.tema_id === tema.id),
+              () => tema.stage,
+            ),
           })),
-          looseItems: items.filter(
-            (i) => i.project_id === project.id && i.tema_id == null,
+          looseItems: sortItems(
+            items.filter(
+              (i) => i.project_id === project.id && i.tema_id == null,
+            ),
           ),
         }
       }),
@@ -188,12 +194,12 @@ export function listTemiForProject(projectId: string): Tema[] {
 }
 
 export function listItemsForProject(projectId: string): Item[] {
-  return allRows(
-    `SELECT * FROM items WHERE project_id = :pid ORDER BY
-      CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
-      top_priority DESC, created_at DESC`,
+  const items = allRows(
+    `SELECT * FROM items WHERE project_id = :pid ORDER BY ${ITEM_LIST_ORDER_SQL}`,
     { ':pid': projectId },
   ).map(mapItem)
+  // Stage comes from Tema when callers group; flat list sorts without stage.
+  return sortItems(items)
 }
 
 function nowIso(): string {
@@ -416,10 +422,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      item_type, crm_artifact, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      item_type, crm_artifact, priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, :crm_artifact, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :item_type, :crm_artifact, 2, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -450,7 +456,7 @@ export function updateItem(
       | 'status'
       | 'item_type'
       | 'crm_artifact'
-      | 'top_priority'
+      | 'priority'
       | 'tema_id'
       | 'end_at'
       | 'due_at'
@@ -470,8 +476,8 @@ export function updateItem(
     next.end_at = nowIso()
   }
   if (patch.status === 'done' || patch.status === 'suspended') {
-    // Done / suspended: priority does not apply.
-    next.top_priority = false
+    // Done / suspended: priority does not apply — reset to lowest (3).
+    next.priority = 3 satisfies ItemPriority
   }
   if (patch.status && patch.status !== 'done') {
     next.end_at = null
@@ -485,7 +491,7 @@ export function updateItem(
       status = :status,
       item_type = :item_type,
       crm_artifact = :crm_artifact,
-      top_priority = :top_priority,
+      priority = :priority,
       tema_id = :tema_id,
       end_at = :end_at,
       due_at = :due_at,
@@ -498,7 +504,7 @@ export function updateItem(
       ':status': next.status,
       ':item_type': next.item_type,
       ':crm_artifact': next.crm_artifact,
-      ':top_priority': next.top_priority ? 1 : 0,
+      ':priority': priorityToInt(next.priority),
       ':tema_id': next.tema_id,
       ':end_at': next.end_at,
       ':due_at': next.due_at,
@@ -935,7 +941,11 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
     for (const project of account.projects) {
       const sections: SchematicTemaSection[] = []
       for (const tema of project.temi) {
-        const openItems = tema.items.filter((i) => i.status === 'todo')
+        // Tree items already sorted; re-sort open slice with tema stage.
+        const openItems = sortItems(
+          tema.items.filter((i) => i.status === 'todo'),
+          () => tema.stage,
+        )
         if (openItems.length === 0) continue
         sections.push({
           temaId: tema.id,
@@ -943,7 +953,9 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
           openItems,
         })
       }
-      const looseOpen = project.looseItems.filter((i) => i.status === 'todo')
+      const looseOpen = sortItems(
+        project.looseItems.filter((i) => i.status === 'todo'),
+      )
       if (looseOpen.length > 0) {
         sections.push({
           temaId: null,
@@ -952,6 +964,19 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
         })
       }
       if (sections.length === 0) continue
+      // Tema sections: stage → title (Quick Items last).
+      sections.sort((a, b) => {
+        if (a.temaId == null) return 1
+        if (b.temaId == null) return -1
+        const temaA = project.temi.find((t) => t.id === a.temaId)
+        const temaB = project.temi.find((t) => t.id === b.temaId)
+        const byStage =
+          stageSortKey(temaA?.stage) - stageSortKey(temaB?.stage)
+        if (byStage !== 0) return byStage
+        return a.temaTitle.localeCompare(b.temaTitle, undefined, {
+          sensitivity: 'base',
+        })
+      })
       groups.push({
         project,
         accountName: account.name,

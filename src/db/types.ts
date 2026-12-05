@@ -1,5 +1,8 @@
 export type ItemStatus = 'todo' | 'done' | 'suspended'
 
+/** Item urgency — 1 = top, 2 = default, 3 = lowest. Diamond icons in UI. */
+export type ItemPriority = 1 | 2 | 3
+
 /** Tema lifecycle stage: sviluppo → collaudo → produzione (Pipeline DEV/UAT). */
 export type TemaStage = 'sviluppo' | 'collaudo' | 'produzione'
 
@@ -116,7 +119,8 @@ export type Item = {
   item_type: ItemType | null
   /** null = unset; CRM artifact kind (hidden when project.crm is false). */
   crm_artifact: CrmArtifact | null
-  top_priority: boolean
+  /** 1 = top, 2 = default, 3 = lowest — diamond icons in UI. */
+  priority: ItemPriority
   /** Lesson / provenance link to another item. */
   source_item_id: string | null
   start_at: string | null

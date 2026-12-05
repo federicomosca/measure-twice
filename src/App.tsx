@@ -126,6 +126,7 @@ import {
   updateTema,
 } from './db/queries'
 import type { NavSelection, TemaStage, TreeAccount } from './db/types'
+import { sortItems } from './lib/itemSort'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -390,13 +391,18 @@ export default function App() {
       projectNode?.temi ??
       allTemi.map((tema) => ({
         ...tema,
-        items: listItemsForProject(project.id).filter(
-          (item) => item.tema_id === tema.id,
+        items: sortItems(
+          listItemsForProject(project.id).filter(
+            (item) => item.tema_id === tema.id,
+          ),
+          () => tema.stage,
         ),
       }))
     const looseItems =
       projectNode?.looseItems ??
-      listItemsForProject(project.id).filter((item) => item.tema_id == null)
+      sortItems(
+        listItemsForProject(project.id).filter((item) => item.tema_id == null),
+      )
     return {
       project,
       account,
@@ -1473,7 +1479,7 @@ export default function App() {
                               >
                                 <StatusMark
                                   status={item.status}
-                                  priority={item.top_priority}
+                                  priority={item.priority}
                                 />
                                 <ItemTypeTag type={item.item_type} />
                                 {item.title}

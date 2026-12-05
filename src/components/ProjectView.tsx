@@ -305,7 +305,7 @@ export function ProjectView({
                         >
                           <StatusMark
                             status={item.status}
-                            priority={item.top_priority}
+                            priority={item.priority}
                           />
                           <ItemTypeTag type={item.item_type} />
                           {item.title}
@@ -354,7 +354,7 @@ export function ProjectView({
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <StatusMark
                     status={item.status}
-                    priority={item.top_priority}
+                    priority={item.priority}
                   />
                   <ItemTypeTag type={item.item_type} />
                   {item.title}

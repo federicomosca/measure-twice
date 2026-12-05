@@ -16,6 +16,11 @@ import {
 } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
 import { CRM_ARTIFACTS, parseCrmArtifact } from '../lib/crmArtifact'
+import {
+  ITEM_PRIORITIES,
+  nextPriority,
+  priorityLabel,
+} from '../lib/itemPriority'
 import { ITEM_TYPES } from '../lib/itemType'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconItem, IconTrash } from './KindIcons'
@@ -315,7 +320,7 @@ export function ItemEditor({
               <IconItem
                 className="kind-icon"
                 status={item.status}
-                priority={item.top_priority}
+                priority={item.priority}
               />
             }
             backLabel={backLabel}
@@ -356,12 +361,14 @@ export function ItemEditor({
             {showPriority ? (
               <button
                 type="button"
-                className={`priority-btn ${item.top_priority ? 'on' : ''}`}
-                title="Priority"
-                aria-pressed={item.top_priority}
-                onClick={() => onChange({ top_priority: !item.top_priority })}
+                className={`priority-btn level-${item.priority} on`}
+                title={`Priority ${priorityLabel(item.priority)} (click to cycle)`}
+                aria-label={`Priority ${priorityLabel(item.priority)}`}
+                onClick={() =>
+                  onChange({ priority: nextPriority(item.priority) })
+                }
               >
-                <PriorityMark size={14} />
+                <PriorityMark size={16} level={item.priority} />
               </button>
             ) : null}
             <TitleInput
@@ -506,17 +513,29 @@ export function ItemEditor({
         </div>
 
         {showPriority ? (
-          <div className="prop-row">
-            <div className="prop-key">top_priority</div>
+          <div
+            className="prop-row"
+            role="radiogroup"
+            aria-label="Priority"
+          >
+            <div className="prop-key">priority</div>
             <div className="prop-val">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={item.top_priority}
-                  onChange={(e) => onChange({ top_priority: e.target.checked })}
-                />
-                <PriorityMark className="priority-mark inline" size={11} /> priority
-              </label>
+              {ITEM_PRIORITIES.map((p) => (
+                <label key={p.value} className="check item-priority-option">
+                  <input
+                    type="radio"
+                    name={`item-priority-${item.id}`}
+                    checked={item.priority === p.value}
+                    onChange={() => onChange({ priority: p.value })}
+                  />
+                  <PriorityMark
+                    className="priority-mark inline"
+                    size={14}
+                    level={p.value}
+                  />
+                  {p.label}
+                </label>
+              ))}
             </div>
           </div>
         ) : null}
