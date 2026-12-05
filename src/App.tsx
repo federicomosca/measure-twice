@@ -1417,7 +1417,7 @@ export default function App() {
                               >
                                 <StatusMark
                                   status={item.status}
-                                  priority={item.top_priority}
+                                  priority={item.priority}
                                 />
                                 <ItemTypeTag type={item.item_type} />
                                 {item.title}

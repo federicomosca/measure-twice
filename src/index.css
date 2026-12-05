@@ -2892,13 +2892,25 @@ textarea.title-input {
   color: inherit;
 }
 
-.priority-btn.on {
+.priority-btn.on,
+.priority-btn.level-medium,
+.priority-btn.level-high {
   color: var(--priority);
+}
+
+.priority-btn.level-high {
+  filter: saturate(1.15);
 }
 
 .priority-btn:hover {
   background: transparent;
   color: var(--priority);
+}
+
+.item-priority-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
 }
 
 .linkish {

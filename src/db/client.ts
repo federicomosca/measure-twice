@@ -117,6 +117,7 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  migrateItemPriorityColumn(database)
   try {
     database.run('ALTER TABLE notes ADD COLUMN project_id TEXT')
   } catch {
@@ -174,6 +175,29 @@ function ensureTemaStageColumn(database: Database): void {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * Replace binary top_priority with 3-level priority (0 low / 1 medium / 2 high).
+ * Legacy: top_priority true (≠0) → high (2); false → low (0).
+ */
+function migrateItemPriorityColumn(database: Database): void {
+  const hasLegacy = tableHasColumn(database, 'items', 'top_priority')
+  const hasPriority = tableHasColumn(database, 'items', 'priority')
+  try {
+    if (hasLegacy && !hasPriority) {
+      database.run(`UPDATE items SET top_priority = 2 WHERE top_priority != 0`)
+      database.run(`ALTER TABLE items RENAME COLUMN top_priority TO priority`)
+      return
+    }
+    if (!hasPriority) {
+      database.run(
+        `ALTER TABLE items ADD COLUMN priority INTEGER NOT NULL DEFAULT 0`,
+      )
+    }
+  } catch {
+    /* ignore — schema already migrated */
   }
 }
 

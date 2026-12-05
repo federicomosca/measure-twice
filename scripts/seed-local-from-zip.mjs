@@ -264,11 +264,21 @@ for (const f of files) {
   if (/collaudo:\s*true/i.test(head)) stage = 'collaudo'
   else if (/produzione:\s*true/i.test(head)) stage = 'produzione'
   else if (/sviluppo:\s*true/i.test(head)) stage = 'sviluppo'
-  const top = /top_priority:\s*true/i.test(head) ? 1 : 0
+  // 3-level priority: prefer priority: high|medium|low; legacy top_priority true → high (2)
+  let priority = 0
+  const priMatch = head.match(/priority:\s*(high|medium|low|\d+)/i)
+  if (priMatch) {
+    const v = priMatch[1].toLowerCase()
+    if (v === 'high' || v === '2') priority = 2
+    else if (v === 'medium' || v === '1') priority = 1
+    else priority = 0
+  } else if (/top_priority:\s*true/i.test(head)) {
+    priority = 2
+  }
   const id = uuid()
   const t = nowIso()
   run(
-    `INSERT INTO items (id, project_id, tema_id, title, body, status, stage, top_priority, start_at, end_at, due_at, created_at, updated_at)
+    `INSERT INTO items (id, project_id, tema_id, title, body, status, stage, priority, start_at, end_at, due_at, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
     [
       id,
@@ -278,7 +288,7 @@ for (const f of files) {
       scrub(f.content).slice(0, 20000),
       status,
       stage,
-      top,
+      priority,
       t,
       t,
       t,

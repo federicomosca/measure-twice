@@ -6,12 +6,14 @@ import {
 } from '../lib/salMarkdown'
 import { getDatabase, persistDatabase } from './client'
 import { parseCrmArtifact } from '../lib/crmArtifact'
+import { intToPriority, priorityToInt } from '../lib/itemPriority'
 import { parseItemType } from '../lib/itemType'
 import { mergeSalPhasePatch, salPhaseFlags, resolveSalPhase } from '../lib/salPhase'
 import type {
   Account,
   CrmArtifact,
   Item,
+  ItemPriority,
   ItemStatus,
   ItemType,
   TemaStage,
@@ -97,7 +99,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     status: String(r.status) as ItemStatus,
     item_type: parseItemType(r.item_type),
     crm_artifact: parseCrmArtifact(r.crm_artifact),
-    top_priority: bool(Number(r.top_priority)),
+    priority: intToPriority(Number(r.priority)),
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
     start_at: r.start_at == null ? null : String(r.start_at),
     end_at: r.end_at == null ? null : String(r.end_at),
@@ -136,7 +138,7 @@ export function listTree(): TreeAccount[] {
   const items = allRows(
     `SELECT * FROM items ORDER BY
       CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
-      top_priority DESC,
+      priority DESC,
       created_at DESC`,
   ).map(mapItem)
 
@@ -191,7 +193,7 @@ export function listItemsForProject(projectId: string): Item[] {
   return allRows(
     `SELECT * FROM items WHERE project_id = :pid ORDER BY
       CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
-      top_priority DESC, created_at DESC`,
+      priority DESC, created_at DESC`,
     { ':pid': projectId },
   ).map(mapItem)
 }
@@ -416,7 +418,7 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      item_type, crm_artifact, top_priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      item_type, crm_artifact, priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
       :item_type, :crm_artifact, 0, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
@@ -450,7 +452,7 @@ export function updateItem(
       | 'status'
       | 'item_type'
       | 'crm_artifact'
-      | 'top_priority'
+      | 'priority'
       | 'tema_id'
       | 'end_at'
       | 'due_at'
@@ -470,8 +472,8 @@ export function updateItem(
     next.end_at = nowIso()
   }
   if (patch.status === 'done' || patch.status === 'suspended') {
-    // Done / suspended: priority does not apply.
-    next.top_priority = false
+    // Done / suspended: priority does not apply — reset to lowest.
+    next.priority = 'low' satisfies ItemPriority
   }
   if (patch.status && patch.status !== 'done') {
     next.end_at = null
@@ -485,7 +487,7 @@ export function updateItem(
       status = :status,
       item_type = :item_type,
       crm_artifact = :crm_artifact,
-      top_priority = :top_priority,
+      priority = :priority,
       tema_id = :tema_id,
       end_at = :end_at,
       due_at = :due_at,
@@ -498,7 +500,7 @@ export function updateItem(
       ':status': next.status,
       ':item_type': next.item_type,
       ':crm_artifact': next.crm_artifact,
-      ':top_priority': next.top_priority ? 1 : 0,
+      ':priority': priorityToInt(next.priority),
       ':tema_id': next.tema_id,
       ':end_at': next.end_at,
       ':due_at': next.due_at,

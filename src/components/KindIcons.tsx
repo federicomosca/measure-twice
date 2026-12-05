@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import type { ItemPriority } from '../db/types'
+import { priorityRingCount } from '../lib/itemPriority'
 
 /** Small entity + nav icons (16×16). Primary nav uses Federico’s filled glyphs. */
 
@@ -74,26 +76,39 @@ export function IconTema(props: IconProps) {
 /**
  * Item status icon — always a circle.
  * todo: red ring; done: grey filled; suspended: amber ring.
- * Priority: outer second ring.
+ * Priority rings: low = none, medium = 1 outer, high = 2 outer.
  */
 export function IconItem({
   status = 'todo',
-  priority = false,
+  priority = 'low',
   ...props
-}: IconProps & { status?: string; priority?: boolean }) {
-  const innerR = priority ? 3.4 : 4.55
+}: IconProps & { status?: string; priority?: ItemPriority }) {
+  const rings = priorityRingCount(priority)
+  // Shrink the status circle as rings are added so the glyph stays in 16×16.
+  const innerR = rings === 0 ? 4.55 : rings === 1 ? 3.4 : 2.55
+  const midR = 4.35
   const outerR = 5.7
   const filled = status === 'done'
   return (
     <Svg {...props}>
-      {priority ? (
+      {rings >= 2 ? (
         <circle
           cx="8"
           cy="8"
           r={outerR}
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.2"
+          strokeWidth="1.1"
+        />
+      ) : null}
+      {rings >= 1 ? (
+        <circle
+          cx="8"
+          cy="8"
+          r={rings >= 2 ? midR : outerR}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.15"
         />
       ) : null}
       <circle

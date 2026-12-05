@@ -10,7 +10,7 @@ function yamlEscape(value: string): string {
 function itemFrontmatter(item: {
   title: string
   status: string
-  top_priority: boolean
+  priority: string
   crm_artifact: string | null
   start_at: string | null
   end_at: string | null
@@ -22,7 +22,7 @@ function itemFrontmatter(item: {
     `project: "[[_${item.projectName}]]"`,
     'tags:',
     `  - ${item.status}`,
-    `top_priority: ${item.top_priority}`,
+    `priority: ${item.priority}`,
   ]
   if (item.crm_artifact) lines.push(`crm_artifact: ${item.crm_artifact}`)
   lines.push(
