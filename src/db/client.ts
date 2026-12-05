@@ -6,6 +6,7 @@ import {
   getActiveWorkspaceId,
   loadWorkspaceRegistry,
   vaultStorageKey,
+  wipeBrowserVaultStorage,
 } from '../lib/workspaces'
 import {
   clearSessionKey,
@@ -26,6 +27,7 @@ import {
   type VaultCryptoMeta,
 } from '../lib/vaultCrypto'
 import {
+  deleteDesktopVault,
   isDesktopApp,
   loadDesktopDbDump,
   saveDesktopDbDump,
@@ -141,6 +143,7 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  migrateItemPriorityColumn(database)
   try {
     database.run('ALTER TABLE notes ADD COLUMN project_id TEXT')
   } catch {
@@ -161,6 +164,7 @@ function migrateSchema(database: Database): void {
   }
   ensureTemaStageColumn(database)
   migrateTemaStagesFromItems(database)
+  ensureTemaDueAtColumn(database)
   try {
     database.run(
       `ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '#3d6ea8'`,
@@ -198,6 +202,116 @@ function ensureTemaStageColumn(database: Database): void {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
   } catch {
     /* ignore */
+  }
+}
+
+/** Due date on Tema (YYYY-MM-DD) for the Calendar view. */
+function ensureTemaDueAtColumn(database: Database): void {
+  if (!tableHasColumn(database, 'temi', 'due_at')) {
+    database.run('ALTER TABLE temi ADD COLUMN due_at TEXT')
+  }
+  try {
+    database.run('CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)')
+  } catch {
+    /* ignore */
+  }
+}
+
+function ensureSchemaFlagsTable(database: Database): void {
+  database.run(
+    `CREATE TABLE IF NOT EXISTS schema_flags (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )`,
+  )
+}
+
+function schemaFlagGet(database: Database, key: string): string | null {
+  try {
+    const rows = database.exec(
+      `SELECT value FROM schema_flags WHERE key = '${key.replace(/'/g, "''")}' LIMIT 1`,
+    )
+    if (rows.length > 0 && rows[0].values.length > 0) {
+      return String(rows[0].values[0][0])
+    }
+  } catch {
+    /* missing table */
+  }
+  return null
+}
+
+function schemaFlagSet(database: Database, key: string, value: string): void {
+  ensureSchemaFlagsTable(database)
+  database.run(
+    `INSERT OR REPLACE INTO schema_flags (key, value) VALUES (:k, :v)`,
+    { ':k': key, ':v': value },
+  )
+}
+
+/**
+ * Replace binary top_priority with levels 1|2|3 (1 = top, 2 = default, 3 = lowest).
+ * Legacy: top_priority true → 1; false → 2.
+ * Interim PR scale 0/1/2 (low/medium/high): one-shot remap 0→3, 1→2, 2→1.
+ */
+function migrateItemPriorityColumn(database: Database): void {
+  const FLAG = 'item_priority_123'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+
+    const hasLegacy = tableHasColumn(database, 'items', 'top_priority')
+    const hasPriority = tableHasColumn(database, 'items', 'priority')
+
+    if (hasLegacy && !hasPriority) {
+      database.run(
+        `UPDATE items SET top_priority = CASE WHEN top_priority != 0 THEN 1 ELSE 2 END`,
+      )
+      database.run(`ALTER TABLE items RENAME COLUMN top_priority TO priority`)
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+    if (!hasPriority) {
+      database.run(
+        `ALTER TABLE items ADD COLUMN priority INTEGER NOT NULL DEFAULT 2`,
+      )
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    // Interim low/medium/high (0/1/2) → 3/2/1 when the column still defaults to 0
+    // (or any row is still 0). Fresh schema default 2 means already on 1|2|3.
+    let dflt: string | null = null
+    try {
+      const info = database.exec(`PRAGMA table_info(items)`)
+      if (info.length > 0) {
+        for (const row of info[0].values) {
+          if (String(row[1]) === 'priority') {
+            dflt = row[4] == null ? null : String(row[4])
+            break
+          }
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    const hasZero = database.exec(
+      `SELECT 1 AS x FROM items WHERE priority = 0 LIMIT 1`,
+    )
+    const needsRemap =
+      dflt === '0' ||
+      (hasZero.length > 0 && hasZero[0].values.length > 0)
+    if (needsRemap) {
+      database.run(
+        `UPDATE items SET priority = CASE priority
+           WHEN 0 THEN 3
+           WHEN 1 THEN 2
+           WHEN 2 THEN 1
+           ELSE priority END`,
+      )
+    }
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore — schema already migrated */
   }
 }
 
@@ -501,6 +615,21 @@ export async function switchDatabaseWorkspace(
     workspaceId,
     seedIfEmpty: options.seedIfEmpty ?? false,
   })
+}
+
+/**
+ * Remove local vault storage for a workspace (browser + desktop).
+ * Caller must not leave this vault open — switch away first if active.
+ */
+export async function wipeWorkspaceVault(workspaceId: string): Promise<void> {
+  if (activeVaultId === workspaceId) {
+    throw new Error('Cannot wipe the open workspace vault; switch away first')
+  }
+  await desktopPersistChain
+  wipeBrowserVaultStorage(workspaceId)
+  if (isDesktopApp()) {
+    await deleteDesktopVault(workspaceId)
+  }
 }
 
 export function getActiveVaultId(): string | null {

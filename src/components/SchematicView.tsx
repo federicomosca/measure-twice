@@ -163,7 +163,7 @@ function SchematicTemaBlock({
         {section.openItems.map((item) => (
           <li key={item.id}>
             <button type="button" onClick={() => onOpenItem(item.id)}>
-              <StatusMark status={item.status} priority={item.top_priority} />
+              <StatusMark status={item.status} priority={item.priority} />
               <ItemTypeTag type={item.item_type} />
               {item.title}
             </button>

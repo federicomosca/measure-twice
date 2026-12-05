@@ -1,20 +1,23 @@
 import type { ReactNode } from 'react'
+import type { ItemPriority } from '../db/types'
 
 /** Small entity + nav icons (16×16). Primary nav uses Federico’s filled glyphs. */
 
-type IconProps = { className?: string; title?: string }
+type IconProps = { className?: string; title?: string; size?: number }
 
 function Svg({
   className,
   title,
+  size = 16,
   children,
-}: IconProps & { children: ReactNode }) {
+  viewBox = '0 0 16 16',
+}: IconProps & { children: ReactNode; viewBox?: string }) {
   return (
     <svg
       className={className ?? 'kind-icon'}
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
+      viewBox={viewBox}
+      width={size}
+      height={size}
       aria-hidden={title ? undefined : true}
       role={title ? 'img' : undefined}
     >
@@ -72,38 +75,72 @@ export function IconTema(props: IconProps) {
 }
 
 /**
- * Item status icon — always a circle.
+ * Item status icon — always a circle (no priority rings).
  * todo: red ring; done: grey filled; suspended: amber ring.
- * Priority: outer second ring.
+ * Priority uses IconPriority1/2/3 diamonds instead.
  */
 export function IconItem({
   status = 'todo',
-  priority = false,
+  /** @deprecated Priority is a separate diamond icon; ignored for rendering. */
+  priority: _priority,
   ...props
-}: IconProps & { status?: string; priority?: boolean }) {
-  const innerR = priority ? 3.4 : 4.55
-  const outerR = 5.7
+}: IconProps & { status?: string; priority?: ItemPriority }) {
+  void _priority
   const filled = status === 'done'
   return (
     <Svg {...props}>
-      {priority ? (
-        <circle
-          cx="8"
-          cy="8"
-          r={outerR}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-        />
-      ) : null}
       <circle
         cx="8"
         cy="8"
-        r={innerR}
+        r="4.55"
         fill={filled ? 'currentColor' : 'none'}
         stroke="currentColor"
         strokeWidth="1.35"
       />
+    </Svg>
+  )
+}
+
+/** Shared diamond path — Icons8 flat-color / SVG Repo priority icons. */
+const PRIORITY_DIAMOND =
+  'M21.2,44.8l-18-18c-1.6-1.6-1.6-4.1,0-5.7l18-18c1.6-1.6,4.1-1.6,5.7,0l18,18c1.6,1.6,1.6,4.1,0,5.7l-18,18 C25.3,46.4,22.7,46.4,21.2,44.8z'
+
+/** Priority 1 (top) — red diamond + white exclamation (priority-level-1-user.png) */
+export function IconPriority1(props: IconProps) {
+  return (
+    <Svg {...props} viewBox="0 0 48 48" size={props.size ?? 16}>
+      <path fill="#F44336" d={PRIORITY_DIAMOND} />
+      <path
+        fill="#fff"
+        d="M21.6,32.7c0-0.3,0.1-0.6,0.2-0.9c0.1-0.3,0.3-0.5,0.5-0.7c0.2-0.2,0.5-0.4,0.8-0.5s0.6-0.2,1-0.2 s0.7,0.1,1,0.2c0.3,0.1,0.6,0.3,0.8,0.5c0.2,0.2,0.4,0.4,0.5,0.7c0.1,0.3,0.2,0.6,0.2,0.9s-0.1,0.6-0.2,0.9s-0.3,0.5-0.5,0.7 c-0.2,0.2-0.5,0.4-0.8,0.5c-0.3,0.1-0.6,0.2-1,0.2s-0.7-0.1-1-0.2s-0.5-0.3-0.8-0.5c-0.2-0.2-0.4-0.4-0.5-0.7S21.6,33.1,21.6,32.7z M25.8,28.1h-3.6L21.7,13h4.6L25.8,28.1z"
+      />
+    </Svg>
+  )
+}
+
+/** Priority 2 (default) — yellow diamond + three dark dots (priority-level-2-user.png) */
+export function IconPriority2(props: IconProps) {
+  return (
+    <Svg {...props} viewBox="0 0 48 48" size={props.size ?? 16}>
+      <path fill="#FFC107" d={PRIORITY_DIAMOND} />
+      <g fill="#37474F">
+        <circle cx="24" cy="24" r="2" />
+        <circle cx="32" cy="24" r="2" />
+        <circle cx="16" cy="24" r="2" />
+      </g>
+    </Svg>
+  )
+}
+
+/** Priority 3 (lowest) — green diamond + yellow down arrow (priority-level-3-user.png) */
+export function IconPriority3(props: IconProps) {
+  return (
+    <Svg {...props} viewBox="0 0 48 48" size={props.size ?? 16}>
+      <path fill="#4CAF50" d={PRIORITY_DIAMOND} />
+      <g fill="#FFEB3B">
+        <polygon points="24,33.4 17,25 31,25" />
+        <rect x="22" y="14.8" width="4" height="12.3" />
+      </g>
     </Svg>
   )
 }
@@ -168,6 +205,120 @@ export function IconTimeline(props: IconProps) {
         stroke="none"
       >
         <path d="M3790 7994 c-19 -2 -89 -9 -155 -15 -252 -23 -586 -91 -825 -167 -976 -311 -1708 -881 -2215 -1722 -319 -530 -517 -1114 -577 -1700 -16 -162 -16 -619 1 -785 58 -580 255 -1159 574 -1687 477 -790 1130 -1335 1984 -1657 926 -349 1920 -349 2846 0 854 322 1507 867 1984 1657 319 528 516 1107 574 1687 17 168 17 624 1 785 -81 775 -394 1529 -894 2157 -119 149 -377 411 -513 520 -649 520 -1401 837 -2170 913 -112 11 -552 21 -615 14z m550 -1015 c576 -56 1138 -307 1628 -727 512 -438 869 -1056 981 -1697 35 -204 44 -312 44 -550 1 -384 -46 -679 -159 -1000 -264 -751 -801 -1348 -1539 -1710 -298 -146 -594 -232 -950 -276 -128 -16 -508 -16 -650 0 -764 85 -1473 445 -1944 986 -190 218 -312 403 -442 670 -215 444 -302 826 -302 1325 0 456 78 829 257 1229 195 433 480 800 860 1108 371 299 880 527 1366 612 283 49 553 59 850 30z M3935 5994 c-128 -27 -204 -66 -286 -148 -63 -63 -106 -135 -130 -221 l-14 -50 0 -825 c0 -627 3 -838 13 -878 20 -86 62 -163 124 -224 64 -64 117 -98 204 -130 l59 -22 795 -4 c548 -2 821 0 880 8 118 16 194 55 271 138 130 143 181 347 128 518 -25 80 -43 109 -113 182 -60 62 -139 113 -216 138 l-55 18 -542 4 -542 3 -3 537 -3 537 -26 65 c-67 172 -187 297 -328 340 -58 19 -162 25 -216 14z" />
+      </g>
+    </Svg>
+  )
+}
+
+/**
+ * Calendar nav — Ionicons “calendar-outline” via SVG Repo (MIT).
+ * Source: https://www.svgrepo.com/svg/326533/calendar-outline
+ * (inline SVG, currentColor; 512→16 scale).
+ */
+export function IconCalendar(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <g transform="scale(0.03125)">
+        <rect
+          x="48"
+          y="80"
+          width="416"
+          height="384"
+          rx="48"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="128"
+          y1="48"
+          x2="128"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="384"
+          y1="48"
+          x2="384"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="464"
+          y1="160"
+          x2="48"
+          y2="160"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <circle cx="296" cy="232" r="24" fill="currentColor" />
+        <circle cx="376" cy="232" r="24" fill="currentColor" />
+        <circle cx="296" cy="312" r="24" fill="currentColor" />
+        <circle cx="376" cy="312" r="24" fill="currentColor" />
+        <circle cx="136" cy="312" r="24" fill="currentColor" />
+        <circle cx="216" cy="312" r="24" fill="currentColor" />
+        <circle cx="136" cy="392" r="24" fill="currentColor" />
+        <circle cx="216" cy="392" r="24" fill="currentColor" />
+        <circle cx="296" cy="392" r="24" fill="currentColor" />
+      </g>
+    </Svg>
+  )
+}
+
+/**
+ * Workspace nav — Ionicons “albums-outline” via SVG Repo (MIT).
+ * Source: https://www.svgrepo.com/svg/326467/albums-outline
+ * (inline SVG, currentColor; 512→16 scale).
+ */
+export function IconWorkspace(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <g transform="scale(0.03125)">
+        <rect
+          x="64"
+          y="176"
+          width="384"
+          height="256"
+          rx="28.87"
+          ry="28.87"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="144"
+          y1="80"
+          x2="368"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeMiterlimit={10}
+        />
+        <line
+          x1="112"
+          y1="128"
+          x2="400"
+          y2="128"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeMiterlimit={10}
+        />
       </g>
     </Svg>
   )
@@ -420,6 +571,29 @@ export function IconPlus(props: IconProps) {
         {/* Proportions from plus-icon-user.png (800→8000); flat square ends. */}
         <path d="M3670 6000 V4330 H2000 V3670 H3670 V2000 H4330 V3670 H6000 V4330 H4330 V6000 Z" />
       </g>
+    </Svg>
+  )
+}
+
+/** Rename / pencil — lightweight stroke glyph (not the Notes post-it). */
+export function IconRename(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M11.2 2.6l2.2 2.2-7.4 7.4H3.8V10z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.6 3.8l2.6 2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
     </Svg>
   )
 }

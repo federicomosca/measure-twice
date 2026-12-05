@@ -18,6 +18,8 @@ type Options = {
   onSal?: () => void
   onLessons?: () => void
   onQuickNote?: () => void
+  /** Open Calendar (Tema due dates) — Alt+C. */
+  onCalendar?: () => void
   /** Open Obsidian-like quick switcher (Alt+O). */
   onQuickSwitcher?: () => void
 }
@@ -46,6 +48,7 @@ function resolveTemaId(selection: NavSelection): string | null {
  * Shortcuts aligned with Federico’s Obsidian vault:
  * Alt+K tema, Alt+I item, Alt+P project, Alt+A account,
  * Alt+S today’s SAL, Alt+L Learn, Alt+N Notes (Daily Note),
+ * Alt+C Calendar (Tema due dates),
  * Alt+O quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings).
  */
 export function useAppShortcuts({
@@ -57,6 +60,7 @@ export function useAppShortcuts({
   onSal,
   onLessons,
   onQuickNote,
+  onCalendar,
   onQuickSwitcher,
 }: Options): void {
   useEffect(() => {
@@ -76,7 +80,7 @@ export function useAppShortcuts({
       }
 
       if (dialogOpen) return
-      if (!['k', 'i', 'p', 'a', 's', 'l', 'n'].includes(key)) return
+      if (!['k', 'i', 'p', 'a', 's', 'l', 'n', 'c'].includes(key)) return
 
       e.preventDefault()
       e.stopPropagation()
@@ -93,6 +97,11 @@ export function useAppShortcuts({
 
       if (key === 'n') {
         onQuickNote?.()
+        return
+      }
+
+      if (key === 'c') {
+        onCalendar?.()
         return
       }
 
@@ -145,6 +154,7 @@ export function useAppShortcuts({
     onSal,
     onLessons,
     onQuickNote,
+    onCalendar,
     onQuickSwitcher,
   ])
 }

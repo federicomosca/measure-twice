@@ -1,4 +1,7 @@
+import type { ItemPriority } from '../db/types'
+import { DEFAULT_ITEM_PRIORITY, priorityLabel } from '../lib/itemPriority'
 import { IconItem } from './KindIcons'
+import { PriorityMark } from './PriorityMark'
 
 const LABELS: Record<string, string> = {
   todo: 'to do',
@@ -8,33 +11,45 @@ const LABELS: Record<string, string> = {
 
 type Props = {
   status: string
-  /** Priority = outer ring (double circle). */
-  priority?: boolean
+  /** Priority level 1|2|3 — diamond shown for todo items. */
+  priority?: ItemPriority
   className?: string
 }
 
 /**
- * Item status mark — same SVG as sidebar (always a circle).
- * todo = red, done = grey filled, suspended = amber.
- * Priority adds a second outer ring.
+ * Item status mark — status circle + priority diamond (todo only).
+ * No concentric rings; diamonds replace the old ring UX.
  */
-export function StatusMark({ status, priority = false, className }: Props) {
+export function StatusMark({
+  status,
+  priority = DEFAULT_ITEM_PRIORITY,
+  className,
+}: Props) {
   const key = status in LABELS ? status : 'todo'
-  const label = priority ? `${LABELS[key]}, priority` : LABELS[key]
+  const showPriority = key === 'todo'
+  const label = showPriority
+    ? `${LABELS[key]}, priority ${priorityLabel(priority)}`
+    : LABELS[key]
   return (
-    <IconItem
-      status={key}
-      priority={priority}
-      className={[
-        'kind-icon',
-        'item-icon',
-        key,
-        'status-mark-icon',
-        className ?? '',
-      ]
+    <span
+      className={['status-priority-marks', className ?? '']
         .filter(Boolean)
         .join(' ')}
       title={label}
-    />
+    >
+      <IconItem
+        status={key}
+        className={['kind-icon', 'item-icon', key, 'status-mark-icon']
+          .filter(Boolean)
+          .join(' ')}
+      />
+      {showPriority ? (
+        <PriorityMark
+          className="priority-mark status-priority-diamond"
+          size={12}
+          level={priority}
+        />
+      ) : null}
+    </span>
   )
 }

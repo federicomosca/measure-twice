@@ -1,4 +1,5 @@
-import type { Tema, TemaStage, TreeAccount } from '../db/types'
+import type { Item, Tema, TemaStage, TreeAccount } from '../db/types'
+import { compareItems, sortItems } from '../lib/itemSort'
 import { IconTema } from './KindIcons'
 
 type Props = {
@@ -16,6 +17,7 @@ type PipelineTema = Tema & {
   projectName: string
   accountName: string
   openCount: number
+  openItems: Item[]
 }
 
 /** Temi whose stage matches the column (sviluppo → DEV, collaudo → UAT). */
@@ -28,18 +30,31 @@ function temiForStage(
     for (const project of account.projects) {
       for (const tema of project.temi) {
         if (tema.stage !== stage) continue
+        const openItems = sortItems(
+          tema.items.filter((item) => item.status === 'todo'),
+          () => tema.stage,
+        )
         out.push({
           ...tema,
           projectName: project.name,
           accountName: account.name,
-          openCount: tema.items.filter((item) => item.status === 'todo').length,
+          openCount: openItems.length,
+          openItems,
         })
       }
     }
   }
-  return out.sort((a, b) =>
-    a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
-  )
+  // Same column ⇒ stage tied; order Temi by top open item (priority → time → name).
+  return out.sort((a, b) => {
+    const topA = a.openItems[0]
+    const topB = b.openItems[0]
+    if (topA && topB) {
+      const byItem = compareItems(topA, topB, a.stage, b.stage)
+      if (byItem !== 0) return byItem
+    } else if (topA && !topB) return -1
+    else if (!topA && topB) return 1
+    return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+  })
 }
 
 export function PipelineView({ tree, onOpenTema, onBack }: Props) {
