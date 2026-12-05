@@ -23,6 +23,46 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.1.9',
+    date: '2026-12-05',
+    summary:
+      'Workspaces, Calendar, priority diamonds, What’s new, and optional vault encryption.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Post-update What’s new screen from the in-repo changelog.',
+      },
+      {
+        kind: 'feature',
+        text: 'Tema due dates and Calendar view (SVG Repo calendar icon).',
+      },
+      {
+        kind: 'feature',
+        text: 'Workspace rename/delete; sidebar Workspace as a 9th 3×3 grid button (Calendar in the grid).',
+      },
+      {
+        kind: 'feature',
+        text: 'Item priority levels 1|2|3 with diamond SVG icons (default 2); lists sort priority → stage → time → name.',
+      },
+      {
+        kind: 'feature',
+        text: 'Settings Encrypt data — local vault PBKDF2 + AES-GCM (password for unlock/export/import).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Item CRM Artifact is a picklist (not radio) on CRM projects.',
+      },
+      {
+        kind: 'fix',
+        text: 'Time Month grid weekday header column alignment.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Top-left brand logo is decorative only (no longer navigates to Workspace).',
+      },
+    ],
+  },
+  {
     version: '0.1.8',
     date: '2026-12-04',
     summary: 'CRM Artifact on items; Temi with open work float to the top.',

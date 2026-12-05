@@ -4,6 +4,19 @@ All notable changes to MTCO are documented here. The in-app **What’s new** scr
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 0.1.9 — 2026-12-05
+
+Workspaces, Calendar, priority diamonds, What’s new, and optional vault encryption.
+
+- **New** Post-update **What’s new** screen from the in-repo changelog.
+- **New** Tema due dates and **Calendar** view (SVG Repo calendar icon).
+- **New** Workspace rename/delete; sidebar **Workspace** as a 9th 3×3 grid button (Calendar in the grid).
+- **New** Item priority levels **1|2|3** with diamond SVG icons (default 2); lists sort priority → stage → time → name.
+- **New** Settings **Encrypt data** — local vault PBKDF2 + AES-GCM (password required for unlock/export/import).
+- **Improved** Item CRM Artifact is a picklist (not radio) on CRM projects.
+- **Fix** Time Month grid weekday header column alignment.
+- **Improved** Top-left brand logo is decorative only (no longer navigates to Workspace).
+
 ## 0.1.8 — 2026-12-04
 
 CRM Artifact on items; Temi with open work float to the top.
