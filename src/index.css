@@ -3160,8 +3160,7 @@ button.pane-crumb:hover {
   font-weight: 550;
 }
 
-.tema-stage-row.prop-row,
-.item-crm-artifact-row.prop-row {
+.tema-stage-row.prop-row {
   margin: 0.15rem 0 0.75rem;
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--line);
@@ -3171,22 +3170,19 @@ button.pane-crumb:hover {
   min-height: 2.35rem;
 }
 
-.tema-stage-row .prop-key,
-.item-crm-artifact-row .prop-key {
+.tema-stage-row .prop-key {
   color: var(--ink-soft);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-.tema-stage-row .prop-val .check,
-.item-crm-artifact-row .prop-val .check {
+.tema-stage-row .prop-val .check {
   color: var(--ink);
   font-weight: 500;
 }
 
-.item-crm-artifact-row .prop-val {
-  flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
+.item-crm-artifact-row .prop-val select {
+  max-width: 320px;
 }
 
 .tema-notes-field {
