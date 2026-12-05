@@ -64,6 +64,22 @@ export async function saveDesktopDbDump(
   }
 }
 
+/** Remove the AppData folder for a workspace vault (no-op in browser). */
+export async function deleteDesktopVault(workspaceId: string): Promise<void> {
+  if (!isDesktopApp()) return
+  try {
+    await invokeDesktop('delete_db_dump', {
+      workspaceId: workspaceFolderName(workspaceId),
+    })
+  } catch (err) {
+    console.error('MTCO: failed to delete desktop vault', err)
+    void logDesktopError('delete_db_dump', err)
+    throw err instanceof Error
+      ? err
+      : new Error('Failed to delete desktop vault')
+  }
+}
+
 export async function getDesktopDataDir(): Promise<string | null> {
   if (!isDesktopApp()) return null
   try {

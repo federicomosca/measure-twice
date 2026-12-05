@@ -210,6 +210,120 @@ export function IconTimeline(props: IconProps) {
   )
 }
 
+/**
+ * Calendar nav — Ionicons “calendar-outline” via SVG Repo (MIT).
+ * Source: https://www.svgrepo.com/svg/326533/calendar-outline
+ * (inline SVG, currentColor; 512→16 scale).
+ */
+export function IconCalendar(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <g transform="scale(0.03125)">
+        <rect
+          x="48"
+          y="80"
+          width="416"
+          height="384"
+          rx="48"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="128"
+          y1="48"
+          x2="128"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="384"
+          y1="48"
+          x2="384"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="464"
+          y1="160"
+          x2="48"
+          y2="160"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <circle cx="296" cy="232" r="24" fill="currentColor" />
+        <circle cx="376" cy="232" r="24" fill="currentColor" />
+        <circle cx="296" cy="312" r="24" fill="currentColor" />
+        <circle cx="376" cy="312" r="24" fill="currentColor" />
+        <circle cx="136" cy="312" r="24" fill="currentColor" />
+        <circle cx="216" cy="312" r="24" fill="currentColor" />
+        <circle cx="136" cy="392" r="24" fill="currentColor" />
+        <circle cx="216" cy="392" r="24" fill="currentColor" />
+        <circle cx="296" cy="392" r="24" fill="currentColor" />
+      </g>
+    </Svg>
+  )
+}
+
+/**
+ * Workspace nav — Ionicons “albums-outline” via SVG Repo (MIT).
+ * Source: https://www.svgrepo.com/svg/326467/albums-outline
+ * (inline SVG, currentColor; 512→16 scale).
+ */
+export function IconWorkspace(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <g transform="scale(0.03125)">
+        <rect
+          x="64"
+          y="176"
+          width="384"
+          height="256"
+          rx="28.87"
+          ry="28.87"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="144"
+          y1="80"
+          x2="368"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeMiterlimit={10}
+        />
+        <line
+          x1="112"
+          y1="128"
+          x2="400"
+          y2="128"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeMiterlimit={10}
+        />
+      </g>
+    </Svg>
+  )
+}
+
 
 /** Theme — sun */
 export function IconSun(props: IconProps) {
@@ -457,6 +571,29 @@ export function IconPlus(props: IconProps) {
         {/* Proportions from plus-icon-user.png (800→8000); flat square ends. */}
         <path d="M3670 6000 V4330 H2000 V3670 H3670 V2000 H4330 V3670 H6000 V4330 H4330 V6000 Z" />
       </g>
+    </Svg>
+  )
+}
+
+/** Rename / pencil — lightweight stroke glyph (not the Notes post-it). */
+export function IconRename(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M11.2 2.6l2.2 2.2-7.4 7.4H3.8V10z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.6 3.8l2.6 2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
     </Svg>
   )
 }

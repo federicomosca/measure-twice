@@ -28,6 +28,7 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
 } from './components/KindIcons'
+import { CalendarView } from './components/CalendarView'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
 import { DailyNotesView, NoteEditorView } from './components/NotesView'
@@ -50,12 +51,15 @@ import {
   loadDatabaseFromBase64,
   openDatabase,
   switchDatabaseWorkspace,
+  wipeWorkspaceVault,
 } from './db/client'
 import { isDesktopApp } from './db/desktopStore'
 import {
   createWorkspace,
+  deleteWorkspace,
   getActiveWorkspaceId,
   listWorkspaces,
+  renameWorkspace,
   setActiveWorkspaceId,
   type WorkspaceMeta,
 } from './lib/workspaces'
@@ -169,6 +173,13 @@ export default function App() {
   const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
   const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false)
+  const [renameWorkspaceId, setRenameWorkspaceId] = useState<string | null>(
+    null,
+  )
+  const [deleteWorkspacePrompt, setDeleteWorkspacePrompt] = useState<{
+    id: string
+    name: string
+  } | null>(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceMeta[]>(() =>
     listWorkspaces(),
   )
@@ -215,6 +226,9 @@ export default function App() {
     setSelection({ kind: 'schematic' })
     setDialog(null)
     setDeletePrompt(null)
+    setWorkspaceDialogOpen(false)
+    setRenameWorkspaceId(null)
+    setDeleteWorkspacePrompt(null)
     setNoteFocusBody(false)
     setQuickSwitcherOpen(false)
     repairImportedAccounts()
@@ -266,6 +280,70 @@ export default function App() {
       }
     },
     [reloadWorkspaceUi, workspaceBusy],
+  )
+
+const handleRenameWorkspace = useCallback(
+    (id: string, name: string) => {
+      if (workspaceBusy) return
+      setRenameWorkspaceId(null)
+      try {
+        const meta = renameWorkspace(id, name)
+        setWorkspaces(listWorkspaces())
+        setFlash(`Renamed workspace to “${meta.name}”`)
+      } catch (e) {
+        const msg =
+          e instanceof Error ? e.message : 'Failed to rename workspace'
+        setFlash(msg)
+        void appendCrashLog('ERROR', `renameWorkspace failed: ${msg}`)
+      }
+    },
+    [workspaceBusy],
+  )
+
+  const handleDeleteWorkspace = useCallback(
+    async (id: string) => {
+      if (workspaceBusy) return
+      const target =
+        listWorkspaces().find((w) => w.id === id) ??
+        (deleteWorkspacePrompt?.id === id ? deleteWorkspacePrompt : null)
+      setDeleteWorkspacePrompt(null)
+      if (!target) return
+      if (listWorkspaces().length <= 1) {
+        setFlash('Create another workspace before deleting this one')
+        return
+      }
+      setWorkspaceBusy(true)
+      try {
+        const wasActive = id === activeWorkspaceId
+        const { nextActiveId } = deleteWorkspace(id)
+        if (wasActive) {
+          // Switch away before wiping the active vault.
+          await switchDatabaseWorkspace(nextActiveId, { seedIfEmpty: false })
+          await wipeWorkspaceVault(id)
+          reloadWorkspaceUi(nextActiveId)
+        } else {
+          await wipeWorkspaceVault(id)
+          setWorkspaces(listWorkspaces())
+        }
+        setFlash(`Deleted workspace “${target.name}”`)
+      } catch (e) {
+        const msg =
+          e instanceof Error ? e.message : 'Failed to delete workspace'
+        setFlash(msg)
+        void appendCrashLog('ERROR', `deleteWorkspace failed: ${msg}`)
+        // Registry may already have dropped the workspace — refresh UI.
+        setWorkspaces(listWorkspaces())
+        setActiveWorkspaceIdState(getActiveWorkspaceId())
+      } finally {
+        setWorkspaceBusy(false)
+      }
+    },
+    [
+      activeWorkspaceId,
+      deleteWorkspacePrompt,
+      reloadWorkspaceUi,
+      workspaceBusy,
+    ],
   )
 
   /** Close What’s new without touching the Back stack; land on Pickup. */
@@ -537,6 +615,7 @@ export default function App() {
     onSal: openTodaySal,
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
+    onCalendar: () => navigate({ kind: 'calendar' }),
     onQuickSwitcher: () => {
       if (dialog != null || deletePrompt != null || importExportOpen) {
         return
@@ -655,6 +734,16 @@ export default function App() {
           void handleSwitchWorkspace(id)
         }}
         onCreateWorkspace={() => setWorkspaceDialogOpen(true)}
+        onRenameWorkspace={(id) => setRenameWorkspaceId(id)}
+        onDeleteWorkspace={(id) => {
+          const w = workspaces.find((x) => x.id === id)
+          if (!w) return
+          if (workspaces.length <= 1) {
+            setFlash('Create another workspace before deleting this one')
+            return
+          }
+          setDeleteWorkspacePrompt({ id: w.id, name: w.name })
+        }}
         workspaceBusy={workspaceBusy}
         updateAvailableVersion={availableUpdate?.version ?? null}
         onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
@@ -872,6 +961,9 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>N</kbd> Notes
                 </li>
                 <li>
+                  <kbd>Alt</kbd>+<kbd>C</kbd> Calendar
+                </li>
+                <li>
                   <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
                 </li>
               </ul>
@@ -917,6 +1009,14 @@ export default function App() {
 
         {selection.kind === 'pipeline' && (
           <PipelineView
+            tree={tree}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
+          />
+        )}
+
+        {selection.kind === 'calendar' && (
+          <CalendarView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
@@ -1373,6 +1473,34 @@ export default function App() {
                 {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
               </span>
             </div>
+            <div className="prop-row tema-due-row">
+              <div className="prop-key">due</div>
+              <div className="prop-val">
+                <input
+                  type="date"
+                  value={selectedTema.due_at ?? ''}
+                  aria-label="Due date"
+                  onChange={(e) => {
+                    updateTema(selectedTema.id, {
+                      due_at: e.target.value || null,
+                    })
+                    refresh()
+                  }}
+                />
+                {selectedTema.due_at ? (
+                  <button
+                    type="button"
+                    className="linkish tema-due-clear"
+                    onClick={() => {
+                      updateTema(selectedTema.id, { due_at: null })
+                      refresh()
+                    }}
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
+            </div>
             <div
               className="prop-row tema-stage-row"
               role="group"
@@ -1714,6 +1842,34 @@ export default function App() {
           onCancel={() => setWorkspaceDialogOpen(false)}
           onConfirm={(name) => {
             void handleCreateWorkspace(name)
+          }}
+        />
+      )}
+
+      {renameWorkspaceId && (
+        <CreateDialog
+          title="Rename workspace"
+          label="Workspace name"
+          placeholder="Workspace name"
+          confirmLabel="Rename"
+          initialValue={
+            workspaces.find((w) => w.id === renameWorkspaceId)?.name ?? ''
+          }
+          onCancel={() => setRenameWorkspaceId(null)}
+          onConfirm={(name) => {
+            handleRenameWorkspace(renameWorkspaceId, name)
+          }}
+        />
+      )}
+
+      {deleteWorkspacePrompt && (
+        <ConfirmDialog
+          title={`Delete workspace “${deleteWorkspacePrompt.name}”?`}
+          message="This permanently removes its local vault and all data in it. This cannot be undone."
+          confirmLabel="Delete"
+          onCancel={() => setDeleteWorkspacePrompt(null)}
+          onConfirm={() => {
+            void handleDeleteWorkspace(deleteWorkspacePrompt.id)
           }}
         />
       )}

@@ -76,6 +76,13 @@ function mapStage(v: SqlValue): TemaStage | null {
   return null
 }
 
+function mapDueDay(v: SqlValue): string | null {
+  if (v == null || v === '') return null
+  const s = String(v).trim()
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
+  return null
+}
+
 function mapTema(r: Record<string, SqlValue>): Tema {
   const created_at = String(r.created_at)
   const updated = r.updated_at == null || r.updated_at === '' ? created_at : String(r.updated_at)
@@ -85,6 +92,7 @@ function mapTema(r: Record<string, SqlValue>): Tema {
     title: String(r.title),
     notes: String(r.notes ?? ''),
     stage: mapStage(r.stage),
+    due_at: mapDueDay(r.due_at),
     created_at,
     updated_at: updated,
   }
@@ -354,19 +362,21 @@ export function createTema(
   title: string,
   notes = '',
   stage: TemaStage | null = null,
+  due_at: string | null = null,
 ): Tema {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, created_at, updated_at)
-     VALUES (:id, :project_id, :title, :notes, :stage, :created_at, :updated_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, stage, due_at, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :stage, :due_at, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
       ':title': title.trim(),
       ':notes': notes,
       ':stage': stage,
+      ':due_at': due_at,
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -377,19 +387,25 @@ export function createTema(
 
 export function updateTema(
   id: string,
-  patch: Partial<Pick<Tema, 'title' | 'notes' | 'stage'>>,
+  patch: Partial<Pick<Tema, 'title' | 'notes' | 'stage' | 'due_at'>>,
 ): Tema {
   const current = getTema(id)
   if (!current) throw new Error('Tema not found')
   const next = { ...current, ...patch, updated_at: nowIso() }
+  const due =
+    next.due_at && /^\d{4}-\d{2}-\d{2}/.test(next.due_at)
+      ? next.due_at.slice(0, 10)
+      : null
+  next.due_at = due
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
       ':notes': next.notes,
       ':stage': next.stage,
+      ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },
   )

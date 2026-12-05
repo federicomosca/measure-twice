@@ -143,6 +143,66 @@ export function createWorkspace(name: string): WorkspaceMeta {
   return meta
 }
 
+/** Rename a workspace in the registry (vault data unchanged). */
+export function renameWorkspace(id: string, name: string): WorkspaceMeta {
+  const trimmed = name.trim()
+  if (!trimmed) throw new Error('Workspace name is required')
+  const reg = loadWorkspaceRegistry()
+  const idx = reg.workspaces.findIndex((w) => w.id === id)
+  if (idx < 0) throw new Error(`Unknown workspace: ${id}`)
+  const updated: WorkspaceMeta = { ...reg.workspaces[idx]!, name: trimmed }
+  const next: WorkspaceRegistry = {
+    ...reg,
+    workspaces: reg.workspaces.map((w, i) => (i === idx ? updated : w)),
+  }
+  saveWorkspaceRegistry(next)
+  return updated
+}
+
+/**
+ * Remove a workspace from the registry.
+ * Refuses if it would leave zero workspaces.
+ * When deleting the active workspace, picks another as `nextActiveId`
+ * (caller must switch the open vault before/while wiping).
+ */
+export function deleteWorkspace(id: string): { nextActiveId: string } {
+  const reg = loadWorkspaceRegistry()
+  if (reg.workspaces.length <= 1) {
+    throw new Error('Cannot delete the last workspace')
+  }
+  if (!reg.workspaces.some((w) => w.id === id)) {
+    throw new Error(`Unknown workspace: ${id}`)
+  }
+  const remaining = reg.workspaces.filter((w) => w.id !== id)
+  const sorted = [...remaining].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+  )
+  const nextActiveId =
+    reg.activeId === id ? sorted[0]!.id : reg.activeId
+  saveWorkspaceRegistry({
+    version: 1,
+    activeId: nextActiveId,
+    workspaces: remaining,
+  })
+  return { nextActiveId }
+}
+
+/** Wipe browser localStorage vault dump for a workspace (and legacy key if default). */
+export function wipeBrowserVaultStorage(workspaceId: string): void {
+  try {
+    localStorage.removeItem(vaultStorageKey(workspaceId))
+  } catch {
+    /* quota / private mode */
+  }
+  if (workspaceId === DEFAULT_WORKSPACE_ID) {
+    try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 /** Safe filename slug for desktop folder names (keeps uuid as-is). */
 export function workspaceFolderName(workspaceId: string): string {
   const safe = workspaceId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80)
