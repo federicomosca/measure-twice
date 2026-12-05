@@ -15,7 +15,7 @@ import {
   toDatetimeLocalValue,
 } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
-import { CRM_ARTIFACTS } from '../lib/crmArtifact'
+import { CRM_ARTIFACTS, parseCrmArtifact } from '../lib/crmArtifact'
 import { ITEM_TYPES } from '../lib/itemType'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconItem, IconTrash } from './KindIcons'
@@ -462,31 +462,26 @@ export function ItemEditor({
         </div>
 
         {project?.crm !== false ? (
-          <div
-            className="prop-row item-crm-artifact-row"
-            role="group"
-            aria-label="Artifact"
-          >
-            <div className="prop-key">artifact</div>
+          <div className="prop-row item-crm-artifact-row">
+            <label className="prop-key" htmlFor={`item-crm-artifact-${item.id}`}>
+              artifact
+            </label>
             <div className="prop-val">
-              {CRM_ARTIFACTS.map((a) => (
-                <label key={a.value} className="check">
-                  <input
-                    type="radio"
-                    name={`item-crm-artifact-${item.id}`}
-                    checked={item.crm_artifact === a.value}
-                    onChange={() => onChange({ crm_artifact: a.value })}
-                    onClick={(e) => {
-                      // Allow clearing by clicking the active radio again.
-                      if (item.crm_artifact === a.value) {
-                        e.preventDefault()
-                        onChange({ crm_artifact: null })
-                      }
-                    }}
-                  />
-                  {a.label}
-                </label>
-              ))}
+              <select
+                id={`item-crm-artifact-${item.id}`}
+                aria-label="Artifact"
+                value={item.crm_artifact ?? ''}
+                onChange={(e) =>
+                  onChange({ crm_artifact: parseCrmArtifact(e.target.value) })
+                }
+              >
+                <option value="">—</option>
+                {CRM_ARTIFACTS.map((a) => (
+                  <option key={a.value} value={a.value}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         ) : null}

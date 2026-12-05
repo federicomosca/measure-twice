@@ -1,6 +1,6 @@
 import type { CrmArtifact } from '../db/types'
 
-/** Mutually exclusive Dynamics CRM artifact kinds (English UI labels). */
+/** Dynamics CRM artifact kinds for the Item Artifact picklist (English UI labels). */
 export const CRM_ARTIFACTS: { value: CrmArtifact; label: string }[] = [
   { value: 'plugin', label: 'Plugin' },
   { value: 'custom_api_action', label: 'Custom API / Action' },
