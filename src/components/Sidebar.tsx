@@ -10,6 +10,7 @@ import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
   IconBook,
+  IconCalendar,
   IconImportExport,
   IconItem,
   IconPenLine,
@@ -489,6 +490,7 @@ export function Sidebar({
       kind === 'home' ||
       kind === 'schematic' ||
       kind === 'pipeline' ||
+      kind === 'calendar' ||
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'notes' ||
@@ -615,6 +617,15 @@ export function Sidebar({
           aria-label="Pipeline"
         >
           <IconPipeline />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'calendar' })}
+          title="Calendar"
+          aria-label="Calendar"
+        >
+          <IconCalendar />
         </button>
         <button
           type="button"

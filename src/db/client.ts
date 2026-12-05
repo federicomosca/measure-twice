@@ -139,6 +139,7 @@ function migrateSchema(database: Database): void {
   }
   ensureTemaStageColumn(database)
   migrateTemaStagesFromItems(database)
+  ensureTemaDueAtColumn(database)
   try {
     database.run(
       `ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '#3d6ea8'`,
@@ -174,6 +175,18 @@ function ensureTemaStageColumn(database: Database): void {
   }
   try {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Due date on Tema (YYYY-MM-DD) for the Calendar view. */
+function ensureTemaDueAtColumn(database: Database): void {
+  if (!tableHasColumn(database, 'temi', 'due_at')) {
+    database.run('ALTER TABLE temi ADD COLUMN due_at TEXT')
+  }
+  try {
+    database.run('CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)')
   } catch {
     /* ignore */
   }

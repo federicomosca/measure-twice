@@ -28,6 +28,7 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
 } from './components/KindIcons'
+import { CalendarView } from './components/CalendarView'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
 import { DailyNotesView, NoteEditorView } from './components/NotesView'
@@ -559,6 +560,7 @@ export default function App() {
     onSal: openTodaySal,
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
+    onCalendar: () => navigate({ kind: 'calendar' }),
     onQuickSwitcher: () => {
       if (dialog != null || deletePrompt != null || importExportOpen) {
         return
@@ -897,6 +899,9 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>N</kbd> Notes
                 </li>
                 <li>
+                  <kbd>Alt</kbd>+<kbd>C</kbd> Calendar
+                </li>
+                <li>
                   <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
                 </li>
               </ul>
@@ -942,6 +947,14 @@ export default function App() {
 
         {selection.kind === 'pipeline' && (
           <PipelineView
+            tree={tree}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
+          />
+        )}
+
+        {selection.kind === 'calendar' && (
+          <CalendarView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
@@ -1397,6 +1410,34 @@ export default function App() {
               <span className="tracked-total">
                 {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
               </span>
+            </div>
+            <div className="prop-row tema-due-row">
+              <div className="prop-key">due</div>
+              <div className="prop-val">
+                <input
+                  type="date"
+                  value={selectedTema.due_at ?? ''}
+                  aria-label="Due date"
+                  onChange={(e) => {
+                    updateTema(selectedTema.id, {
+                      due_at: e.target.value || null,
+                    })
+                    refresh()
+                  }}
+                />
+                {selectedTema.due_at ? (
+                  <button
+                    type="button"
+                    className="linkish tema-due-clear"
+                    onClick={() => {
+                      updateTema(selectedTema.id, { due_at: null })
+                      refresh()
+                    }}
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
             </div>
             <div
               className="prop-row tema-stage-row"

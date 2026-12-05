@@ -32,16 +32,16 @@ export function seedDatabase(db: Database): void {
   )
 
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, created_at, updated_at) VALUES
+    `INSERT INTO temi (id, project_id, title, notes, stage, due_at, created_at, updated_at) VALUES
       ('tem-sess1', 'prj-crm', 'first session',
-        'Kickoff and first tasks toward demo.', 'sviluppo', :c1, :c1),
+        'Kickoff and first tasks toward demo.', 'sviluppo', '2026-12-12', :c1, :c1),
       ('tem-uat', 'prj-caa', 'UAT prep',
-        'Environment checklist and UAT scripts.', 'collaudo', :c2, :c2),
-      ('tem-mig', 'prj-caa', '365 migration', '', 'produzione', :c3, :c3),
+        'Environment checklist and UAT scripts.', 'collaudo', '2026-12-18', :c2, :c2),
+      ('tem-mig', 'prj-caa', '365 migration', '', 'produzione', NULL, :c3, :c3),
       ('tem-sync', 'prj-tim', 'master-data sync sprint',
-        'Field mapping and API retries.', 'sviluppo', :c4, :c4),
+        'Field mapping and API retries.', 'sviluppo', '2026-12-05', :c4, :c4),
       ('tem-audit', 'prj-iso', 'audit prep',
-        'Internal audit notes — fictional seed.', 'sviluppo', :c5, :c5)`,
+        'Internal audit notes — fictional seed.', 'sviluppo', '2026-12-22', :c5, :c5)`,
     {
       ':c1': day('2026-12-03', '16:21:00'),
       ':c2': day('2026-11-20', '11:00:00'),
