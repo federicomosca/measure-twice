@@ -1745,6 +1745,7 @@ a {
 }
 
 .time-grid-month-head {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-bottom: 0.25rem;
 }
 
