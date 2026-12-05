@@ -41,6 +41,7 @@ import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
+import { WhatsNewView } from './components/WhatsNewView'
 import { ItemTypeTag } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
@@ -59,6 +60,12 @@ import {
   type WorkspaceMeta,
 } from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
+import { resolveRunningAppVersion } from './lib/changelogNotes'
+import {
+  buildWhatsNewPayload,
+  saveLastSeenWhatsNewVersion,
+  type WhatsNewPayload,
+} from './lib/whatsNewPrefs'
 import { useUpdateAvailable } from './hooks/useUpdateAvailable'
 import {
   downloadJsonFile,
@@ -177,6 +184,8 @@ export default function App() {
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
   const [importExportOpen, setImportExportOpen] = useState(false)
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
+  /** Transient post-update notes — never pushed onto nav history. */
+  const [whatsNew, setWhatsNew] = useState<WhatsNewPayload | null>(null)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -258,21 +267,46 @@ export default function App() {
     [reloadWorkspaceUi, workspaceBusy],
   )
 
-  /** Push current view, then open next (Obsidian-like history). */
-  const navigate = useCallback((next: NavSelection) => {
-    const curr = selectionRef.current
-    if (navKey(curr) === navKey(next)) return
-    navHistoryRef.current = [...navHistoryRef.current, curr]
-    setNavHistoryLen(navHistoryRef.current.length)
-    selectionRef.current = next
-    setSelection(next)
+  /** Close What’s new without touching the Back stack; land on Pickup. */
+  const dismissWhatsNew = useCallback((payload: WhatsNewPayload) => {
+    saveLastSeenWhatsNewVersion(payload.currentVersion)
+    setWhatsNew(null)
+    selectionRef.current = { kind: 'schematic' }
+    setSelection({ kind: 'schematic' })
   }, [])
 
-  /** Change selection without pushing (delete-after, seed reset). */
-  const replaceNav = useCallback((next: NavSelection) => {
-    selectionRef.current = next
-    setSelection(next)
+  /** If What’s new is open, mark it seen and drop it (never push onto history). */
+  const clearWhatsNewIfOpen = useCallback(() => {
+    setWhatsNew((open) => {
+      if (!open) return open
+      saveLastSeenWhatsNewVersion(open.currentVersion)
+      return null
+    })
   }, [])
+
+  /** Push current view, then open next (Obsidian-like history). */
+  const navigate = useCallback(
+    (next: NavSelection) => {
+      clearWhatsNewIfOpen()
+      const curr = selectionRef.current
+      if (navKey(curr) === navKey(next)) return
+      navHistoryRef.current = [...navHistoryRef.current, curr]
+      setNavHistoryLen(navHistoryRef.current.length)
+      selectionRef.current = next
+      setSelection(next)
+    },
+    [clearWhatsNewIfOpen],
+  )
+
+  /** Change selection without pushing (delete-after, seed reset). */
+  const replaceNav = useCallback(
+    (next: NavSelection) => {
+      clearWhatsNewIfOpen()
+      selectionRef.current = next
+      setSelection(next)
+    },
+    [clearWhatsNewIfOpen],
+  )
 
   /** Pop history; if empty, run hierarchical/default fallback. */
   const goBack = useCallback((fallback?: () => void) => {
@@ -320,6 +354,21 @@ export default function App() {
       cancelled = true
     }
   }, [])
+
+  // After a successful update (or first launch of a new version), show What’s new.
+  useEffect(() => {
+    if (!ready) return
+    let cancelled = false
+    void (async () => {
+      const version = await resolveRunningAppVersion()
+      if (cancelled) return
+      const payload = buildWhatsNewPayload(version)
+      if (!cancelled && payload) setWhatsNew(payload)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [ready])
 
   const selectedProjectId = useMemo(() => {
     if (selection.kind === 'project') return selection.id
@@ -619,6 +668,13 @@ export default function App() {
       />
 
       <main className="main">
+        {whatsNew ? (
+          <WhatsNewView
+            payload={whatsNew}
+            onDismiss={() => dismissWhatsNew(whatsNew)}
+          />
+        ) : (
+          <>
         {selection.kind === 'home' && (
           <div className="pane home-pane">
             <p className="eyebrow">Workspace</p>
@@ -1520,6 +1576,8 @@ export default function App() {
             }}
             onTimeChanged={refresh}
           />
+        )}
+          </>
         )}
       </main>
 
