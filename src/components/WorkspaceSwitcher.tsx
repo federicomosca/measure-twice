@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import type { WorkspaceMeta } from '../lib/workspaces'
 import { IconRename, IconTrash } from './KindIcons'
 
 type Props = {
+  open: boolean
   workspaces: WorkspaceMeta[]
   activeId: string
+  onClose: () => void
   onSwitch: (id: string) => void
   onCreate: () => void
   onRename: (id: string) => void
@@ -13,60 +15,48 @@ type Props = {
 }
 
 /**
- * Obsidian-light vault switcher: compact trigger above the sidebar nav strip.
- * Rename / delete act on the chosen row (active or selected); last workspace cannot be deleted.
+ * Workspace switch / create / rename / delete — modal opened from the
+ * sidebar tool-grid Workspace button (no dropdown trigger).
  */
 export function WorkspaceSwitcher({
+  open,
   workspaces,
   activeId,
+  onClose,
   onSwitch,
   onCreate,
   onRename,
   onDelete,
   disabled = false,
 }: Props) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
   const active =
     workspaces.find((w) => w.id === activeId) ?? workspaces[0] ?? null
   const canDelete = workspaces.length > 1
 
   useEffect(() => {
     if (!open) return
-    const onDoc = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
-    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') onClose()
     }
-    document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDoc)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
 
   return (
-    <div className="workspace-switcher" ref={rootRef}>
-      <button
-        type="button"
-        className={`workspace-switcher-trigger ${open ? 'open' : ''}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={`Workspace: ${active?.name ?? 'Workspace'}`}
-        title={active?.name ?? 'Workspace'}
-        disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="modal workspace-switcher-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="workspace-switcher-title"
+        onClick={(e) => e.stopPropagation()}
       >
-        <span className="workspace-switcher-name">
-          {active?.name ?? 'Workspace'}
-        </span>
-        <span className="workspace-switcher-chevron" aria-hidden>
-          ▾
-        </span>
-      </button>
-      {open ? (
+        <h2 id="workspace-switcher-title">Workspaces</h2>
+        <p className="workspace-switcher-active muted small">
+          Active: <strong>{active?.name ?? 'Workspace'}</strong>
+        </p>
         <div
           className="workspace-switcher-menu"
           role="listbox"
@@ -86,7 +76,7 @@ export function WorkspaceSwitcher({
                   className="workspace-switcher-item"
                   disabled={disabled}
                   onClick={() => {
-                    setOpen(false)
+                    onClose()
                     if (!selected) onSwitch(w.id)
                   }}
                 >
@@ -106,7 +96,7 @@ export function WorkspaceSwitcher({
                     disabled={disabled}
                     onClick={(e) => {
                       e.stopPropagation()
-                      setOpen(false)
+                      onClose()
                       onRename(w.id)
                     }}
                   >
@@ -129,7 +119,7 @@ export function WorkspaceSwitcher({
                     onClick={(e) => {
                       e.stopPropagation()
                       if (!canDelete) return
-                      setOpen(false)
+                      onClose()
                       onDelete(w.id)
                     }}
                   >
@@ -145,14 +135,19 @@ export function WorkspaceSwitcher({
             className="workspace-switcher-item create"
             disabled={disabled}
             onClick={() => {
-              setOpen(false)
+              onClose()
               onCreate()
             }}
           >
             Create new workspace…
           </button>
         </div>
-      ) : null}
+        <div className="modal-actions">
+          <button type="button" className="ghost" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

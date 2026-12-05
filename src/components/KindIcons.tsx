@@ -239,6 +239,54 @@ export function IconCalendar(props: IconProps) {
   )
 }
 
+/**
+ * Workspace nav — Ionicons “albums-outline” via SVG Repo (MIT).
+ * Source: https://www.svgrepo.com/svg/326467/albums-outline
+ * (inline SVG, currentColor; 512→16 scale).
+ */
+export function IconWorkspace(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <g transform="scale(0.03125)">
+        <rect
+          x="64"
+          y="176"
+          width="384"
+          height="256"
+          rx="28.87"
+          ry="28.87"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="144"
+          y1="80"
+          x2="368"
+          y2="80"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeMiterlimit={10}
+        />
+        <line
+          x1="112"
+          y1="128"
+          x2="400"
+          y2="128"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="32"
+          strokeLinecap="round"
+          strokeMiterlimit={10}
+        />
+      </g>
+    </Svg>
+  )
+}
+
 
 /** Theme — sun */
 export function IconSun(props: IconProps) {
