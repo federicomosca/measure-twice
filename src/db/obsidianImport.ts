@@ -7,7 +7,8 @@ import {
   wikiTarget,
 } from '../lib/frontmatter'
 import { scrubSecrets } from '../lib/scrubSecrets'
-import type { ItemStatus, TemaStage } from './types'
+import { intToPriority, priorityToInt } from '../lib/itemPriority'
+import type { ItemPriority, ItemStatus, TemaStage } from './types'
 import { getDatabase, persistDatabase } from './client'
 
 export type ImportFile = { path: string; content: string }
@@ -53,6 +54,21 @@ function stageRank(s: TemaStage | null): number {
   if (s === 'collaudo') return 2
   if (s === 'produzione') return 3
   return 0
+}
+
+/** Prefer `priority: 1|2|3`; also high|medium|low and legacy top_priority. */
+function priorityFromFm(data: Record<string, unknown>): ItemPriority {
+  const raw = asString(data.priority).toLowerCase()
+  if (raw === '1' || raw === '2' || raw === '3') {
+    return intToPriority(Number(raw))
+  }
+  // Legacy labels from interim PR / markdown.
+  if (raw === 'high') return 1
+  if (raw === 'medium') return 2
+  if (raw === 'low') return 3
+  if (raw === '0') return 3
+  if (asBool(data.top_priority)) return 1
+  return 2
 }
 
 function findProjectsRoot(files: ImportFile[]): string | null {
@@ -308,10 +324,10 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
 
     run(
       `INSERT INTO items (
-        id, project_id, tema_id, title, body, status, top_priority,
+        id, project_id, tema_id, title, body, status, priority,
         start_at, end_at, due_at, created_at, updated_at
       ) VALUES (
-        :id, :project_id, :tema_id, :title, :body, :status, :top_priority,
+        :id, :project_id, :tema_id, :title, :body, :status, :priority,
         :start_at, :end_at, :due_at, :created_at, :updated_at
       )`,
       {
@@ -321,7 +337,7 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
         ':title': title,
         ':body': scrubSecrets(body.trim()).slice(0, 20000),
         ':status': status,
-        ':top_priority': asBool(data.top_priority) ? 1 : 0,
+        ':priority': priorityToInt(priorityFromFm(data)),
         ':start_at': start,
         ':end_at': end || null,
         ':due_at': due || null,

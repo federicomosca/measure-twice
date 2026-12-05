@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS items (
       'solution_component_generic'
     )
   ),
-  top_priority INTEGER NOT NULL DEFAULT 0,
+  /** 1 = top, 2 = default, 3 = lowest. Legacy top_priority true→1, false→2. */
+  priority INTEGER NOT NULL DEFAULT 2,
   source_item_id TEXT,
   start_at TEXT,
   end_at TEXT,
