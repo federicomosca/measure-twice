@@ -533,13 +533,7 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <button
-          type="button"
-          className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'home' })}
-          title="MTCO — measure twice, cut once"
-          aria-label="Workspace home"
-        >
+        <span className="brand-home" title="MTCO — measure twice, cut once" aria-hidden="true">
           <img
             className="brand-logo"
             src={mtcoLogo}
@@ -548,7 +542,7 @@ export function Sidebar({
             height={24}
             draggable={false}
           />
-        </button>
+        </span>
         <div className="brand-nav">
           <button
             type="button"

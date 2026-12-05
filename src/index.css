@@ -234,19 +234,15 @@ a {
   width: 100%;
 }
 
-.brand:hover,
-.brand.active {
-  background: var(--sidebar-hover);
-}
-
 .brand-home {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 0;
   padding: 0.1rem 0;
   min-width: 0;
+  pointer-events: none;
+  user-select: none;
 }
 
 .brand-logo {
