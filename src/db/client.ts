@@ -6,8 +6,28 @@ import {
   getActiveWorkspaceId,
   loadWorkspaceRegistry,
   vaultStorageKey,
+  wipeBrowserVaultStorage,
 } from '../lib/workspaces'
 import {
+  clearSessionKey,
+  clearVaultCryptoMeta,
+  createCryptoFromPassword,
+  decryptBlobWithPassword,
+  decryptEncryptedDump,
+  encryptPlainDump,
+  getSessionKey,
+  isVaultEncryptionEnabled,
+  loadVaultCryptoMeta,
+  looksLikeEncryptedVault,
+  metaFromEncryptedBlob,
+  parseEncryptedVaultBlob,
+  saveVaultCryptoMeta,
+  setSessionKey,
+  unlockWithPassword,
+  type VaultCryptoMeta,
+} from '../lib/vaultCrypto'
+import {
+  deleteDesktopVault,
   isDesktopApp,
   loadDesktopDbDump,
   saveDesktopDbDump,
@@ -29,12 +49,18 @@ export const STORAGE_KEY = LEGACY_STORAGE_KEY
 let SQL: SqlJsStatic | null = null
 let db: Database | null = null
 let activeVaultId: string | null = null
-let desktopPersistChain: Promise<void> = Promise.resolve()
+/** Serializes localStorage + desktop writes (incl. async AES-GCM). */
+let persistChain: Promise<void> = Promise.resolve()
+/** Encrypted dump waiting for password before openDatabase can finish. */
+let pendingLockedDump: { workspaceId: string; ciphertext: string } | null =
+  null
 
 export type OpenDatabaseResult = {
   /** Desktop had no AppData dump — fictional demo seed was created. */
   freshDesktopSeed: boolean
   workspaceId: string
+  /** Vault is encrypted and no session key — show unlock UI. */
+  locked?: boolean
 }
 
 export type OpenDatabaseOptions = {
@@ -117,6 +143,7 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  migrateItemPriorityColumn(database)
   try {
     database.run('ALTER TABLE notes ADD COLUMN project_id TEXT')
   } catch {
@@ -137,6 +164,7 @@ function migrateSchema(database: Database): void {
   }
   ensureTemaStageColumn(database)
   migrateTemaStagesFromItems(database)
+  ensureTemaDueAtColumn(database)
   try {
     database.run(
       `ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '#3d6ea8'`,
@@ -174,6 +202,116 @@ function ensureTemaStageColumn(database: Database): void {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
   } catch {
     /* ignore */
+  }
+}
+
+/** Due date on Tema (YYYY-MM-DD) for the Calendar view. */
+function ensureTemaDueAtColumn(database: Database): void {
+  if (!tableHasColumn(database, 'temi', 'due_at')) {
+    database.run('ALTER TABLE temi ADD COLUMN due_at TEXT')
+  }
+  try {
+    database.run('CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)')
+  } catch {
+    /* ignore */
+  }
+}
+
+function ensureSchemaFlagsTable(database: Database): void {
+  database.run(
+    `CREATE TABLE IF NOT EXISTS schema_flags (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )`,
+  )
+}
+
+function schemaFlagGet(database: Database, key: string): string | null {
+  try {
+    const rows = database.exec(
+      `SELECT value FROM schema_flags WHERE key = '${key.replace(/'/g, "''")}' LIMIT 1`,
+    )
+    if (rows.length > 0 && rows[0].values.length > 0) {
+      return String(rows[0].values[0][0])
+    }
+  } catch {
+    /* missing table */
+  }
+  return null
+}
+
+function schemaFlagSet(database: Database, key: string, value: string): void {
+  ensureSchemaFlagsTable(database)
+  database.run(
+    `INSERT OR REPLACE INTO schema_flags (key, value) VALUES (:k, :v)`,
+    { ':k': key, ':v': value },
+  )
+}
+
+/**
+ * Replace binary top_priority with levels 1|2|3 (1 = top, 2 = default, 3 = lowest).
+ * Legacy: top_priority true → 1; false → 2.
+ * Interim PR scale 0/1/2 (low/medium/high): one-shot remap 0→3, 1→2, 2→1.
+ */
+function migrateItemPriorityColumn(database: Database): void {
+  const FLAG = 'item_priority_123'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+
+    const hasLegacy = tableHasColumn(database, 'items', 'top_priority')
+    const hasPriority = tableHasColumn(database, 'items', 'priority')
+
+    if (hasLegacy && !hasPriority) {
+      database.run(
+        `UPDATE items SET top_priority = CASE WHEN top_priority != 0 THEN 1 ELSE 2 END`,
+      )
+      database.run(`ALTER TABLE items RENAME COLUMN top_priority TO priority`)
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+    if (!hasPriority) {
+      database.run(
+        `ALTER TABLE items ADD COLUMN priority INTEGER NOT NULL DEFAULT 2`,
+      )
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    // Interim low/medium/high (0/1/2) → 3/2/1 when the column still defaults to 0
+    // (or any row is still 0). Fresh schema default 2 means already on 1|2|3.
+    let dflt: string | null = null
+    try {
+      const info = database.exec(`PRAGMA table_info(items)`)
+      if (info.length > 0) {
+        for (const row of info[0].values) {
+          if (String(row[1]) === 'priority') {
+            dflt = row[4] == null ? null : String(row[4])
+            break
+          }
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    const hasZero = database.exec(
+      `SELECT 1 AS x FROM items WHERE priority = 0 LIMIT 1`,
+    )
+    const needsRemap =
+      dflt === '0' ||
+      (hasZero.length > 0 && hasZero[0].values.length > 0)
+    if (needsRemap) {
+      database.run(
+        `UPDATE items SET priority = CASE priority
+           WHEN 0 THEN 3
+           WHEN 1 THEN 2
+           WHEN 2 THEN 1
+           ELSE priority END`,
+      )
+    }
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore — schema already migrated */
   }
 }
 
@@ -339,6 +477,45 @@ async function loadVaultDump(workspaceId: string): Promise<{
   return { saved, hadDesktopFile }
 }
 
+function ensureCryptoMetaFromDump(
+  workspaceId: string,
+  saved: string,
+): VaultCryptoMeta | null {
+  const existing = loadVaultCryptoMeta(workspaceId)
+  if (existing) return existing
+  try {
+    const meta = metaFromEncryptedBlob(parseEncryptedVaultBlob(saved))
+    saveVaultCryptoMeta(workspaceId, meta)
+    return meta
+  } catch {
+    return null
+  }
+}
+
+async function resolveDumpToPlaintext(
+  workspaceId: string,
+  saved: string,
+): Promise<{ plain: string | null; locked: boolean }> {
+  if (!looksLikeEncryptedVault(saved)) {
+    return { plain: saved, locked: false }
+  }
+
+  ensureCryptoMetaFromDump(workspaceId, saved)
+
+  const session = getSessionKey(workspaceId)
+  if (session) {
+    try {
+      const plain = await decryptEncryptedDump(saved, session)
+      return { plain, locked: false }
+    } catch {
+      clearSessionKey(workspaceId)
+    }
+  }
+
+  pendingLockedDump = { workspaceId, ciphertext: saved }
+  return { plain: null, locked: true }
+}
+
 export async function openDatabase(
   options: OpenDatabaseOptions = {},
 ): Promise<OpenDatabaseResult> {
@@ -353,6 +530,7 @@ export async function openDatabase(
 
   SQL = await initSqlJs({ locateFile: () => wasmUrl })
   activeVaultId = workspaceId
+  pendingLockedDump = null
 
   // Desktop: prefer AppData file (survives updates). Browser: localStorage.
   // These are separate stores — Vite browser data does NOT auto-move into Tauri.
@@ -363,7 +541,12 @@ export async function openDatabase(
   let freshDesktopSeed = false
 
   if (saved) {
-    db = new SQL.Database(base64ToUint8(saved))
+    const { plain, locked } = await resolveDumpToPlaintext(workspaceId, saved)
+    if (locked || plain == null) {
+      activeVaultId = workspaceId
+      return { freshDesktopSeed: false, workspaceId, locked: true }
+    }
+    db = new SQL.Database(base64ToUint8(plain))
     db.run('PRAGMA foreign_keys = ON')
     applySchemaAndMigrate(db)
     // Migrate browser/WebView dump into AppData on first desktop launch.
@@ -424,14 +607,29 @@ export async function switchDatabaseWorkspace(
 ): Promise<OpenDatabaseResult> {
   if (db) {
     persistDatabase()
-    // Wait for any in-flight desktop write before swapping files.
-    await desktopPersistChain
+    // Wait for any in-flight write before swapping files.
+    await persistChain
   }
   closeDatabaseInMemory()
   return openDatabase({
     workspaceId,
     seedIfEmpty: options.seedIfEmpty ?? false,
   })
+}
+
+/**
+ * Remove local vault storage for a workspace (browser + desktop).
+ * Caller must not leave this vault open — switch away first if active.
+ */
+export async function wipeWorkspaceVault(workspaceId: string): Promise<void> {
+  if (activeVaultId === workspaceId) {
+    throw new Error('Cannot wipe the open workspace vault; switch away first')
+  }
+  await persistChain
+  wipeBrowserVaultStorage(workspaceId)
+  if (isDesktopApp()) {
+    await deleteDesktopVault(workspaceId)
+  }
 }
 
 export function getActiveVaultId(): string | null {
@@ -454,30 +652,191 @@ export function getDatabase(): Database {
   return db
 }
 
-export function persistDatabase(): void {
-  if (!db) return
-  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
-  const b64 = exportDatabaseBase64()
+async function writeVaultDump(
+  workspaceId: string,
+  payload: string,
+): Promise<void> {
   try {
-    localStorage.setItem(vaultStorageKey(workspaceId), b64)
+    localStorage.setItem(vaultStorageKey(workspaceId), payload)
   } catch (err) {
     console.error('MTCO: localStorage persist failed', err)
   }
   if (isDesktopApp()) {
-    // Serialize desktop writes so rapid edits don't race on the dump file.
-    const id = workspaceId
-    desktopPersistChain = desktopPersistChain
-      .then(() => saveDesktopDbDump(b64, id))
-      .catch((err) => {
-        console.error('MTCO: AppData persist failed', err)
-      })
+    await saveDesktopDbDump(payload, workspaceId)
   }
 }
 
-/** Raw sql.js dump as base64 — Import / USB round-trip format. */
+export function persistDatabase(): void {
+  if (!db) return
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
+  const plain = exportDatabaseBase64()
+  const key = getSessionKey(workspaceId)
+  const meta = loadVaultCryptoMeta(workspaceId)
+
+  persistChain = persistChain
+    .then(async () => {
+      let payload = plain
+      if (key && meta) {
+        payload = await encryptPlainDump(plain, key, meta)
+      }
+      await writeVaultDump(workspaceId, payload)
+    })
+    .catch((err) => {
+      console.error('MTCO: vault persist failed', err)
+    })
+}
+
+/** Wait for queued encrypt + disk writes (enable/disable / switch). */
+export async function flushPersist(): Promise<void> {
+  await persistChain
+}
+
+/** Raw sql.js dump as base64 — plaintext bytes of the open DB. */
 export function exportDatabaseBase64(): string {
   if (!db) throw new Error('Database not initialized')
   return uint8ToBase64(db.export())
+}
+
+/**
+ * Export for USB / Import. When encryption is on, returns the ciphertext
+ * blob (+ header) so the file stays protected at rest.
+ */
+export async function exportVaultFileContent(): Promise<{
+  filename: string
+  content: string
+}> {
+  if (!db) throw new Error('Database not initialized')
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
+  const stamp = new Date().toISOString().slice(0, 10)
+  const plain = exportDatabaseBase64()
+  const key = getSessionKey(workspaceId)
+  const meta = loadVaultCryptoMeta(workspaceId)
+  if (key && meta) {
+    const content = await encryptPlainDump(plain, key, meta)
+    return {
+      filename: `${getStorageKey()}-${stamp}.mtcoenc.json`,
+      content,
+    }
+  }
+  return {
+    filename: `${getStorageKey()}-${stamp}.b64`,
+    content: plain,
+  }
+}
+
+export function isActiveVaultEncrypted(): boolean {
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
+  return isVaultEncryptionEnabled(workspaceId)
+}
+
+export function getPendingLockedWorkspaceId(): string | null {
+  return pendingLockedDump?.workspaceId ?? null
+}
+
+/** Unlock a locked vault with the password (launch / workspace switch). */
+export async function unlockVaultWithPassword(
+  password: string,
+): Promise<OpenDatabaseResult> {
+  const pending = pendingLockedDump
+  if (!pending) throw new Error('No locked vault to unlock')
+  const meta =
+    loadVaultCryptoMeta(pending.workspaceId) ??
+    metaFromEncryptedBlob(parseEncryptedVaultBlob(pending.ciphertext))
+  const key = await unlockWithPassword(password, meta)
+  if (!key) throw new Error('Wrong password')
+  saveVaultCryptoMeta(pending.workspaceId, meta)
+  setSessionKey(pending.workspaceId, key)
+  const plain = await decryptEncryptedDump(pending.ciphertext, key)
+  pendingLockedDump = null
+
+  if (!SQL) SQL = await initSqlJs({ locateFile: () => wasmUrl })
+  if (db) {
+    try {
+      db.close()
+    } catch {
+      /* ignore */
+    }
+  }
+  activeVaultId = pending.workspaceId
+  db = new SQL.Database(base64ToUint8(plain))
+  db.run('PRAGMA foreign_keys = ON')
+  applySchemaAndMigrate(db)
+  return {
+    freshDesktopSeed: false,
+    workspaceId: pending.workspaceId,
+    locked: false,
+  }
+}
+
+/** Turn on at-rest encryption for the open vault (password never stored). */
+export async function enableVaultEncryption(password: string): Promise<void> {
+  if (!db) throw new Error('Database not initialized')
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
+  if (isVaultEncryptionEnabled(workspaceId)) {
+    throw new Error('Vault is already encrypted')
+  }
+  const { meta, key } = await createCryptoFromPassword(password)
+  saveVaultCryptoMeta(workspaceId, meta)
+  setSessionKey(workspaceId, key)
+  persistDatabase()
+  await flushPersist()
+}
+
+/** Turn off encryption: verify password, then rewrite dump as plaintext. */
+export async function disableVaultEncryption(password: string): Promise<void> {
+  if (!db) throw new Error('Database not initialized')
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
+  const meta = loadVaultCryptoMeta(workspaceId)
+  if (!meta) throw new Error('Vault is not encrypted')
+  const key = await unlockWithPassword(password, meta)
+  if (!key) throw new Error('Wrong password')
+  clearSessionKey(workspaceId)
+  clearVaultCryptoMeta(workspaceId)
+  const plain = exportDatabaseBase64()
+  persistChain = persistChain
+    .then(() => writeVaultDump(workspaceId, plain))
+    .catch((err) => {
+      console.error('MTCO: decrypt-persist failed', err)
+    })
+  await flushPersist()
+}
+
+/**
+ * Replace vault from Import text. Encrypted blobs require a password.
+ * After a successful encrypted import, the workspace stays encrypted.
+ */
+export async function loadDatabaseFromImportText(
+  text: string,
+  password?: string,
+): Promise<{ encrypted: boolean }> {
+  if (!SQL) throw new Error('sql.js not loaded')
+  const workspaceId = activeVaultId ?? getActiveWorkspaceId()
+  const trimmed = text.trim()
+
+  if (looksLikeEncryptedVault(trimmed)) {
+    if (!password) throw new Error('Password required for encrypted vault')
+    const { plaintextB64, meta, key } = await decryptBlobWithPassword(
+      trimmed,
+      password,
+    )
+    if (db) db.close()
+    db = new SQL.Database(base64ToUint8(plaintextB64.replace(/\s+/g, '')))
+    db.run('PRAGMA foreign_keys = ON')
+    applySchemaAndMigrate(db)
+    saveVaultCryptoMeta(workspaceId, meta)
+    setSessionKey(workspaceId, key)
+    persistDatabase()
+    await flushPersist()
+    return { encrypted: true }
+  }
+
+  loadDatabaseFromBase64(trimmed)
+  // If this workspace was encrypted, keep encrypting new plaintext import.
+  if (isVaultEncryptionEnabled(workspaceId) && getSessionKey(workspaceId)) {
+    persistDatabase()
+    await flushPersist()
+  }
+  return { encrypted: false }
 }
 
 export function resetDatabase(): Database {

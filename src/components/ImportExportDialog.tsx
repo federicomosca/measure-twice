@@ -34,9 +34,10 @@ export function ImportExportDialog({ onExport, onImport, onClose }: Props) {
       >
         <h2 id="import-export-title">Import / Export</h2>
         <p className="muted small import-export-lead">
-          Move this vault between PCs with a <code>.b64</code> dump (USB or
-          file copy). Export downloads the dump; Import replaces the current
-          vault from a dump file.
+          Move this vault between PCs with a dump file (USB or file copy).
+          Export downloads plaintext <code>.b64</code> or an encrypted blob when
+          Encrypt data is on; Import replaces the current vault (asks for the
+          password if the file is encrypted).
         </p>
         <div className="import-export-actions">
           <button

@@ -28,6 +28,7 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
 } from './components/KindIcons'
+import { CalendarView } from './components/CalendarView'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
 import { DailyNotesView, NoteEditorView } from './components/NotesView'
@@ -41,29 +42,43 @@ import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
+import { WhatsNewView } from './components/WhatsNewView'
 import { ItemTypeTag } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
 import {
-  loadDatabaseFromBase64,
+  loadDatabaseFromImportText,
   openDatabase,
   switchDatabaseWorkspace,
+  unlockVaultWithPassword,
+  wipeWorkspaceVault,
 } from './db/client'
 import { isDesktopApp } from './db/desktopStore'
 import {
   createWorkspace,
+  deleteWorkspace,
+  getActiveWorkspace,
   getActiveWorkspaceId,
   listWorkspaces,
+  renameWorkspace,
   setActiveWorkspaceId,
   type WorkspaceMeta,
 } from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
+import { looksLikeEncryptedVault } from './lib/vaultCrypto'
+import { resolveRunningAppVersion } from './lib/changelogNotes'
+import {
+  buildWhatsNewPayload,
+  saveLastSeenWhatsNewVersion,
+  type WhatsNewPayload,
+} from './lib/whatsNewPrefs'
 import { useUpdateAvailable } from './hooks/useUpdateAvailable'
 import {
   downloadJsonFile,
-  exportWorkspaceDump,
+  exportWorkspaceDumpAsync,
 } from './db/exportJson'
+import { PasswordDialog } from './components/PasswordDialog'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
 import {
   formatTrackedDuration,
@@ -119,6 +134,7 @@ import {
   updateTema,
 } from './db/queries'
 import type { NavSelection, TemaStage, TreeAccount } from './db/types'
+import { sortItems } from './lib/itemSort'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -157,10 +173,28 @@ const TEMA_STAGES: { value: TemaStage; label: string }[] = [
 export default function App() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [locked, setLocked] = useState(false)
+  const [unlockBusy, setUnlockBusy] = useState(false)
+  const [unlockError, setUnlockError] = useState<string | null>(null)
+  const [importPasswordOpen, setImportPasswordOpen] = useState(false)
+  const [importPasswordBusy, setImportPasswordBusy] = useState(false)
+  const [importPasswordError, setImportPasswordError] = useState<string | null>(
+    null,
+  )
+  const [pendingImportText, setPendingImportText] = useState<string | null>(
+    null,
+  )
   const [tree, setTree] = useState<TreeAccount[]>([])
   const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
   const [dialog, setDialog] = useState<DialogState>(null)
   const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false)
+  const [renameWorkspaceId, setRenameWorkspaceId] = useState<string | null>(
+    null,
+  )
+  const [deleteWorkspacePrompt, setDeleteWorkspacePrompt] = useState<{
+    id: string
+    name: string
+  } | null>(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceMeta[]>(() =>
     listWorkspaces(),
   )
@@ -177,6 +211,8 @@ export default function App() {
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
   const [importExportOpen, setImportExportOpen] = useState(false)
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
+  /** Transient post-update notes — never pushed onto nav history. */
+  const [whatsNew, setWhatsNew] = useState<WhatsNewPayload | null>(null)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -205,6 +241,9 @@ export default function App() {
     setSelection({ kind: 'schematic' })
     setDialog(null)
     setDeletePrompt(null)
+    setWorkspaceDialogOpen(false)
+    setRenameWorkspaceId(null)
+    setDeleteWorkspacePrompt(null)
     setNoteFocusBody(false)
     setQuickSwitcherOpen(false)
     repairImportedAccounts()
@@ -219,8 +258,18 @@ export default function App() {
       setWorkspaceBusy(true)
       try {
         setActiveWorkspaceId(id)
-        await switchDatabaseWorkspace(id, { seedIfEmpty: false })
+        const result = await switchDatabaseWorkspace(id, { seedIfEmpty: false })
+        if (result.locked) {
+          setActiveWorkspaceIdState(id)
+          setWorkspaces(listWorkspaces())
+          setReady(false)
+          setLocked(true)
+          setUnlockError(null)
+          return
+        }
         reloadWorkspaceUi(id)
+        setLocked(false)
+        setReady(true)
         const name =
           listWorkspaces().find((w) => w.id === id)?.name ?? 'Workspace'
         setFlash(`Switched to ${name}`)
@@ -258,21 +307,110 @@ export default function App() {
     [reloadWorkspaceUi, workspaceBusy],
   )
 
-  /** Push current view, then open next (Obsidian-like history). */
-  const navigate = useCallback((next: NavSelection) => {
-    const curr = selectionRef.current
-    if (navKey(curr) === navKey(next)) return
-    navHistoryRef.current = [...navHistoryRef.current, curr]
-    setNavHistoryLen(navHistoryRef.current.length)
-    selectionRef.current = next
-    setSelection(next)
+const handleRenameWorkspace = useCallback(
+    (id: string, name: string) => {
+      if (workspaceBusy) return
+      setRenameWorkspaceId(null)
+      try {
+        const meta = renameWorkspace(id, name)
+        setWorkspaces(listWorkspaces())
+        setFlash(`Renamed workspace to “${meta.name}”`)
+      } catch (e) {
+        const msg =
+          e instanceof Error ? e.message : 'Failed to rename workspace'
+        setFlash(msg)
+        void appendCrashLog('ERROR', `renameWorkspace failed: ${msg}`)
+      }
+    },
+    [workspaceBusy],
+  )
+
+  const handleDeleteWorkspace = useCallback(
+    async (id: string) => {
+      if (workspaceBusy) return
+      const target =
+        listWorkspaces().find((w) => w.id === id) ??
+        (deleteWorkspacePrompt?.id === id ? deleteWorkspacePrompt : null)
+      setDeleteWorkspacePrompt(null)
+      if (!target) return
+      if (listWorkspaces().length <= 1) {
+        setFlash('Create another workspace before deleting this one')
+        return
+      }
+      setWorkspaceBusy(true)
+      try {
+        const wasActive = id === activeWorkspaceId
+        const { nextActiveId } = deleteWorkspace(id)
+        if (wasActive) {
+          // Switch away before wiping the active vault.
+          await switchDatabaseWorkspace(nextActiveId, { seedIfEmpty: false })
+          await wipeWorkspaceVault(id)
+          reloadWorkspaceUi(nextActiveId)
+        } else {
+          await wipeWorkspaceVault(id)
+          setWorkspaces(listWorkspaces())
+        }
+        setFlash(`Deleted workspace “${target.name}”`)
+      } catch (e) {
+        const msg =
+          e instanceof Error ? e.message : 'Failed to delete workspace'
+        setFlash(msg)
+        void appendCrashLog('ERROR', `deleteWorkspace failed: ${msg}`)
+        // Registry may already have dropped the workspace — refresh UI.
+        setWorkspaces(listWorkspaces())
+        setActiveWorkspaceIdState(getActiveWorkspaceId())
+      } finally {
+        setWorkspaceBusy(false)
+      }
+    },
+    [
+      activeWorkspaceId,
+      deleteWorkspacePrompt,
+      reloadWorkspaceUi,
+      workspaceBusy,
+    ],
+  )
+
+  /** Close What’s new without touching the Back stack; land on Pickup. */
+  const dismissWhatsNew = useCallback((payload: WhatsNewPayload) => {
+    saveLastSeenWhatsNewVersion(payload.currentVersion)
+    setWhatsNew(null)
+    selectionRef.current = { kind: 'schematic' }
+    setSelection({ kind: 'schematic' })
   }, [])
 
-  /** Change selection without pushing (delete-after, seed reset). */
-  const replaceNav = useCallback((next: NavSelection) => {
-    selectionRef.current = next
-    setSelection(next)
+  /** If What’s new is open, mark it seen and drop it (never push onto history). */
+  const clearWhatsNewIfOpen = useCallback(() => {
+    setWhatsNew((open) => {
+      if (!open) return open
+      saveLastSeenWhatsNewVersion(open.currentVersion)
+      return null
+    })
   }, [])
+
+  /** Push current view, then open next (Obsidian-like history). */
+  const navigate = useCallback(
+    (next: NavSelection) => {
+      clearWhatsNewIfOpen()
+      const curr = selectionRef.current
+      if (navKey(curr) === navKey(next)) return
+      navHistoryRef.current = [...navHistoryRef.current, curr]
+      setNavHistoryLen(navHistoryRef.current.length)
+      selectionRef.current = next
+      setSelection(next)
+    },
+    [clearWhatsNewIfOpen],
+  )
+
+  /** Change selection without pushing (delete-after, seed reset). */
+  const replaceNav = useCallback(
+    (next: NavSelection) => {
+      clearWhatsNewIfOpen()
+      selectionRef.current = next
+      setSelection(next)
+    },
+    [clearWhatsNewIfOpen],
+  )
 
   /** Pop history; if empty, run hierarchical/default fallback. */
   const goBack = useCallback((fallback?: () => void) => {
@@ -297,14 +435,20 @@ export default function App() {
     let cancelled = false
     ;(async () => {
       try {
-        const { freshDesktopSeed } = await openDatabase()
+        const result = await openDatabase()
         if (cancelled) return
+        if (result.locked) {
+          setLocked(true)
+          setReady(false)
+          return
+        }
         repairImportedAccounts()
         migrateLeftoverSalProjects()
         setTree(listTree())
+        setLocked(false)
         setReady(true)
         if (
-          freshDesktopSeed &&
+          result.freshDesktopSeed &&
           isDesktopApp() &&
           localStorage.getItem('mtco.desktop.importHintDismissed') !== '1'
         ) {
@@ -320,6 +464,21 @@ export default function App() {
       cancelled = true
     }
   }, [])
+
+// After a successful update (or first launch of a new version), show What’s new.
+  useEffect(() => {
+    if (!ready) return
+    let cancelled = false
+    void (async () => {
+      const version = await resolveRunningAppVersion()
+      if (cancelled) return
+      const payload = buildWhatsNewPayload(version)
+      if (!cancelled && payload) setWhatsNew(payload)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [ready])
 
   const selectedProjectId = useMemo(() => {
     if (selection.kind === 'project') return selection.id
@@ -341,13 +500,18 @@ export default function App() {
       projectNode?.temi ??
       allTemi.map((tema) => ({
         ...tema,
-        items: listItemsForProject(project.id).filter(
-          (item) => item.tema_id === tema.id,
+        items: sortItems(
+          listItemsForProject(project.id).filter(
+            (item) => item.tema_id === tema.id,
+          ),
+          () => tema.stage,
         ),
       }))
     const looseItems =
       projectNode?.looseItems ??
-      listItemsForProject(project.id).filter((item) => item.tema_id == null)
+      sortItems(
+        listItemsForProject(project.id).filter((item) => item.tema_id == null),
+      )
     return {
       project,
       account,
@@ -366,41 +530,82 @@ export default function App() {
     window.setTimeout(() => setFlash(null), 3200)
   }, [])
 
+  const handleUnlock = useCallback(
+    async (password: string) => {
+      setUnlockBusy(true)
+      setUnlockError(null)
+      try {
+        const result = await unlockVaultWithPassword(password)
+        repairImportedAccounts()
+        migrateLeftoverSalProjects()
+        reloadWorkspaceUi(result.workspaceId)
+        setLocked(false)
+        setReady(true)
+        showFlash('Vault unlocked')
+      } catch (e) {
+        setUnlockError(e instanceof Error ? e.message : 'Unlock failed')
+      } finally {
+        setUnlockBusy(false)
+      }
+    },
+    [reloadWorkspaceUi, showFlash],
+  )
+
   const exportVault = useCallback(() => {
-    const { filename, content } = exportWorkspaceDump()
-    downloadJsonFile(filename, content)
-    showFlash(`Exported ${filename}`)
+    void (async () => {
+      try {
+        const { filename, content } = await exportWorkspaceDumpAsync()
+        downloadJsonFile(filename, content)
+        showFlash(`Exported ${filename}`)
+      } catch (err) {
+        showFlash(err instanceof Error ? err.message : 'Export failed')
+      }
+    })()
   }, [showFlash])
+
+  const applyImportedVault = useCallback(
+    (fileName: string, encrypted: boolean) => {
+      const fix = repairImportedAccounts()
+      const sal = migrateLeftoverSalProjects()
+      refresh()
+      navHistoryRef.current = []
+      setNavHistoryLen(0)
+      replaceNav({ kind: 'schematic' })
+      if (isDesktopApp()) {
+        setImportHint(false)
+        localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+      }
+      const bits = [
+        isDesktopApp()
+          ? `Imported ${fileName} into AppData`
+          : `Imported ${fileName} (this browser only)`,
+      ]
+      if (encrypted) bits.push('encrypted')
+      if (fix.moved) {
+        bits.push(`moved ${fix.moved} project(s) off Imported`)
+      }
+      if (sal.salsCreated) {
+        bits.push(
+          `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
+        )
+      }
+      showFlash(bits.join(' · '))
+    },
+    [refresh, replaceNav, showFlash],
+  )
 
   const importVaultFromText = useCallback(
     async (file: File) => {
       try {
         const text = await file.text()
-        loadDatabaseFromBase64(text)
-        const fix = repairImportedAccounts()
-        const sal = migrateLeftoverSalProjects()
-        refresh()
-        navHistoryRef.current = []
-        setNavHistoryLen(0)
-        replaceNav({ kind: 'schematic' })
-        if (isDesktopApp()) {
-          setImportHint(false)
-          localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+        if (looksLikeEncryptedVault(text)) {
+          setPendingImportText(text)
+          setImportPasswordError(null)
+          setImportPasswordOpen(true)
+          return
         }
-        const bits = [
-          isDesktopApp()
-            ? `Imported ${file.name} into AppData`
-            : `Imported ${file.name} (this browser only)`,
-        ]
-        if (fix.moved) {
-          bits.push(`moved ${fix.moved} project(s) off Imported`)
-        }
-        if (sal.salsCreated) {
-          bits.push(
-            `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
-          )
-        }
-        showFlash(bits.join(' · '))
+        const result = await loadDatabaseFromImportText(text)
+        applyImportedVault(file.name, result.encrypted)
       } catch (err) {
         showFlash(
           err instanceof Error
@@ -409,7 +614,31 @@ export default function App() {
         )
       }
     },
-    [refresh, replaceNav, showFlash],
+    [applyImportedVault, showFlash],
+  )
+
+  const importEncryptedWithPassword = useCallback(
+    async (password: string) => {
+      if (!pendingImportText) return
+      setImportPasswordBusy(true)
+      setImportPasswordError(null)
+      try {
+        const result = await loadDatabaseFromImportText(
+          pendingImportText,
+          password,
+        )
+        setImportPasswordOpen(false)
+        setPendingImportText(null)
+        applyImportedVault('encrypted vault', result.encrypted)
+      } catch (err) {
+        setImportPasswordError(
+          err instanceof Error ? err.message : 'Import failed',
+        )
+      } finally {
+        setImportPasswordBusy(false)
+      }
+    },
+    [applyImportedVault, pendingImportText],
   )
 
   const openImportPicker = useCallback(() => {
@@ -482,6 +711,7 @@ export default function App() {
     onSal: openTodaySal,
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
+    onCalendar: () => navigate({ kind: 'calendar' }),
     onQuickSwitcher: () => {
       if (dialog != null || deletePrompt != null || importExportOpen) {
         return
@@ -554,6 +784,20 @@ export default function App() {
     )
   }
 
+  if (locked) {
+    return (
+      <PasswordDialog
+        mode="unlock"
+        workspaceName={getActiveWorkspace().name}
+        busy={unlockBusy}
+        error={unlockError}
+        onSubmit={(pw) => {
+          void handleUnlock(pw)
+        }}
+      />
+    )
+  }
+
   if (!ready) {
     return (
       <div className="boot">
@@ -600,6 +844,16 @@ export default function App() {
           void handleSwitchWorkspace(id)
         }}
         onCreateWorkspace={() => setWorkspaceDialogOpen(true)}
+        onRenameWorkspace={(id) => setRenameWorkspaceId(id)}
+        onDeleteWorkspace={(id) => {
+          const w = workspaces.find((x) => x.id === id)
+          if (!w) return
+          if (workspaces.length <= 1) {
+            setFlash('Create another workspace before deleting this one')
+            return
+          }
+          setDeleteWorkspacePrompt({ id: w.id, name: w.name })
+        }}
         workspaceBusy={workspaceBusy}
         updateAvailableVersion={availableUpdate?.version ?? null}
         onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
@@ -608,7 +862,7 @@ export default function App() {
       <input
         ref={importFileRef}
         type="file"
-        accept=".b64,text/plain"
+        accept=".b64,.json,text/plain,application/json"
         hidden
         onChange={async (e) => {
           const file = e.target.files?.[0] ?? null
@@ -618,7 +872,31 @@ export default function App() {
         }}
       />
 
+      {importPasswordOpen ? (
+        <PasswordDialog
+          mode="import"
+          busy={importPasswordBusy}
+          error={importPasswordError}
+          onSubmit={(pw) => {
+            void importEncryptedWithPassword(pw)
+          }}
+          onCancel={() => {
+            if (importPasswordBusy) return
+            setImportPasswordOpen(false)
+            setPendingImportText(null)
+            setImportPasswordError(null)
+          }}
+        />
+      ) : null}
+
       <main className="main">
+        {whatsNew ? (
+          <WhatsNewView
+            payload={whatsNew}
+            onDismiss={() => dismissWhatsNew(whatsNew)}
+          />
+        ) : (
+          <>
         {selection.kind === 'home' && (
           <div className="pane home-pane">
             <p className="eyebrow">Workspace</p>
@@ -810,6 +1088,9 @@ export default function App() {
                   <kbd>Alt</kbd>+<kbd>N</kbd> Notes
                 </li>
                 <li>
+                  <kbd>Alt</kbd>+<kbd>C</kbd> Calendar
+                </li>
+                <li>
                   <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
                 </li>
               </ul>
@@ -855,6 +1136,14 @@ export default function App() {
 
         {selection.kind === 'pipeline' && (
           <PipelineView
+            tree={tree}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
+          />
+        )}
+
+        {selection.kind === 'calendar' && (
+          <CalendarView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
@@ -1311,6 +1600,34 @@ export default function App() {
                 {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
               </span>
             </div>
+            <div className="prop-row tema-due-row">
+              <div className="prop-key">due</div>
+              <div className="prop-val">
+                <input
+                  type="date"
+                  value={selectedTema.due_at ?? ''}
+                  aria-label="Due date"
+                  onChange={(e) => {
+                    updateTema(selectedTema.id, {
+                      due_at: e.target.value || null,
+                    })
+                    refresh()
+                  }}
+                />
+                {selectedTema.due_at ? (
+                  <button
+                    type="button"
+                    className="linkish tema-due-clear"
+                    onClick={() => {
+                      updateTema(selectedTema.id, { due_at: null })
+                      refresh()
+                    }}
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
+            </div>
             <div
               className="prop-row tema-stage-row"
               role="group"
@@ -1417,7 +1734,7 @@ export default function App() {
                               >
                                 <StatusMark
                                   status={item.status}
-                                  priority={item.top_priority}
+                                  priority={item.priority}
                                 />
                                 <ItemTypeTag type={item.item_type} />
                                 {item.title}
@@ -1520,6 +1837,8 @@ export default function App() {
             }}
             onTimeChanged={refresh}
           />
+        )}
+          </>
         )}
       </main>
 
@@ -1650,6 +1969,34 @@ export default function App() {
           onCancel={() => setWorkspaceDialogOpen(false)}
           onConfirm={(name) => {
             void handleCreateWorkspace(name)
+          }}
+        />
+      )}
+
+      {renameWorkspaceId && (
+        <CreateDialog
+          title="Rename workspace"
+          label="Workspace name"
+          placeholder="Workspace name"
+          confirmLabel="Rename"
+          initialValue={
+            workspaces.find((w) => w.id === renameWorkspaceId)?.name ?? ''
+          }
+          onCancel={() => setRenameWorkspaceId(null)}
+          onConfirm={(name) => {
+            handleRenameWorkspace(renameWorkspaceId, name)
+          }}
+        />
+      )}
+
+      {deleteWorkspacePrompt && (
+        <ConfirmDialog
+          title={`Delete workspace “${deleteWorkspacePrompt.name}”?`}
+          message="This permanently removes its local vault and all data in it. This cannot be undone."
+          confirmLabel="Delete"
+          onCancel={() => setDeleteWorkspacePrompt(null)}
+          onConfirm={() => {
+            void handleDeleteWorkspace(deleteWorkspacePrompt.id)
           }}
         />
       )}

@@ -1,6 +1,7 @@
 import { isDesktopApp } from '../db/desktopStore'
 import { appendCrashLog } from './crashLog'
 import { loadGithubUpdaterToken } from './updaterPrefs'
+import { markWhatsNewPendingFrom } from './whatsNewPrefs'
 
 export type UpdateCheckResult =
   | { status: 'unavailable' }
@@ -99,6 +100,8 @@ export async function installAppUpdate(): Promise<
     if (!update) {
       return { ok: false, message: 'No update available' }
     }
+    const currentVersion = await currentAppVersion()
+    markWhatsNewPendingFrom(currentVersion)
     await update.downloadAndInstall()
     await relaunch()
     return { ok: true }

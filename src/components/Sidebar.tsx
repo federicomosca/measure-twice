@@ -5,11 +5,12 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react'
-import type { NavSelection, TreeAccount } from '../db/types'
+import type { ItemPriority, NavSelection, TreeAccount } from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
   IconBook,
+  IconCalendar,
   IconImportExport,
   IconItem,
   IconPenLine,
@@ -28,6 +29,7 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
   IconUpdateAvailable,
+  IconWorkspace,
 } from './KindIcons'
 import { ItemTypeTag } from './ItemTypeTag'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
@@ -63,6 +65,8 @@ type Props = {
   activeWorkspaceId: string
   onSwitchWorkspace: (id: string) => void
   onCreateWorkspace: () => void
+  onRenameWorkspace: (id: string) => void
+  onDeleteWorkspace: (id: string) => void
   workspaceBusy?: boolean
   /** When set, show a discreet update badge next to Settings. */
   updateAvailableVersion?: string | null
@@ -86,7 +90,7 @@ function ItemStatusIcon({
   priority,
 }: {
   status: string
-  priority?: boolean
+  priority?: ItemPriority
 }) {
   return (
     <IconItem
@@ -299,7 +303,7 @@ function ProjectBranch({
                       >
                         <ItemStatusIcon
                           status={item.status}
-                          priority={item.top_priority}
+                          priority={item.priority}
                         />
                         <ItemTypeTag type={item.item_type} />
                         <span className="item-title">{item.title}</span>
@@ -356,7 +360,7 @@ function ProjectBranch({
                   >
                     <ItemStatusIcon
                       status={item.status}
-                      priority={item.top_priority}
+                      priority={item.priority}
                     />
                     <ItemTypeTag type={item.item_type} />
                     <span className="item-title">{item.title}</span>
@@ -388,6 +392,8 @@ export function Sidebar({
   activeWorkspaceId,
   onSwitchWorkspace,
   onCreateWorkspace,
+  onRenameWorkspace,
+  onDeleteWorkspace,
   workspaceBusy = false,
   updateAvailableVersion,
   onUpdateAvailableClick,
@@ -395,6 +401,7 @@ export function Sidebar({
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
 
   const allProjects = useMemo(
     () =>
@@ -485,6 +492,7 @@ export function Sidebar({
       kind === 'home' ||
       kind === 'schematic' ||
       kind === 'pipeline' ||
+      kind === 'calendar' ||
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'notes' ||
@@ -577,23 +585,19 @@ export function Sidebar({
         </div>
       </div>
 
-      <WorkspaceSwitcher
-        workspaces={workspaces}
-        activeId={activeWorkspaceId}
-        onSwitch={onSwitchWorkspace}
-        onCreate={onCreateWorkspace}
-        disabled={workspaceBusy}
-      />
-
       <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
         <button
           type="button"
-          className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'schematic' })}
-          title="Pickup"
-          aria-label="Pickup"
+          className={`side-icon-btn ${
+            selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''
+          }`}
+          onClick={() =>
+            onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
+          }
+          title="SAL"
+          aria-label="SAL"
         >
-          <IconPickup />
+          <IconSal />
         </button>
         <button
           type="button"
@@ -606,16 +610,12 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''
-          }`}
-          onClick={() =>
-            onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
-          }
-          title="Today’s SAL"
-          aria-label="Today’s SAL"
+          className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'schematic' })}
+          title="Pickup"
+          aria-label="Pickup"
         >
-          <IconSal />
+          <IconPickup />
         </button>
         <button
           type="button"
@@ -655,6 +655,18 @@ export function Sidebar({
         </button>
         <button
           type="button"
+          className={`side-icon-btn ${workspaceMenuOpen ? 'active' : ''}`}
+          onClick={() => setWorkspaceMenuOpen(true)}
+          disabled={workspaceBusy}
+          title="Workspace"
+          aria-label="Workspace"
+          aria-haspopup="dialog"
+          aria-expanded={workspaceMenuOpen}
+        >
+          <IconWorkspace />
+        </button>
+        <button
+          type="button"
           className={`side-icon-btn ${
             selection.kind === 'accounts' || selection.kind === 'account'
               ? 'active'
@@ -666,7 +678,28 @@ export function Sidebar({
         >
           <IconAccount />
         </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'calendar' })}
+          title="Calendar"
+          aria-label="Calendar"
+        >
+          <IconCalendar />
+        </button>
       </div>
+
+      <WorkspaceSwitcher
+        open={workspaceMenuOpen}
+        workspaces={workspaces}
+        activeId={activeWorkspaceId}
+        onClose={() => setWorkspaceMenuOpen(false)}
+        onSwitch={onSwitchWorkspace}
+        onCreate={onCreateWorkspace}
+        onRename={onRenameWorkspace}
+        onDelete={onDeleteWorkspace}
+        disabled={workspaceBusy}
+      />
 
       <div className="sidebar-toolbar">
         <span className="sidebar-label">Projects</span>

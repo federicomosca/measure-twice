@@ -24,6 +24,8 @@ export function navTitle(sel: NavSelection): string {
       return 'Pickup'
     case 'pipeline':
       return 'Pipeline'
+    case 'calendar':
+      return 'Calendar'
     case 'timeline':
       return 'Time'
     case 'settings':
