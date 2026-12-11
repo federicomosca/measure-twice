@@ -1,19 +1,19 @@
 {
   "version": "0.1.11",
-  "notes": "Windows desktop release of MTCO.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).",
+  "notes": "Windows desktop release of Measure Twice.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).",
   "pub_date": "2026-12-11T20:38:20.610Z",
   "platforms": {
     "windows-x86_64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGU2NFAxY1pEbG45eUJ4S2hneStRY2p4TmYwdStrNk82ZVgrTW80dVB2cTQrTGNkRVJ2NGc2QmZYNExhc2w5WERGRWZxbDB6ZCtqWXJaVC9iSUVqZ0E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIxNDk1CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMQpGNjNXSHYvN1gyc2FzdTJuQTlHK0NYYkZrRkpwYXFlVzBqLy9FU2xYVlpaREFvU2NsTjdINjVDYlhFblZHdmhZWWlXaTlEdmVoVVJjbWdvcG13NFBCZz09Cg==",
-      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/867160941"
+      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/867160941"
     },
     "windows-x86_64-nsis": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGU2NFAxY1pEbG45eUJ4S2hneStRY2p4TmYwdStrNk82ZVgrTW80dVB2cTQrTGNkRVJ2NGc2QmZYNExhc2w5WERGRWZxbDB6ZCtqWXJaVC9iSUVqZ0E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIxNDk1CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMQpGNjNXSHYvN1gyc2FzdTJuQTlHK0NYYkZrRkpwYXFlVzBqLy9FU2xYVlpaREFvU2NsTjdINjVDYlhFblZHdmhZWWlXaTlEdmVoVVJjbWdvcG13NFBCZz09Cg==",
-      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/867160941"
+      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/867160941"
     },
     "windows-x86_64-msi": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFlCcjJxYmpEaDZ3UldYTHVLclY1SEM3MVZ6U1Z0ZS9td2gybE15cFd1cU5hbFRoazY2eWxJVVl5WE54eGJZZWdMMWxtcncrZnIzbGJFNkhPTnpqN3dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIxNDk1CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTFfeDY0X2VuLVVTLm1zaQl2ZXJzaW9uOjAuMS4xMQpjY1NoeDByTHJxVVk3S3VTbjRpL0Z6bkFGYnhhUFlwQzBSM1h3dGxXaDJ0dVRySTVjSjhJajI1QnY2WXRxSlFxcjUxOUtRQ296R1pQbDRmSFU5dFlEZz09Cg==",
-      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/867160842"
+      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/867160842"
     }
   }
 }
