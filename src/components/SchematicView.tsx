@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   listSchematicOpenTasks,
+  moveHotProject,
   setProjectHot,
   type SchematicGroup,
   type SchematicTemaSection,
@@ -55,7 +56,7 @@ export function SchematicView({
           {hot.length > 0 && (
             <section className="schematic-block">
               <h2 className="schematic-heading hot">Hot</h2>
-              {hot.map((g) => (
+              {hot.map((g, index) => (
                 <SchematicProject
                   key={g.project.id}
                   group={g}
@@ -67,6 +68,13 @@ export function SchematicView({
                   onToggleHot={() => {
                     setProjectHot(g.project.id, false)
                     onChanged()
+                  }}
+                  reorder={{
+                    canUp: index > 0,
+                    canDown: index < hot.length - 1,
+                    onMove: (direction) => {
+                      if (moveHotProject(g.project.id, direction)) onChanged()
+                    },
                   }}
                 />
               ))}
@@ -106,6 +114,7 @@ function SchematicProject({
   onCreateItem,
   onCreateTema,
   onToggleHot,
+  reorder,
 }: {
   group: SchematicGroup
   onOpenProject: (id: string) => void
@@ -114,6 +123,11 @@ function SchematicProject({
   onCreateItem: (projectId: string, temaId: string | null) => void
   onCreateTema: (projectId: string) => void
   onToggleHot: () => void
+  reorder?: {
+    canUp: boolean
+    canDown: boolean
+    onMove: (direction: 'up' | 'down') => void
+  }
 }) {
   return (
     <article className={`schematic-project ${group.project.hot ? 'is-hot' : ''}`}>
@@ -128,15 +142,41 @@ function SchematicProject({
             {group.project.name}
           </button>
         </div>
-        <button
-          type="button"
-          className={`ghost hot-toggle ${group.project.hot ? 'on' : ''}`}
-          onClick={onToggleHot}
-          title={group.project.hot ? 'Unmark Hot' : 'Mark Hot'}
-          aria-pressed={group.project.hot}
-        >
-          Hot
-        </button>
+        <div className="schematic-project-actions">
+          {reorder ? (
+            <div className="schematic-reorder" role="group" aria-label="Reorder Hot project">
+              <button
+                type="button"
+                className="ghost schematic-move"
+                onClick={() => reorder.onMove('up')}
+                disabled={!reorder.canUp}
+                title="Move up"
+                aria-label="Move Hot project up"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="ghost schematic-move"
+                onClick={() => reorder.onMove('down')}
+                disabled={!reorder.canDown}
+                title="Move down"
+                aria-label="Move Hot project down"
+              >
+                ↓
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className={`ghost hot-toggle ${group.project.hot ? 'on' : ''}`}
+            onClick={onToggleHot}
+            title={group.project.hot ? 'Unmark Hot' : 'Mark Hot'}
+            aria-pressed={group.project.hot}
+          >
+            Hot
+          </button>
+        </div>
       </header>
       {group.sections.length === 0 ? (
         <p className="muted small">No open items</p>
