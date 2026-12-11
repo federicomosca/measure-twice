@@ -15,7 +15,7 @@ import {
   toDatetimeLocalValue,
 } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
-import { CRM_ARTIFACTS, parseCrmArtifact } from '../lib/crmArtifact'
+import { CRM_ARTIFACT_GROUPS, parseCrmArtifact } from '../lib/crmArtifact'
 import {
   ITEM_PRIORITIES,
   nextPriority,
@@ -483,10 +483,14 @@ export function ItemEditor({
                 }
               >
                 <option value="">—</option>
-                {CRM_ARTIFACTS.map((a) => (
-                  <option key={a.value} value={a.value}>
-                    {a.label}
-                  </option>
+                {CRM_ARTIFACT_GROUPS.map((group) => (
+                  <optgroup key={group.id} label={group.label}>
+                    {group.artifacts.map((a) => (
+                      <option key={a.value} value={a.value}>
+                        {a.label}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </div>
