@@ -4,9 +4,24 @@ All notable changes to MTCO are documented here. The in-app **What’s new** scr
 
 Format: newest first. Versions are semver without a leading `v`.
 
-## Unreleased
+## 0.1.10 — 2026-12-11
 
-- **New** First open of the day: office arrival prompt (default now−5 minutes); Calendar markers for arrival and expected leave (+9h). Markers only — no automatic time-track entries. Arrival show/edit from Calendar.
+Measure Twice rename, Home from logo, timer pause, Pickup HOT reorder, and a large UX polish batch.
+
+- **New** Product UI renamed to **Measure Twice**; logo opens **Home** with shortcuts and a short feature overview.
+- **New** Settings **Open on create** (on/off) — new records open their page only when enabled.
+- **New** Delete workspace requires typing the name (and password if encrypted).
+- **New** CRM Artifact picklist grouped Backend/Frontend, plus **App (Visual Studio)**.
+- **Improved** UI timestamps use the local timezone in `2026 may 05` (+ time) format.
+- **New** Pickup: clickable Temi, **+ New Tema**, **Alt+P** opens Pickup; Hot blocks reorder ↑/↓ and sync to the sidebar.
+- **New** Nav stack **Alt+←/→**; quick switcher **Alt+E**; editor **Alt+B** checkbox, **Alt+U/O** lists, **Alt+↑/↓** move line.
+- **New** Optional Tema type including **Mixed**; item/Tema **Analysis** type.
+- **Improved** Empty Daily Notes are not persisted; Notes list **Daily** badge and **Knowledge** filter chip.
+- **New** Office arrival prompt on first open of the day; Calendar in/out markers (+9h expected leave) — markers only, no auto time track.
+- **New** Timer pause/resume with seconds; track on Tema; distinct Windows taskbar overlay when running vs paused.
+- **Improved** Account detail project tiles transparent; Tema **Suspended** above **Done**; list priority badge only when priority=1.
+- **New** Item list sort (priority/type/status/created/modified/name, asc/desc) on Tema and Project pages.
+- **Improved** SAL project title hover is a subtle underline (no dark pill).
 
 ## 0.1.9 — 2026-12-05
 
