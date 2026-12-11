@@ -210,6 +210,114 @@ fn get_app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// Sanitize a download filename (no path separators / traversal).
+fn sanitize_export_filename(filename: &str) -> String {
+    let base = std::path::Path::new(filename)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .trim();
+    let safe: String = base
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' | '\0' => '_',
+            _ => c,
+        })
+        .take(180)
+        .collect();
+    if safe.is_empty() || safe == "." || safe == ".." {
+        "mtco-export.b64".to_string()
+    } else {
+        safe
+    }
+}
+
+fn downloads_or_exports_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    match app.path().download_dir() {
+        Ok(dir) => {
+            fs::create_dir_all(&dir).map_err(|e| format!("create download dir: {e}"))?;
+            Ok(dir)
+        }
+        Err(_) => {
+            let dir = app_data_dir(app)?.join("exports");
+            fs::create_dir_all(&dir).map_err(|e| format!("create exports dir: {e}"))?;
+            Ok(dir)
+        }
+    }
+}
+
+/// Write an export file under Downloads (fallback: AppData/exports). Returns absolute path.
+#[tauri::command]
+fn save_export_file(app: AppHandle, filename: String, content: String) -> Result<String, String> {
+    let name = sanitize_export_filename(&filename);
+    let path = downloads_or_exports_dir(&app)?.join(&name);
+    let mut tmp_os = path.as_os_str().to_os_string();
+    tmp_os.push(".tmp");
+    let tmp = PathBuf::from(tmp_os);
+    fs::write(&tmp, content.as_bytes()).map_err(|e| format!("write export temp: {e}"))?;
+    fs::rename(&tmp, &path).map_err(|e| format!("replace export file: {e}"))?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Reveal a file in the OS file manager (Explorer / Finder / folder open).
+#[tauri::command]
+fn reveal_path(path: String) -> Result<(), String> {
+    let path = PathBuf::from(path.trim());
+    if path.as_os_str().is_empty() {
+        return Err("empty path".into());
+    }
+    if !path.exists() {
+        return Err(format!("path not found: {}", path.display()));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let path_str = path
+            .canonicalize()
+            .unwrap_or(path)
+            .to_string_lossy()
+            .to_string();
+        // Strip UNC verbatim prefix so Explorer accepts the path.
+        let path_str = path_str
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&path_str)
+            .to_string();
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{path_str}"))
+            .spawn()
+            .map_err(|e| format!("reveal in Explorer: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .args(["-R", &path.to_string_lossy()])
+            .spawn()
+            .map_err(|e| format!("reveal in Finder: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let dir = if path.is_dir() {
+            path
+        } else {
+            path.parent()
+                .map(PathBuf::from)
+                .ok_or_else(|| "no parent directory".to_string())?
+        };
+        std::process::Command::new("xdg-open")
+            .arg(&dir)
+            .spawn()
+            .map_err(|e| format!("open folder: {e}"))?;
+        return Ok(());
+    }
+
+    #[allow(unreachable_code)]
+    Err("reveal not supported on this platform".into())
+}
+
 /// Windows taskbar overlay for timer state. Other platforms / missing window: no-op.
 /// Icons: red disc while recording/running; orange disc (pause bars) while paused.
 #[tauri::command]
@@ -255,6 +363,8 @@ pub fn run() {
             save_db_dump,
             delete_db_dump,
             get_app_version,
+            save_export_file,
+            reveal_path,
             set_timer_taskbar_overlay
         ])
         .setup(|app| {

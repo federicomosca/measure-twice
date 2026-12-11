@@ -4127,14 +4127,44 @@ kbd {
   bottom: 0.85rem;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
   background: var(--ink);
   color: var(--paper);
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 999px;
   font-size: 0.8rem;
   z-index: 30;
-  max-width: min(480px, 92vw);
+  max-width: min(520px, 92vw);
   text-align: center;
+}
+
+.flash-toast-message {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flash-toast-open {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  opacity: 0.92;
+}
+
+.flash-toast-open:hover {
+  opacity: 1;
 }
 
 .modal-backdrop {

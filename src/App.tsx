@@ -53,7 +53,11 @@ import {
   verifyWorkspacePassword,
   wipeWorkspaceVault,
 } from './db/client'
-import { isDesktopApp } from './db/desktopStore'
+import {
+  isDesktopApp,
+  revealInFolder,
+  saveExportFile,
+} from './db/desktopStore'
 import {
   createWorkspace,
   deleteWorkspace,
@@ -219,7 +223,11 @@ export default function App() {
   )
   const [workspaceBusy, setWorkspaceBusy] = useState(false)
   const [deletePrompt, setDeletePrompt] = useState<DeletePrompt | null>(null)
-  const [flash, setFlash] = useState<string | null>(null)
+  const [flash, setFlash] = useState<{
+    message: string
+    openPath?: string
+  } | null>(null)
+  const flashTimerRef = useRef<number | null>(null)
   const [importHint, setImportHint] = useState(false)
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
@@ -280,6 +288,20 @@ export default function App() {
     setTick((t) => t + 1)
   }, [])
 
+  const showFlash = useCallback((message: string, openPath?: string) => {
+    if (flashTimerRef.current != null) {
+      window.clearTimeout(flashTimerRef.current)
+      flashTimerRef.current = null
+    }
+    setFlash({ message, openPath: openPath?.trim() || undefined })
+    // Keep path+Open longer so the reveal control is usable.
+    const ms = openPath?.trim() ? 8000 : 3200
+    flashTimerRef.current = window.setTimeout(() => {
+      setFlash(null)
+      flashTimerRef.current = null
+    }, ms)
+  }, [])
+
   const handleSwitchWorkspace = useCallback(
     async (id: string) => {
       if (id === activeWorkspaceId || workspaceBusy) return
@@ -300,17 +322,17 @@ export default function App() {
         setReady(true)
         const name =
           listWorkspaces().find((w) => w.id === id)?.name ?? 'Workspace'
-        setFlash(`Switched to ${name}`)
+        showFlash(`Switched to ${name}`)
       } catch (e) {
         const msg =
           e instanceof Error ? e.message : 'Failed to switch workspace'
-        setFlash(msg)
+        showFlash(msg)
         void appendCrashLog('ERROR', `switchWorkspace failed: ${msg}`)
       } finally {
         setWorkspaceBusy(false)
       }
     },
-    [activeWorkspaceId, reloadWorkspaceUi, workspaceBusy],
+    [activeWorkspaceId, reloadWorkspaceUi, showFlash, workspaceBusy],
   )
 
   const handleCreateWorkspace = useCallback(
@@ -322,17 +344,17 @@ export default function App() {
         const meta = createWorkspace(name)
         await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
         reloadWorkspaceUi(meta.id)
-        setFlash(`Created workspace “${meta.name}”`)
+        showFlash(`Created workspace “${meta.name}”`)
       } catch (e) {
         const msg =
           e instanceof Error ? e.message : 'Failed to create workspace'
-        setFlash(msg)
+        showFlash(msg)
         void appendCrashLog('ERROR', `createWorkspace failed: ${msg}`)
       } finally {
         setWorkspaceBusy(false)
       }
     },
-    [reloadWorkspaceUi, workspaceBusy],
+    [reloadWorkspaceUi, showFlash, workspaceBusy],
   )
 
 const handleRenameWorkspace = useCallback(
@@ -342,15 +364,15 @@ const handleRenameWorkspace = useCallback(
       try {
         const meta = renameWorkspace(id, name)
         setWorkspaces(listWorkspaces())
-        setFlash(`Renamed workspace to “${meta.name}”`)
+        showFlash(`Renamed workspace to “${meta.name}”`)
       } catch (e) {
         const msg =
           e instanceof Error ? e.message : 'Failed to rename workspace'
-        setFlash(msg)
+        showFlash(msg)
         void appendCrashLog('ERROR', `renameWorkspace failed: ${msg}`)
       }
     },
-    [workspaceBusy],
+    [showFlash, workspaceBusy],
   )
 
   const handleDeleteWorkspace = useCallback(
@@ -371,7 +393,7 @@ const handleRenameWorkspace = useCallback(
       if (listWorkspaces().length <= 1) {
         setDeleteWorkspacePrompt(null)
         setDeleteWorkspaceError(null)
-        setFlash('Create another workspace before deleting this one')
+        showFlash('Create another workspace before deleting this one')
         return
       }
 
@@ -403,14 +425,14 @@ const handleRenameWorkspace = useCallback(
           await wipeWorkspaceVault(id)
           setWorkspaces(listWorkspaces())
         }
-        setFlash(`Deleted workspace “${target.name}”`)
+        showFlash(`Deleted workspace “${target.name}”`)
       } catch (e) {
         const msg =
           e instanceof Error ? e.message : 'Failed to delete workspace'
         if (deleteWorkspacePrompt?.id === id) {
           setDeleteWorkspaceError(msg)
         } else {
-          setFlash(msg)
+          showFlash(msg)
         }
         void appendCrashLog('ERROR', `deleteWorkspace failed: ${msg}`)
         // Registry may already have dropped the workspace — refresh UI.
@@ -424,6 +446,7 @@ const handleRenameWorkspace = useCallback(
       activeWorkspaceId,
       deleteWorkspacePrompt,
       reloadWorkspaceUi,
+      showFlash,
       workspaceBusy,
     ],
   )
@@ -609,11 +632,6 @@ const handleRenameWorkspace = useCallback(
   const selectedAccount = selection.kind === 'account' ? getAccount(selection.id) : null
   const selectedTema = selection.kind === 'tema' ? getTema(selection.id) : null
 
-  const showFlash = useCallback((message: string) => {
-    setFlash(message)
-    window.setTimeout(() => setFlash(null), 3200)
-  }, [])
-
   const handleUnlock = useCallback(
     async (password: string) => {
       setUnlockBusy(true)
@@ -639,8 +657,13 @@ const handleRenameWorkspace = useCallback(
     void (async () => {
       try {
         const { filename, content } = await exportWorkspaceDumpAsync()
-        downloadJsonFile(filename, content)
-        showFlash(`Exported ${filename}`)
+        if (isDesktopApp()) {
+          const path = await saveExportFile(filename, content)
+          showFlash(`Exported ${filename}`, path)
+        } else {
+          downloadJsonFile(filename, content)
+          showFlash(`Exported ${filename}`)
+        }
       } catch (err) {
         showFlash(err instanceof Error ? err.message : 'Export failed')
       }
@@ -939,7 +962,7 @@ const handleRenameWorkspace = useCallback(
           const w = workspaces.find((x) => x.id === id)
           if (!w) return
           if (workspaces.length <= 1) {
-            setFlash('Create another workspace before deleting this one')
+            showFlash('Create another workspace before deleting this one')
             return
           }
           setDeleteWorkspaceError(null)
@@ -1822,7 +1845,23 @@ const handleRenameWorkspace = useCallback(
         )}
       </main>
 
-      {flash && <div className="flash-toast">{flash}</div>}
+      {flash && (
+        <div className="flash-toast" role="status">
+          <span className="flash-toast-message">{flash.message}</span>
+          {flash.openPath ? (
+            <button
+              type="button"
+              className="flash-toast-open"
+              title={flash.openPath}
+              onClick={() => {
+                void revealInFolder(flash.openPath!)
+              }}
+            >
+              Open
+            </button>
+          ) : null}
+        </div>
+      )}
 
       {updatePromptOpen && availableUpdate ? (
         <ConfirmDialog
