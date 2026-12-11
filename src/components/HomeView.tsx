@@ -34,16 +34,28 @@ const FEATURES: Array<{ title: string; body: string }> = [
   },
 ]
 
-const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
+/** Aligned with prefs + PR #41 (nav/editor); Alt+P = Pickup. */
+const SHORTCUTS: Array<{
+  /** Modifier + first key (e.g. Alt, P). */
+  keys: string[]
+  /** Optional alternate final key shown as Alt+A/B (←/→, ↑/↓). */
+  orKey?: string
+  label: string
+}> = [
   { keys: ['Alt', 'K'], label: 'New tema' },
   { keys: ['Alt', 'I'], label: 'New item' },
-  { keys: ['Alt', 'P'], label: 'New project' },
+  { keys: ['Alt', 'P'], label: 'Pickup' },
   { keys: ['Alt', 'A'], label: 'New account' },
   { keys: ['Alt', 'S'], label: 'Today’s SAL' },
   { keys: ['Alt', 'L'], label: 'Learn' },
   { keys: ['Alt', 'N'], label: 'Notes' },
   { keys: ['Alt', 'C'], label: 'Calendar' },
-  { keys: ['Alt', 'O'], label: 'Quick switcher' },
+  { keys: ['Alt', 'E'], label: 'Quick switcher' },
+  { keys: ['Alt', '←'], orKey: '→', label: 'Back / forward' },
+  { keys: ['Alt', 'B'], label: 'Checkbox' },
+  { keys: ['Alt', 'U'], label: 'Bullet list' },
+  { keys: ['Alt', 'O'], label: 'Numbered list' },
+  { keys: ['Alt', '↑'], orKey: '↓', label: 'Move line' },
 ]
 
 /**
@@ -102,13 +114,18 @@ export function HomeView({ importHint = false, onDismissImportHint }: Props) {
         <h2>Shortcuts</h2>
         <ul>
           {SHORTCUTS.map((s) => (
-            <li key={s.keys.join('+') + s.label}>
+            <li key={s.keys.join('+') + (s.orKey ?? '') + s.label}>
               {s.keys.map((k, i) => (
                 <span key={`${k}-${i}`}>
                   {i > 0 ? '+' : null}
                   <kbd>{k}</kbd>
                 </span>
-              ))}{' '}
+              ))}
+              {s.orKey ? (
+                <>
+                  /<kbd>{s.orKey}</kbd>
+                </>
+              ) : null}{' '}
               {s.label}
             </li>
           ))}
