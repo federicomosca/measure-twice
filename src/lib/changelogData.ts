@@ -23,15 +23,67 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.1.11',
+    date: '2026-12-11',
+    summary:
+      'Workspaces page, note editor polish, timer UX, and local-time fixes.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Dedicated Workspaces page for vault create/switch/rename/delete (sidebar opens the page, not a modal).',
+      },
+      {
+        kind: 'feature',
+        text: 'Home shows a chronological Updates log from the in-app changelog (same source as What’s new).',
+      },
+      {
+        kind: 'feature',
+        text: 'Collapsible H1–H3 headers in all note editors (fold gutter).',
+      },
+      {
+        kind: 'feature',
+        text: 'Note task checkboxes render as interactive UI ([ ] / [x]); Alt+B inserts a real checkbox.',
+      },
+      {
+        kind: 'feature',
+        text: 'Export confirmation pill includes an Open link to the download path/folder.',
+      },
+      {
+        kind: 'feature',
+        text: 'Active timer strip on the Time page (pause/resume/stop + link to item/Tema).',
+      },
+      {
+        kind: 'improvement',
+        text: 'CRM Artifact BACKEND / FRONTEND picklist groups are clearer.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Timer Windows taskbar overlay colors (red recording / orange paused); Alt+T opens Time.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Learn list is an ordered (numbered) list.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Pickup + New Tema aligns with Tema title indent.',
+      },
+      {
+        kind: 'fix',
+        text: 'Workspace delete confirmation matches the name case-insensitively.',
+      },
+      {
+        kind: 'fix',
+        text: 'Office arrival / Calendar in–out times stay on local wall-clock (not UTC).',
+      },
+    ],
+  },
+  {
     version: '0.1.10',
     date: '2026-12-11',
     summary:
       'Measure Twice rename, Home from logo, timer pause, Pickup HOT reorder, and a large UX polish batch.',
     items: [
-      {
-        kind: 'feature',
-        text: 'Home shows a chronological Updates log from the in-app changelog (same source as What’s new).',
-      },
       {
         kind: 'feature',
         text: 'Product UI renamed to Measure Twice; logo opens Home with shortcuts and a short feature overview.',

@@ -4,11 +4,27 @@ All notable changes to MTCO are documented here. The in-app **What’s new** scr
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 0.1.11 — 2026-12-11
+
+Workspaces page, note editor polish, timer UX, and local-time fixes.
+
+- **New** Dedicated **Workspaces** page for vault create/switch/rename/delete (sidebar opens the page, not a modal).
+- **New** **Home** shows a chronological **Updates** log from the in-app changelog (same source as What’s new).
+- **New** Collapsible **H1–H3** headers in all note editors (fold gutter).
+- **New** Note task checkboxes render as interactive UI (`[ ]` / `[x]`); **Alt+B** inserts a real checkbox.
+- **New** Export confirmation pill includes an **Open** link to the download path/folder.
+- **New** Active timer strip on the **Time** page (pause/resume/stop + link to item/Tema).
+- **Improved** CRM Artifact **BACKEND** / **FRONTEND** picklist groups are clearer.
+- **Improved** Timer Windows taskbar overlay colors (red recording / orange paused); **Alt+T** opens Time.
+- **Improved** Learn list is an ordered (numbered) list.
+- **Improved** Pickup **+ New Tema** aligns with Tema title indent.
+- **Fix** Workspace delete confirmation matches the name case-insensitively.
+- **Fix** Office arrival / Calendar in–out times stay on local wall-clock (not UTC).
+
 ## 0.1.10 — 2026-12-11
 
 Measure Twice rename, Home from logo, timer pause, Pickup HOT reorder, and a large UX polish batch.
 
-- **New** **Home** shows a chronological **Updates** log from the in-app changelog (same source as What’s new).
 - **New** Product UI renamed to **Measure Twice**; logo opens **Home** with shortcuts and a short feature overview.
 - **New** Settings **Open on create** (on/off) — new records open their page only when enabled.
 - **New** Delete workspace requires typing the name (and password if encrypted).
