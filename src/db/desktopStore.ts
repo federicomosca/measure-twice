@@ -90,6 +90,39 @@ export async function getDesktopDataDir(): Promise<string | null> {
   }
 }
 
+/**
+ * Save an export dump under Downloads (AppData/exports fallback).
+ * Returns the absolute path written. Browser: throws.
+ */
+export async function saveExportFile(
+  filename: string,
+  content: string,
+): Promise<string> {
+  if (!isDesktopApp()) {
+    throw new Error('Desktop export path unavailable in browser')
+  }
+  try {
+    return await invokeDesktop<string>('save_export_file', {
+      filename,
+      content,
+    })
+  } catch (err) {
+    void logDesktopError('save_export_file', err)
+    throw err instanceof Error ? err : new Error('Failed to save export file')
+  }
+}
+
+/** Reveal a file in Explorer / Finder / containing folder. No-op in browser. */
+export async function revealInFolder(path: string): Promise<void> {
+  if (!isDesktopApp() || !path.trim()) return
+  try {
+    await invokeDesktop('reveal_path', { path })
+  } catch (err) {
+    console.error('MTCO: failed to reveal export path', err)
+    void logDesktopError('reveal_path', err)
+  }
+}
+
 async function logDesktopError(cmd: string, err: unknown): Promise<void> {
   const detail = err instanceof Error ? err.message : String(err)
   await appendCrashLog('ERROR', `Tauri ${cmd}: ${detail}`)
