@@ -30,6 +30,7 @@ import {
   saveCheckOnStartup,
   saveGithubUpdaterToken,
 } from '../lib/updaterPrefs'
+import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import type { ThemeMode } from '../hooks/useTheme'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
@@ -51,6 +52,7 @@ export function SettingsView({
   onUpdateCheckResult,
 }: Props) {
   const { spellcheck, setSpellcheck } = useSpellcheck()
+  const { openOnCreate, setOpenOnCreate } = useOpenOnCreate()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
@@ -196,7 +198,19 @@ export function SettingsView({
       ) : null}
 
       <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-        <h2>Appearance</h2>
+        <h2>About</h2>
+        <p className="muted small">
+          <strong>Measure Twice</strong>
+          {desktop ? (
+            <>
+              {' '}
+              <code>v{appVersion}</code>
+            </>
+          ) : null}
+          . Local-first work app — measure twice, cut once.
+        </p>
+
+        <h2 style={{ marginTop: '1.25rem' }}>Appearance</h2>
         <p className="muted small">Light or dark theme for this browser.</p>
         <div className="settings-options">
           {(
@@ -214,6 +228,44 @@ export function SettingsView({
                 name="theme-pref"
                 checked={theme === opt.value}
                 onChange={() => onThemeChange(opt.value)}
+              />
+              <span>
+                <strong>{opt.label}</strong>
+                <span className="muted small">{opt.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <h2 style={{ marginTop: '1.25rem' }}>Open on create</h2>
+        <p className="muted small">
+          When you create an account, project, Tema, item, or note, open its page
+          right away — or stay on the view you were on.
+        </p>
+        <div className="settings-options">
+          {(
+            [
+              {
+                value: true,
+                label: 'On',
+                hint: 'Navigate to the new record',
+              },
+              {
+                value: false,
+                label: 'Off',
+                hint: 'Stay on the current view',
+              },
+            ] as const
+          ).map((opt) => (
+            <label
+              key={String(opt.value)}
+              className={`settings-option ${openOnCreate === opt.value ? 'on' : ''}`}
+            >
+              <input
+                type="radio"
+                name="open-on-create-pref"
+                checked={openOnCreate === opt.value}
+                onChange={() => setOpenOnCreate(opt.value)}
               />
               <span>
                 <strong>{opt.label}</strong>

@@ -541,7 +541,7 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-home" title="MTCO — measure twice, cut once" aria-hidden="true">
+        <span className="brand-home" title="Measure Twice — cut once" aria-hidden="true">
           <img
             className="brand-logo"
             src={mtcoLogo}

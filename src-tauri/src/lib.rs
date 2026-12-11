@@ -237,7 +237,7 @@ pub fn run() {
                     &path,
                     "INFO",
                     &format!(
-                        "MTCO {} starting (log={})",
+                        "Measure Twice {} starting (log={})",
                         env!("CARGO_PKG_VERSION"),
                         path.display()
                     ),

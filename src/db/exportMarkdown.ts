@@ -45,7 +45,9 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
 
   const parts: string[] = []
 
-  parts.push(`<!-- MTCO export · project · ${new Date().toISOString()} -->`)
+  parts.push(
+    `<!-- Measure Twice export · project · ${new Date().toISOString()} -->`,
+  )
   parts.push('')
   parts.push(`# _${project.name}`)
   parts.push('')
@@ -116,7 +118,7 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
 
   const safe = project.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-')
   return {
-    filename: `MTCO-${safe || 'progetto'}.md`,
+    filename: `Measure-Twice-${safe || 'progetto'}.md`,
     content: parts.join('\n'),
   }
 }
