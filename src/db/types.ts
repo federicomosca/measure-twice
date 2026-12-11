@@ -103,6 +103,19 @@ export const ACCOUNT_COLORS = [
 /** @deprecated Use ACCOUNT_COLORS — kept as alias for older SAL seed paths. */
 export const SAL_TILE_COLORS = ACCOUNT_COLORS
 
+/**
+ * Office arrival for a local calendar day.
+ * Expected leave is derived (arrival + 9h) — Calendar markers only, not time track.
+ */
+export type OfficeDay = {
+  /** Local calendar day YYYY-MM-DD (arrival day). */
+  day: string
+  /** Local wall-clock ISO YYYY-MM-DDTHH:MM:SS. */
+  arrived_at: string
+  created_at: string
+  updated_at: string
+}
+
 /** Ex Knowledge/Cluster — UI: Tema */
 export type Tema = {
   id: string

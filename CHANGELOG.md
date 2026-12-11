@@ -4,6 +4,10 @@ All notable changes to MTCO are documented here. The in-app **What’s new** scr
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## Unreleased
+
+- **New** First open of the day: office arrival prompt (default now−5 minutes); Calendar markers for arrival and expected leave (+9h). Markers only — no automatic time-track entries. Arrival show/edit from Calendar.
+
 ## 0.1.9 — 2026-12-05
 
 Workspaces, Calendar, priority diamonds, What’s new, and optional vault encryption.

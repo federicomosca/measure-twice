@@ -1,11 +1,32 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import type { Tema, TreeAccount } from '../db/types'
-import { formatDate, formatLocalDay, MONTH_ABBR } from '../lib/formatDate'
+import {
+  deleteOfficeDay,
+  getOfficeDay,
+  listOfficeDaysBetween,
+  upsertOfficeArrival,
+} from '../db/queries'
+import type { OfficeDay, Tema, TreeAccount } from '../db/types'
+import {
+  dayOfLocalDateTime,
+  defaultOfficeArrival,
+  expectedLeaveAt,
+  formatClock,
+} from '../lib/officeArrival'
+import {
+  formatDate,
+  formatDateTime,
+  formatLocalDay,
+  MONTH_ABBR,
+} from '../lib/formatDate'
 import { IconTema } from './KindIcons'
+import { OfficeArrivalDialog } from './OfficeArrivalDialog'
 
 type Props = {
   tree: TreeAccount[]
+  /** Bump from App after mutations so office markers refresh. */
+  tick?: number
   onOpenTema: (id: string) => void
+  onChanged?: () => void
   onBack: () => void
 }
 
@@ -13,6 +34,12 @@ type CalendarTema = Tema & {
   projectName: string
   accountName: string
   accountColor: string
+}
+
+type DayMarker = {
+  kind: 'arrival' | 'leave'
+  officeDay: OfficeDay
+  at: string
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
@@ -36,6 +63,19 @@ function monthLabel(anchor: string): string {
   const d = parseYmd(monthAnchor(anchor))
   const mon = MONTH_ABBR[d.getMonth()] ?? 'jan'
   return `${d.getFullYear()} ${mon}`
+}
+
+function shiftDay(ymd: string, delta: number): string {
+  const d = parseYmd(ymd)
+  d.setDate(d.getDate() + delta)
+  return formatLocalDay(d)
+}
+
+function lastDayOfMonth(anchor: string): string {
+  const d = parseYmd(monthAnchor(anchor))
+  d.setMonth(d.getMonth() + 1)
+  d.setDate(0)
+  return formatLocalDay(d)
 }
 
 /** Monday-first month grid cells (local dates). */
@@ -88,10 +128,43 @@ function temiWithDue(tree: TreeAccount[]): CalendarTema[] {
   })
 }
 
-export function CalendarView({ tree, onOpenTema, onBack }: Props) {
+function markersByDay(officeDays: OfficeDay[]): Map<string, DayMarker[]> {
+  const map = new Map<string, DayMarker[]>()
+  const push = (day: string, marker: DayMarker) => {
+    const list = map.get(day) ?? []
+    list.push(marker)
+    map.set(day, list)
+  }
+  for (const office of officeDays) {
+    const leaveAt = expectedLeaveAt(office.arrived_at)
+    push(office.day, {
+      kind: 'arrival',
+      officeDay: office,
+      at: office.arrived_at,
+    })
+    push(dayOfLocalDateTime(leaveAt), {
+      kind: 'leave',
+      officeDay: office,
+      at: leaveAt,
+    })
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => a.at.localeCompare(b.at))
+  }
+  return map
+}
+
+export function CalendarView({
+  tree,
+  tick = 0,
+  onOpenTema,
+  onChanged,
+  onBack,
+}: Props) {
   const today = formatLocalDay()
   const [anchor, setAnchor] = useState(() => monthAnchor(today))
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
 
   const dated = useMemo(() => temiWithDue(tree), [tree])
   const byDay = useMemo(() => {
@@ -105,6 +178,15 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
     return map
   }, [dated])
 
+  const officeDays = useMemo(() => {
+    void tick
+    const from = shiftDay(monthAnchor(anchor), -1)
+    const to = lastDayOfMonth(anchor)
+    return listOfficeDaysBetween(from, to)
+  }, [anchor, tick])
+
+  const officeByDay = useMemo(() => markersByDay(officeDays), [officeDays])
+
   const cells = useMemo(() => buildMonthCells(anchor), [anchor])
   const monthPrefix = anchor.slice(0, 7)
   const monthDated = dated.filter((t) => (t.due_at ?? '').startsWith(monthPrefix))
@@ -112,6 +194,14 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
     selectedDay && byDay.get(selectedDay)
       ? byDay.get(selectedDay)!
       : monthDated
+
+  const selectedOffice = selectedDay ? getOfficeDay(selectedDay) : null
+  const selectedMarkers = selectedDay
+    ? (officeByDay.get(selectedDay) ?? [])
+    : []
+  const selectedLeave = selectedOffice
+    ? expectedLeaveAt(selectedOffice.arrived_at)
+    : null
 
   return (
     <div className="pane calendar-pane">
@@ -184,27 +274,41 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
           </span>
         ))}
       </div>
-      <div className="cal-grid" role="grid" aria-label="Tema due dates">
+      <div className="cal-grid" role="grid" aria-label="Calendar">
         {cells.map((cell) => {
           const list = byDay.get(cell.day) ?? []
+          const markers = officeByDay.get(cell.day) ?? []
           const isToday = cell.day === today
           const isSelected = cell.day === selectedDay
+          const hasContent = list.length > 0 || markers.length > 0
           return (
             <button
               key={cell.key}
               type="button"
               role="gridcell"
-              className={`cal-cell${cell.muted ? ' muted-cell' : ''}${isToday ? ' is-today' : ''}${isSelected ? ' active' : ''}${list.length ? ' has-temi' : ''}`}
+              className={`cal-cell${cell.muted ? ' muted-cell' : ''}${isToday ? ' is-today' : ''}${isSelected ? ' active' : ''}${list.length ? ' has-temi' : ''}${markers.length ? ' has-office' : ''}`}
               onClick={() =>
                 setSelectedDay((prev) => (prev === cell.day ? null : cell.day))
               }
               aria-label={
-                list.length
-                  ? `${formatDate(cell.day)}, ${list.length} tema${list.length === 1 ? '' : 'i'}`
+                hasContent
+                  ? `${formatDate(cell.day)}, ${list.length} tema${list.length === 1 ? '' : 'i'}${markers.length ? `, office ${markers.map((m) => m.kind).join(' ')}` : ''}`
                   : formatDate(cell.day)
               }
             >
               <span className="cal-cell-day">{cell.label}</span>
+              {markers.length > 0 ? (
+                <ul className="cal-cell-office">
+                  {markers.map((m) => (
+                    <li key={`${m.kind}-${m.officeDay.day}`}>
+                      <span className={`cal-office-tag ${m.kind}`}>
+                        {m.kind === 'arrival' ? 'In' : 'Out'}{' '}
+                        {formatClock(m.at)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {list.length > 0 ? (
                 <ul className="cal-cell-temi">
                   {list.slice(0, 3).map((tema) => (
@@ -225,15 +329,15 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
                     <li className="cal-more muted small">+{list.length - 3}</li>
                   ) : null}
                 </ul>
-              ) : (
+              ) : markers.length === 0 ? (
                 <span className="cal-cell-empty" />
-              )}
+              ) : null}
             </button>
           )
         })}
       </div>
 
-      <section className="cal-day-list" aria-label="Temi for selection">
+      <section className="cal-day-list" aria-label="Day details">
         <div className="cal-day-list-head">
           <strong>
             {selectedDay
@@ -250,6 +354,86 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
             </button>
           ) : null}
         </div>
+
+        {selectedDay ? (
+          <div className="cal-office-panel">
+            <div className="cal-office-row">
+              <strong>Office</strong>
+              <div className="cal-office-actions">
+                {selectedOffice ? (
+                  <>
+                    <button
+                      type="button"
+                      className="ghost small"
+                      onClick={() => setEditOpen(true)}
+                    >
+                      Edit arrival
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost small"
+                      onClick={() => {
+                        deleteOfficeDay(selectedOffice.day)
+                        onChanged?.()
+                      }}
+                    >
+                      Clear
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => setEditOpen(true)}
+                  >
+                    Set arrival
+                  </button>
+                )}
+              </div>
+            </div>
+            {selectedOffice ? (
+              <ul className="cal-office-detail">
+                <li>
+                  <span className="cal-office-tag arrival">Arrival</span>
+                  <span>{formatDateTime(selectedOffice.arrived_at)}</span>
+                </li>
+                {selectedLeave ? (
+                  <li>
+                    <span className="cal-office-tag leave">Expected leave</span>
+                    <span>{formatDateTime(selectedLeave)}</span>
+                    {dayOfLocalDateTime(selectedLeave) !== selectedDay ? (
+                      <span className="muted small">
+                        ({dayOfLocalDateTime(selectedLeave)})
+                      </span>
+                    ) : null}
+                  </li>
+                ) : null}
+              </ul>
+            ) : selectedMarkers.length > 0 ? (
+              <ul className="cal-office-detail">
+                {selectedMarkers.map((m) => (
+                  <li key={`${m.kind}-${m.officeDay.day}`}>
+                    <span className={`cal-office-tag ${m.kind}`}>
+                      {m.kind === 'arrival' ? 'Arrival' : 'Expected leave'}
+                    </span>
+                    <span>{formatDateTime(m.at)}</span>
+                    {m.kind === 'leave' && m.officeDay.day !== selectedDay ? (
+                      <span className="muted small">
+                        (from {m.officeDay.day})
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">No office arrival for this day.</p>
+            )}
+            <p className="muted small cal-office-hint">
+              Leave = arrival + 9 hours · Calendar marker only (no time track).
+            </p>
+          </div>
+        ) : null}
+
         {dayList.length === 0 ? (
           <p className="empty-hint">
             {selectedDay
@@ -288,6 +472,30 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
           </ul>
         )}
       </section>
+
+      {editOpen && selectedDay ? (
+        <OfficeArrivalDialog
+          title={selectedOffice ? 'Edit office arrival' : 'Set office arrival'}
+          lead="Saved as a Calendar marker. Expected leave is arrival + 9 hours — not a time-track entry."
+          confirmLabel="Save"
+          initialArrivedAt={
+            selectedOffice?.arrived_at ??
+            `${selectedDay}T${defaultOfficeArrival().slice(11)}`
+          }
+          onCancel={() => setEditOpen(false)}
+          onConfirm={(arrivedAt) => {
+            const prevDay = selectedOffice?.day
+            const nextDay = dayOfLocalDateTime(arrivedAt)
+            upsertOfficeArrival(arrivedAt)
+            if (prevDay && prevDay !== nextDay) {
+              deleteOfficeDay(prevDay)
+            }
+            setEditOpen(false)
+            setSelectedDay(nextDay)
+            onChanged?.()
+          }}
+        />
+      ) : null}
     </div>
   )
 }
