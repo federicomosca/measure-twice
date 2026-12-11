@@ -23,6 +23,22 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.1.12',
+    date: '2026-12-11',
+    summary:
+      'GitHub repo rename to measure-twice; updater endpoints and release URLs follow.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Auto-updater and docs point at federicomosca/measure-twice (ex mtco).',
+      },
+      {
+        kind: 'improvement',
+        text: 'In-app release page / updater asset URLs use the new repository.',
+      },
+    ],
+  },
+  {
     version: '0.1.11',
     date: '2026-12-11',
     summary:
