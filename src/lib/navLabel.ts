@@ -19,7 +19,7 @@ export function navKey(sel: NavSelection): string {
 export function navTitle(sel: NavSelection): string {
   switch (sel.kind) {
     case 'home':
-      return 'Workspace'
+      return 'Home'
     case 'schematic':
       return 'Pickup'
     case 'pipeline':
