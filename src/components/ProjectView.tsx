@@ -5,6 +5,8 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
+import type { ItemListSortPref } from '../lib/itemListSortPref'
+import { sortItemsByField } from '../lib/itemSort'
 import {
   IconHotFlame,
   IconPlus,
@@ -14,6 +16,7 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
 } from './KindIcons'
+import { ItemListSortControls } from './ItemListSortControls'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
@@ -26,6 +29,8 @@ type Props = {
   accounts: Account[]
   temi: Array<Tema & { items: Item[] }>
   looseItems: Item[]
+  itemSort: ItemListSortPref
+  onItemSortChange: (next: ItemListSortPref) => void
   onBack: () => void
   backLabel?: string
   onOpenAccount?: () => void
@@ -65,6 +70,8 @@ export function ProjectView({
   accounts,
   temi,
   looseItems,
+  itemSort,
+  onItemSortChange,
   onBack,
   backLabel = 'Workspace',
   onOpenAccount,
@@ -92,13 +99,22 @@ export function ProjectView({
   const projectTrackedMs = sumTrackedMsForProject(project.id)
   /** Temi with ≥1 todo first; relative order otherwise preserved. */
   const sortedTemi = useMemo(() => {
-    return [...temi].sort((a, b) => {
-      const aOpen = a.items.some((i) => i.status === 'todo')
-      const bOpen = b.items.some((i) => i.status === 'todo')
-      if (aOpen === bOpen) return 0
-      return aOpen ? -1 : 1
-    })
-  }, [temi])
+    return [...temi]
+      .map((tema) => ({
+        ...tema,
+        items: sortItemsByField(tema.items, itemSort.field, itemSort.dir),
+      }))
+      .sort((a, b) => {
+        const aOpen = a.items.some((i) => i.status === 'todo')
+        const bOpen = b.items.some((i) => i.status === 'todo')
+        if (aOpen === bOpen) return 0
+        return aOpen ? -1 : 1
+      })
+  }, [temi, itemSort])
+  const sortedLooseItems = useMemo(
+    () => sortItemsByField(looseItems, itemSort.field, itemSort.dir),
+    [looseItems, itemSort],
+  )
   /** Expanded tema ids — all collapsed by default. */
   const [expandedTemi, setExpandedTemi] = useState<Record<string, boolean>>({})
 
@@ -247,6 +263,10 @@ export function ProjectView({
         />
       </label>
 
+      <div className="item-list-sort-bar">
+        <ItemListSortControls value={itemSort} onChange={onItemSortChange} />
+      </div>
+
       <section className="moc-section">
         <div className="section-head">
           <h2>Temi</h2>
@@ -348,11 +368,11 @@ export function ProjectView({
             Quick Item
           </button>
         </div>
-        {looseItems.length === 0 ? (
+        {sortedLooseItems.length === 0 ? (
           <p className="empty-hint">No Quick Items outside temi.</p>
         ) : (
           <ul className="moc-items flat">
-            {looseItems.map((item) => (
+            {sortedLooseItems.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <StatusMark

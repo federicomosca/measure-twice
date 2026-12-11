@@ -2646,6 +2646,22 @@ textarea {
   font-size: 0.8rem;
 }
 
+.item-list-sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin: 0.85rem 0 0;
+  flex-wrap: wrap;
+}
+
+.item-list-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
 .tema-item-groups {
   display: flex;
   flex-direction: column;
