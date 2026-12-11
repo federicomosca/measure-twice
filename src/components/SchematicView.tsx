@@ -194,18 +194,14 @@ function SchematicProject({
           ))}
         </div>
       )}
-      <ul className="moc-items flat schematic-items schematic-project-actions">
-        <li>
-          <button
-            type="button"
-            className="add-inline add-action"
-            onClick={() => onCreateTema(group.project.id)}
-          >
-            <IconPlus className="kind-icon" />
-            New Tema
-          </button>
-        </li>
-      </ul>
+      <button
+        type="button"
+        className="add-inline add-action schematic-new-tema"
+        onClick={() => onCreateTema(group.project.id)}
+      >
+        <IconPlus className="kind-icon" />
+        New Tema
+      </button>
     </article>
   )
 }

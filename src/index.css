@@ -730,9 +730,22 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   color: var(--accent);
 }
 
-.schematic-project-actions {
-  margin-top: 0.35rem;
-  padding-left: 0.25rem;
+/* Same horizontal indent as Tema titles (not nested under items). */
+.schematic-new-tema {
+  display: flex;
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.2rem 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.schematic-new-tema:hover {
+  background: var(--paper-2);
 }
 
 .schematic-items {
