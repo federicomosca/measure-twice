@@ -3737,12 +3737,25 @@ button.pane-crumb:hover {
   max-width: 320px;
 }
 
-/* Optgroup labels: Backend / Frontend in monospace (browser support varies). */
+/*
+ * Optgroup labels: BACKEND / FRONTEND — stronger ink weight + mono so groups
+ * read above the options (native popup styling still varies by OS/browser).
+ */
 .item-crm-artifact-row .prop-val select optgroup {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-style: normal;
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.item-crm-artifact-row .prop-val select optgroup option {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--ink-soft);
+  background: var(--paper);
 }
 
 .tema-notes-field {
