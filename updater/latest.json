@@ -1,19 +1,19 @@
 {
-  "version": "0.1.9",
+  "version": "0.1.10",
   "notes": "Windows desktop release of MTCO.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).",
-  "pub_date": "2026-12-05T11:53:13.590Z",
+  "pub_date": "2026-12-11T16:52:29.799Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFNpT3ZnM1NDOTFudlJWOHVQbHluR2JBTzZha09ObForRGlqaGZHT3FFMDdZc1d0OUFaMzJDYW1naEtlMGsxc0tIUXY5SURUNkdLU0pnWjBta0xDcHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDcxNTg4CWZpbGU6TVRDT18wLjEuOV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjkKd2hRdHN2dFd3bktYaFJMeSt5ZjZEZ0VEMmtMSVp0K1kva1hSZzkxL2ZGS1FZclFQMnl2aEtEN2tneGFaL0d0eDExeGE5dnEySXF3YjdMR2h3ZWVsQUE9PQo=",
-      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/836496142"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGRIUEQvdGxBTGI3NkV6SHpScTBmbW1PT1pNeCtZdlZNUFRxQmJLa1BLL0NVUktudGpBc3p4RnA2bEZCcGdNbzJHTW5YUFRPdU52VzduVEtQdnRjcHdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDA3OTQ0CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMApoMFhPZlhHMDFRbmxuNWFrcmRzWnZSa2xIZVh3eVp1dFJSazhWeUxpRVRaR1JrcE5jemZHbGN5aU5jVmFTYmtDTkpqYWVydjNheDUyaUFKZWw2cDlEdz09Cg==",
+      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/866303515"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFNpT3ZnM1NDOTFudlJWOHVQbHluR2JBTzZha09ObForRGlqaGZHT3FFMDdZc1d0OUFaMzJDYW1naEtlMGsxc0tIUXY5SURUNkdLU0pnWjBta0xDcHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDcxNTg4CWZpbGU6TVRDT18wLjEuOV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjkKd2hRdHN2dFd3bktYaFJMeSt5ZjZEZ0VEMmtMSVp0K1kva1hSZzkxL2ZGS1FZclFQMnl2aEtEN2tneGFaL0d0eDExeGE5dnEySXF3YjdMR2h3ZWVsQUE9PQo=",
-      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/836496142"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGRIUEQvdGxBTGI3NkV6SHpScTBmbW1PT1pNeCtZdlZNUFRxQmJLa1BLL0NVUktudGpBc3p4RnA2bEZCcGdNbzJHTW5YUFRPdU52VzduVEtQdnRjcHdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDA3OTQ0CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMApoMFhPZlhHMDFRbmxuNWFrcmRzWnZSa2xIZVh3eVp1dFJSazhWeUxpRVRaR1JrcE5jemZHbGN5aU5jVmFTYmtDTkpqYWVydjNheDUyaUFKZWw2cDlEdz09Cg==",
+      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/866303515"
     },
     "windows-x86_64-msi": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGVNY3Rlc1NGODFVeFFySkEzSmdmeWdxdXhRaFhKOXRCaEdWK0w3NEp4WUI3bGNsV1gzK0ozbXk5SmhKNlo5NmRiZkJWRTM5R3FTS25FVHJiaEVlandVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDcxNTg4CWZpbGU6TVRDT18wLjEuOV94NjRfZW4tVVMubXNpCXZlcnNpb246MC4xLjkKTHNUZk1jZE1mWDZaeGRHYnp6dFNpY2hySHhYNDlUcEhKblc3eTVmSjhBd0ozNzRROU9tVUU3bk5rdy9uaHpBcVRMQ0t1Y1VPZkZGd2pyajRBMXpBQkE9PQo=",
-      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/836496032"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFdRS3g0Uk95T1A3bkxmc3hsQkNOVlI5ZWttOEhsS2t0S0kzQUh1UHNiUXVCMWNkTkVtMGdqdlRPTkVTRGJBNG5QanQ0NmFXSGR2bHpVenRHK2JOd0E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDA3OTQ0CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTBfeDY0X2VuLVVTLm1zaQl2ZXJzaW9uOjAuMS4xMAp3THVtenRBQlZ6S3ZCbnZDeUE5TXpkaGh0djdxbWcxdCtoSTd5NjRoM1E1OTRJL1M5WnYyNldVQzFpU1VVbVZqTVVHckdyWGNWejg2MEJRYmwrZlVBZz09Cg==",
+      "url": "https://api.github.com/repos/federicomosca/mtco/releases/assets/866303380"
     }
   }
 }
