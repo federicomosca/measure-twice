@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to MTCO are documented here. The in-app **What’s new** screen reads the structured copy in `src/lib/changelogData.ts` — keep both in sync when cutting a release.
+All notable changes to Measure Twice are documented here. The in-app **What’s new** screen reads the structured copy in `src/lib/changelogData.ts` — keep both in sync when cutting a release.
+
+Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 

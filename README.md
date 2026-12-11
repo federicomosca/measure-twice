@@ -1,6 +1,11 @@
-# MTCO — Measure Twice Cut Once
+# Measure Twice
 
-App personale di lavoro (Slice 1): **Account → Progetto → Tema → Item**, con SQLite come source of truth. **UI in italiano.**
+Personal local-first work app (**Account → Project → Tema → Item**). Product UI name: **Measure Twice**. GitHub: [`federicomosca/measure-twice`](https://github.com/federicomosca/measure-twice).
+
+```bash
+git clone https://github.com/federicomosca/measure-twice.git
+cd measure-twice
+```
 
 ## Stack
 

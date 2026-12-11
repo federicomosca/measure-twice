@@ -5,7 +5,7 @@ build (`TAURI_SIGNING_PRIVATE_KEY` GitHub Actions secret).
 
 The desktop app reads:
 
-`https://raw.githubusercontent.com/federicomosca/mtco/main/updater/latest.json`
+`https://raw.githubusercontent.com/federicomosca/measure-twice/main/updater/latest.json`
 
 (and falls back to the GitHub Releases `latest.json` asset).
 
