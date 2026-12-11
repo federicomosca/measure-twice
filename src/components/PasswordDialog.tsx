@@ -109,7 +109,7 @@ export function PasswordDialog({
           submit()
         }}
       >
-        {unlockGate ? <div className="boot-brand">MTCO</div> : null}
+        {unlockGate ? <div className="boot-brand">Measure Twice</div> : null}
         <h2 id="password-dialog-title">{title}</h2>
         <p className="muted small password-dialog-lead">{copy.lead}</p>
         <label>

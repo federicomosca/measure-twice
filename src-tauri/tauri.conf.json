@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MTCO",
+  "productName": "Measure Twice",
   "version": "0.1.9",
   "identifier": "com.federicomosca.mtco",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "MTCO",
+        "title": "Measure Twice",
         "width": 1280,
         "height": 800,
         "minWidth": 960,
@@ -42,7 +42,7 @@
         "installMode": "currentUser"
       }
     },
-    "shortDescription": "MTCO — Measure Twice Cut Once",
+    "shortDescription": "Measure Twice — cut once",
     "longDescription": "Personal local-first work app for accounts, projects, temi, items, SAL, time, and notes. Data stays on this PC only."
   },
   "plugins": {
