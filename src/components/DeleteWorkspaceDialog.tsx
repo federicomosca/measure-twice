@@ -37,7 +37,9 @@ export function DeleteWorkspaceDialog({
     return () => window.removeEventListener('keydown', onKey)
   }, [busy, onCancel])
 
-  const nameMatches = typedName === workspaceName
+  // Modal label CSS uppercases the name; accept typed input case-insensitively.
+  const nameMatches =
+    typedName.toLowerCase() === workspaceName.toLowerCase()
   const passwordOk = !encrypted || password.length > 0
   const canSubmit = nameMatches && passwordOk && !busy
 
