@@ -219,6 +219,8 @@ export default function App() {
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
+  /** Forward stack for Alt+Right after Alt+Left (cleared on fresh navigate). */
+  const navForwardRef = useRef<NavSelection[]>([])
   const selectionRef = useRef<NavSelection>(selection)
   selectionRef.current = selection
   const importFileRef = useRef<HTMLInputElement>(null)
@@ -239,6 +241,7 @@ export default function App() {
     setActiveWorkspaceIdState(workspaceId)
     setWorkspaces(listWorkspaces())
     navHistoryRef.current = []
+    navForwardRef.current = []
     setNavHistoryLen(0)
     selectionRef.current = { kind: 'schematic' }
     setSelection({ kind: 'schematic' })
@@ -398,6 +401,7 @@ const handleRenameWorkspace = useCallback(
       const curr = selectionRef.current
       if (navKey(curr) === navKey(next)) return
       navHistoryRef.current = [...navHistoryRef.current, curr]
+      navForwardRef.current = []
       setNavHistoryLen(navHistoryRef.current.length)
       selectionRef.current = next
       setSelection(next)
@@ -409,6 +413,7 @@ const handleRenameWorkspace = useCallback(
   const replaceNav = useCallback(
     (next: NavSelection) => {
       clearWhatsNewIfOpen()
+      navForwardRef.current = []
       selectionRef.current = next
       setSelection(next)
     },
@@ -424,9 +429,22 @@ const handleRenameWorkspace = useCallback(
     }
     const prev = stack[stack.length - 1]!
     navHistoryRef.current = stack.slice(0, -1)
+    navForwardRef.current = [...navForwardRef.current, selectionRef.current]
     setNavHistoryLen(navHistoryRef.current.length)
     selectionRef.current = prev
     setSelection(prev)
+  }, [])
+
+  /** Redo a view popped by goBack (Alt+Right). */
+  const goForward = useCallback(() => {
+    const stack = navForwardRef.current
+    if (stack.length === 0) return
+    const next = stack[stack.length - 1]!
+    navForwardRef.current = stack.slice(0, -1)
+    navHistoryRef.current = [...navHistoryRef.current, selectionRef.current]
+    setNavHistoryLen(navHistoryRef.current.length)
+    selectionRef.current = next
+    setSelection(next)
   }, [])
 
   const historyBackLabel =
@@ -572,6 +590,7 @@ const handleRenameWorkspace = useCallback(
       const sal = migrateLeftoverSalProjects()
       refresh()
       navHistoryRef.current = []
+      navForwardRef.current = []
       setNavHistoryLen(0)
       replaceNav({ kind: 'schematic' })
       if (isDesktopApp()) {
@@ -722,6 +741,8 @@ const handleRenameWorkspace = useCallback(
       }
       setQuickSwitcherOpen((open) => !open)
     },
+    onNavBack: () => goBack(),
+    onNavForward: () => goForward(),
   })
 
   const todayDailyNote = useMemo(() => {
@@ -1096,7 +1117,22 @@ const handleRenameWorkspace = useCallback(
                   <kbd>Alt</kbd>+<kbd>C</kbd> Calendar
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>O</kbd> Quick switcher
+                  <kbd>Alt</kbd>+<kbd>E</kbd> Quick switcher
+                </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> back / forward
+                </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>B</kbd> checkbox
+                </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>U</kbd> bullet list
+                </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>O</kbd> numbered list
+                </li>
+                <li>
+                  <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> move line
                 </li>
               </ul>
             </div>
