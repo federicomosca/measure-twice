@@ -165,6 +165,8 @@ function migrateSchema(database: Database): void {
   ensureTemaStageColumn(database)
   migrateTemaStagesFromItems(database)
   ensureTemaDueAtColumn(database)
+  ensureTemaTypeColumn(database)
+  expandItemTypeAllowAnalysis(database)
   try {
     database.run(
       `ALTER TABLE accounts ADD COLUMN color TEXT NOT NULL DEFAULT '#3d6ea8'`,
@@ -214,6 +216,78 @@ function ensureTemaDueAtColumn(database: Database): void {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)')
   } catch {
     /* ignore */
+  }
+}
+
+/** Optional Tema type (Bug fix / Evo / CR / Analysis / Mixed). */
+function ensureTemaTypeColumn(database: Database): void {
+  if (!tableHasColumn(database, 'temi', 'tema_type')) {
+    database.run('ALTER TABLE temi ADD COLUMN tema_type TEXT')
+  }
+}
+
+/**
+ * Fresh schemas CHECK item_type without 'analysis'. Rebuild once so Analysis inserts work.
+ * DBs that got item_type via ALTER (no CHECK) are unchanged but still flagged.
+ */
+function expandItemTypeAllowAnalysis(database: Database): void {
+  const FLAG = 'item_type_analysis_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'items', 'item_type')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    database.run(`PRAGMA foreign_keys = OFF`)
+    database.run(`
+      CREATE TABLE items__type_v2 (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        tema_id TEXT REFERENCES temi(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
+        item_type TEXT CHECK (
+          item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr', 'analysis')
+        ),
+        crm_artifact TEXT,
+        priority INTEGER NOT NULL DEFAULT 2,
+        source_item_id TEXT,
+        start_at TEXT,
+        end_at TEXT,
+        due_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `)
+    database.run(`
+      INSERT INTO items__type_v2 (
+        id, project_id, tema_id, title, body, status,
+        item_type, crm_artifact, priority, source_item_id,
+        start_at, end_at, due_at, created_at, updated_at
+      )
+      SELECT
+        id, project_id, tema_id, title, body, status,
+        item_type, crm_artifact, priority, source_item_id,
+        start_at, end_at, due_at, created_at, updated_at
+      FROM items
+    `)
+    database.run(`DROP TABLE items`)
+    database.run(`ALTER TABLE items__type_v2 RENAME TO items`)
+    database.run(`CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id)`)
+    database.run(`CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id)`)
+    database.run(`CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`)
+    database.run(`PRAGMA foreign_keys = ON`)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    try {
+      database.run(`PRAGMA foreign_keys = ON`)
+    } catch {
+      /* ignore */
+    }
+    /* ignore — already migrated or incompatible dump */
   }
 }
 

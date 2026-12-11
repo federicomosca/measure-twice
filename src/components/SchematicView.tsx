@@ -6,7 +6,7 @@ import {
   type SchematicTemaSection,
 } from '../db/queries'
 import { IconPlus } from './KindIcons'
-import { ItemTypeTag } from './ItemTypeTag'
+import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -192,10 +192,14 @@ function SchematicTemaBlock({
           className="schematic-tema-heading schematic-tema-link"
           onClick={() => onOpenTema(section.temaId!)}
         >
+          <TemaTypeTag type={section.temaType} />
           {section.temaTitle}
         </button>
       ) : (
-        <h3 className="schematic-tema-heading">{section.temaTitle}</h3>
+        <h3 className="schematic-tema-heading">
+          <TemaTypeTag type={section.temaType} />
+          {section.temaTitle}
+        </h3>
       )}
       <ul className="moc-items flat schematic-items">
         {section.openItems.map((item) => (

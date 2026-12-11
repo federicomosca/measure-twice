@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS temi (
   title TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
   stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
+  tema_type TEXT CHECK (
+    tema_type IS NULL OR tema_type IN ('bug_fix', 'evo', 'cr', 'analysis', 'mixed')
+  ),
   /** Local calendar day YYYY-MM-DD when set. */
   due_at TEXT,
   created_at TEXT NOT NULL,
@@ -44,7 +47,9 @@ CREATE TABLE IF NOT EXISTS items (
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
-  item_type TEXT CHECK (item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr')),
+  item_type TEXT CHECK (
+    item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr', 'analysis')
+  ),
   crm_artifact TEXT CHECK (
     crm_artifact IS NULL OR crm_artifact IN (
       'plugin',

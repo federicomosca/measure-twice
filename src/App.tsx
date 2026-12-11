@@ -43,7 +43,7 @@ import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
-import { ItemTypeTag } from './components/ItemTypeTag'
+import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
@@ -152,6 +152,7 @@ import {
   loadTemaNotesOpenPref,
   saveTemaNotesOpenPref,
 } from './lib/temaNotesOpenPref'
+import { TEMA_TYPES } from './lib/itemType'
 
 type DialogState = ShortcutCreate | null
 
@@ -1715,6 +1716,34 @@ const handleRenameWorkspace = useCallback(
                       }}
                     />
                     {s.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div
+              className="prop-row tema-type-row"
+              role="group"
+              aria-label="Type"
+            >
+              <div className="prop-key">type</div>
+              <div className="prop-val">
+                {TEMA_TYPES.map((t) => (
+                  <label key={t.value} className="check item-type-option">
+                    <input
+                      type="checkbox"
+                      checked={selectedTema.tema_type === t.value}
+                      onChange={() => {
+                        updateTema(selectedTema.id, {
+                          tema_type:
+                            selectedTema.tema_type === t.value
+                              ? null
+                              : t.value,
+                        })
+                        refresh()
+                      }}
+                    />
+                    <TemaTypeIcon type={t.value} />
+                    {t.label}
                   </label>
                 ))}
               </div>

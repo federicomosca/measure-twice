@@ -6,8 +6,14 @@ export type ItemPriority = 1 | 2 | 3
 /** Tema lifecycle stage: sviluppo → collaudo → produzione (Pipeline DEV/UAT). */
 export type TemaStage = 'sviluppo' | 'collaudo' | 'produzione'
 
-/** Work kind — UI: Bug fix / Evo / CR. */
-export type ItemType = 'bug_fix' | 'evo' | 'cr'
+/** Work kind — UI: Bug fix / Evo / CR / Analysis. */
+export type ItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'
+
+/**
+ * Tema work kind — same set as Item, plus Mixed when child item types diverge.
+ * null = unset (optional).
+ */
+export type TemaType = ItemType | 'mixed'
 
 /** Dynamics CRM solution artifact on an Item (CRM projects only). */
 export type CrmArtifact =
@@ -104,6 +110,11 @@ export type Tema = {
   notes: string
   /** null = unset; drives Pipeline DEV/UAT. */
   stage: TemaStage | null
+  /**
+   * null = unset; bug_fix | evo | cr | analysis | mixed.
+   * Non-mixed types default new child items; divergence → mixed.
+   */
+  tema_type: TemaType | null
   /** Local calendar day YYYY-MM-DD when set; shown on Calendar. */
   due_at: string | null
   created_at: string
@@ -117,7 +128,7 @@ export type Item = {
   title: string
   body: string
   status: ItemStatus
-  /** null = unset; bug_fix | evo | cr. */
+  /** null = unset; bug_fix | evo | cr | analysis. */
   item_type: ItemType | null
   /** null = unset; CRM artifact kind (hidden when project.crm is false). */
   crm_artifact: CrmArtifact | null

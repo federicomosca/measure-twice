@@ -1,6 +1,7 @@
 import type { Item, Tema, TemaStage, TreeAccount } from '../db/types'
 import { compareItems, sortItems } from '../lib/itemSort'
 import { IconTema } from './KindIcons'
+import { TemaTypeTag } from './ItemTypeTag'
 
 type Props = {
   tree: TreeAccount[]
@@ -87,7 +88,10 @@ export function PipelineView({ tree, onOpenTema, onBack }: Props) {
                     <button type="button" onClick={() => onOpenTema(tema.id)}>
                       <IconTema className="kind-icon" />
                       <span className="pipeline-item-text">
-                        <strong>{tema.title}</strong>
+                        <strong>
+                          <TemaTypeTag type={tema.tema_type} />
+                          {tema.title}
+                        </strong>
                         <span className="muted small">
                           {tema.accountName} · {tema.projectName}
                         </span>

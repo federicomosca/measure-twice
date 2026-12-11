@@ -31,7 +31,7 @@ import {
   IconUpdateAvailable,
   IconWorkspace,
 } from './KindIcons'
-import { ItemTypeTag } from './ItemTypeTag'
+import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import type { WorkspaceMeta } from '../lib/workspaces'
 
@@ -271,7 +271,10 @@ function ProjectBranch({
                     onClick={() => selectAndToggle('tema', tema.id)}
                   >
                     <IconTema className="kind-icon" />
-                    <span className="tree-label">{tema.title}</span>
+                    <span className="tree-label">
+                      <TemaTypeTag type={tema.tema_type} />
+                      {tema.title}
+                    </span>
                   </button>
                   <button
                     type="button"
