@@ -11,14 +11,14 @@ const LABELS: Record<string, string> = {
 
 type Props = {
   status: string
-  /** Priority level 1|2|3 — diamond shown for todo items. */
+  /** Priority level 1|2|3 — list diamond only when priority is 1 (todo). */
   priority?: ItemPriority
   className?: string
 }
 
 /**
- * Item status mark — status circle + priority diamond (todo only).
- * No concentric rings; diamonds replace the old ring UX.
+ * Item status mark — status circle + priority diamond.
+ * List badge only for priority 1 (top); 2/3 stay editable on the item page.
  */
 export function StatusMark({
   status,
@@ -26,7 +26,7 @@ export function StatusMark({
   className,
 }: Props) {
   const key = status in LABELS ? status : 'todo'
-  const showPriority = key === 'todo'
+  const showPriority = key === 'todo' && priority === 1
   const label = showPriority
     ? `${LABELS[key]}, priority ${priorityLabel(priority)}`
     : LABELS[key]
