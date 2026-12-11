@@ -39,17 +39,52 @@ function headingLevel(el: Element | null): 1 | 2 | 3 | 0 {
   return 0
 }
 
-function ensureCheckboxPrefix(li: HTMLElement) {
-  const text = li.textContent ?? ''
-  if (CHECKBOX_PREFIX_RE.test(text)) return
-  const prefix = document.createTextNode('[ ] ')
-  li.insertBefore(prefix, li.firstChild)
+function placeCaretAfter(node: Node) {
   const range = document.createRange()
-  range.setStart(prefix, prefix.length)
+  range.setStartAfter(node)
   range.collapse(true)
   const sel = window.getSelection()
   sel?.removeAllRanges()
   sel?.addRange(range)
+}
+
+/** Insert a real checkbox input (not literal "[ ]" text) on a list item. */
+function ensureCheckbox(li: HTMLElement) {
+  const existing = Array.from(li.childNodes).find(
+    (n) =>
+      n.nodeType === Node.ELEMENT_NODE &&
+      (n as HTMLElement).tagName === 'INPUT' &&
+      (n as HTMLInputElement).type === 'checkbox',
+  )
+  if (existing) {
+    placeCaretAfter(existing)
+    return
+  }
+
+  // Strip legacy literal "[ ]" / "[x]" text prefix if present.
+  const first = li.firstChild
+  if (first?.nodeType === Node.TEXT_NODE) {
+    const t = first.textContent ?? ''
+    const m = t.match(CHECKBOX_PREFIX_RE)
+    if (m) {
+      first.textContent = t.slice(m[0].length)
+      if (first.textContent === '') li.removeChild(first)
+    }
+  }
+
+  const input = document.createElement('input')
+  input.type = 'checkbox'
+  input.className = 'task-list-item-checkbox'
+  input.contentEditable = 'false'
+  li.classList.add('task-list-item')
+  li.dataset.checked = 'false'
+  li.insertBefore(input, li.firstChild)
+
+  // Keep a text node after the checkbox so the caret has somewhere to go.
+  if (!input.nextSibling || input.nextSibling.nodeType !== Node.TEXT_NODE) {
+    li.insertBefore(document.createTextNode('\u00a0'), input.nextSibling)
+  }
+  placeCaretAfter(input)
 }
 
 function insertCheckboxList(root: HTMLElement) {
@@ -57,7 +92,7 @@ function insertCheckboxList(root: HTMLElement) {
   const sel = window.getSelection()
   if (!sel || !sel.rangeCount) return
   const li = closestBlock(sel.anchorNode, root)
-  if (li && li.tagName === 'LI') ensureCheckboxPrefix(li)
+  if (li && li.tagName === 'LI') ensureCheckbox(li)
 }
 
 function placeCaretIn(el: HTMLElement, atEnd = false) {
@@ -238,10 +273,16 @@ export function NotesEditor({
   }
 
   const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const t = e.target
+    if (t instanceof HTMLInputElement && t.type === 'checkbox') {
+      // Keep focus/caret in the editor; let the real click toggle the input.
+      e.preventDefault()
+      return
+    }
+
     const root = ref.current
     if (!root) return
-    const target = e.target as Node | null
-    const block = closestBlock(target, root)
+    const block = closestBlock(t as Node | null, root)
     if (!block || !HEADING_TAGS.has(block.tagName)) return
 
     const rect = block.getBoundingClientRect()
@@ -250,6 +291,18 @@ export function NotesEditor({
     e.preventDefault()
     e.stopPropagation()
     toggleHeadingFold(block)
+  }
+
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+    const t = e.target
+    if (!(t instanceof HTMLInputElement) || t.type !== 'checkbox') return
+    e.stopPropagation()
+    const li = t.closest('li')
+    if (li) {
+      li.dataset.checked = t.checked ? 'true' : 'false'
+      li.classList.add('task-list-item')
+    }
+    emit()
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -302,7 +355,7 @@ export function NotesEditor({
         const root = ref.current
         if (!root) return
         if (block?.tagName === 'LI') {
-          ensureCheckboxPrefix(block)
+          ensureCheckbox(block)
         } else {
           insertCheckboxList(root)
         }
@@ -362,8 +415,9 @@ export function NotesEditor({
         emit()
       }}
       onInput={emit}
-      onKeyDown={onKeyDown}
       onMouseDown={onMouseDown}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       suppressContentEditableWarning
     />
   )
