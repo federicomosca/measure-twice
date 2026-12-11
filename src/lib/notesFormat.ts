@@ -1,4 +1,4 @@
-/** Minimal markdown ↔ HTML for note lists (Obsidian-like dashes → real lists). */
+/** Minimal markdown ↔ HTML for note lists and headings (Obsidian-like). */
 
 function escapeHtml(s: string): string {
   return s
@@ -16,9 +16,11 @@ function unescapeHtml(s: string): string {
 }
 
 const LIST_RE = /^(\s*)([-*]|\d+\.)\s+(.*)$/
+const HEADING_RE = /^(#{1,3})\s+(.*)$/
 
 type Block =
   | { type: 'p'; text: string }
+  | { type: 'h'; level: 1 | 2 | 3; text: string }
   | { type: 'li'; indent: number; ordered: boolean; text: string }
 
 function parseBlocks(md: string): Block[] {
@@ -35,6 +37,13 @@ function parseBlocks(md: string): Block[] {
   for (const line of lines) {
     if (line.trim() === '') {
       flushPara()
+      continue
+    }
+    const heading = line.match(HEADING_RE)
+    if (heading) {
+      flushPara()
+      const level = heading[1].length as 1 | 2 | 3
+      blocks.push({ type: 'h', level, text: heading[2] })
       continue
     }
     const m = line.match(LIST_RE)
@@ -74,7 +83,7 @@ function renderListHtml(
   return { html, next: i }
 }
 
-/** Convert note markdown (with `-` lists) to editable HTML. */
+/** Convert note markdown (with `-` lists and `#` headings) to editable HTML. */
 export function notesMarkdownToHtml(md: string): string {
   if (!md.trim()) return '<p><br></p>'
   const blocks = parseBlocks(md)
@@ -85,6 +94,11 @@ export function notesMarkdownToHtml(md: string): string {
     if (b.type === 'p') {
       const paras = b.text.split('\n')
       for (const p of paras) parts.push(`<p>${escapeHtml(p) || '<br>'}</p>`)
+      i += 1
+      continue
+    }
+    if (b.type === 'h') {
+      parts.push(`<h${b.level}>${escapeHtml(b.text) || '<br>'}</h${b.level}>`)
       i += 1
       continue
     }
@@ -102,6 +116,13 @@ export function notesMarkdownToHtml(md: string): string {
   return parts.join('') || '<p><br></p>'
 }
 
+function headingLevel(tag: string): 1 | 2 | 3 | 0 {
+  if (tag === 'h1') return 1
+  if (tag === 'h2') return 2
+  if (tag === 'h3') return 3
+  return 0
+}
+
 function serializeNode(node: Node, indent: number): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return unescapeHtml(node.textContent ?? '')
@@ -111,6 +132,16 @@ function serializeNode(node: Node, indent: number): string {
   const tag = el.tagName.toLowerCase()
 
   if (tag === 'br') return '\n'
+
+  const level = headingLevel(tag)
+  if (level) {
+    const inner = Array.from(el.childNodes)
+      .map((c) => serializeNode(c, indent))
+      .join('')
+      .replace(/\n+/g, ' ')
+      .trim()
+    return `${'#'.repeat(level)} ${inner}\n\n`
+  }
 
   if (tag === 'p' || tag === 'div') {
     const inner = Array.from(el.childNodes)
