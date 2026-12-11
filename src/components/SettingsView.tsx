@@ -385,8 +385,9 @@ export function SettingsView({
             <>
               Each workspace is a separate local vault (sql.js dump under
               AppData <code>workspaces/&lt;id&gt;</code>). Nothing is synced to
-              the cloud. Switch, create, rename, or delete workspaces from the
-              sidebar Workspace button (deleting removes that vault; at least one
+              the cloud.               Switch, create, rename, or delete workspaces from the
+              sidebar Workspace button (delete asks you to type the name, and the
+              encryption password when the vault is encrypted; at least one
               workspace must remain). Browser (Vite) localStorage is a separate
               store — use Export/Import to move data.
             </>
@@ -396,8 +397,9 @@ export function SettingsView({
               <code>localStorage</code> key{' '}
               <code>{getStorageKey()}</code> — not IndexedDB). Registry:{' '}
               <code>mtco.workspaces.v1</code>. Switch, create, rename, or delete
-              from the sidebar Workspace button (delete wipes that vault; you cannot
-              remove the last workspace). Origin matters:{' '}
+              from the sidebar Workspace button (delete requires typing the name,
+              plus the encryption password when encrypted; you cannot remove the
+              last workspace). Origin matters:{' '}
               <code>http://127.0.0.1:5173</code> ≠{' '}
               <code>http://localhost:5173</code>. Use Export for a{' '}
               <code>.b64</code> dump you can Import in the desktop app.
@@ -427,9 +429,9 @@ export function SettingsView({
         <h2 style={{ marginTop: '1.25rem' }}>Encrypt data</h2>
         <p className="muted small">
           Encrypt this workspace at rest with a password (PBKDF2 + AES-GCM).
-          Only salt and a verifier are stored — never the password. Unlock on
-          launch when encryption is on. There is no recovery without the
-          password.
+          Only salt and a verifier are stored — never the password. Unlock,
+          export/import, and delete of an encrypted workspace require the
+          password. There is no recovery without it.
         </p>
         <label
           className={`settings-option ${encrypted ? 'on' : ''}`}
