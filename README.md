@@ -43,7 +43,7 @@ Release installers are attached to GitHub Releases when a `v*` tag is pushed (se
 - Stato: da fare | fatto | sospeso; stadio: sviluppo | collaudo | produzione; priorità
 - **Esporta Markdown** (download `.md`)
 - Reimposta seed demo dalla home
-- Scorciatoie: `Alt+K` tema, `Alt+I` item, `Alt+P` progetto, `Alt+A` account, `Alt+O` quick switcher (evita Ctrl/Cmd+O/P del browser)
+- Scorciatoie: `Alt+K` tema, `Alt+I` item, `Alt+P` Pickup, `Alt+A` account, `Alt+O` quick switcher (evita Ctrl/Cmd+O/P del browser); nuovo progetto solo da icona sidebar
 - UI essenziale stile Obsidian (pannello Proprietà) + toggle tema **Chiaro/Scuro**
 
 ## Slice 2 (grafo)
