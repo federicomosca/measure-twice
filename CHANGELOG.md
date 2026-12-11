@@ -6,6 +6,13 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 0.1.12 — 2026-12-11
+
+GitHub repo rename to `measure-twice`; updater endpoints and release URLs follow.
+
+- **Improved** Auto-updater and docs point at `federicomosca/measure-twice` (ex `mtco`).
+- **Improved** In-app release page / updater asset URLs use the new repository.
+
 ## 0.1.11 — 2026-12-11
 
 Workspaces page, note editor polish, timer UX, and local-time fixes.
