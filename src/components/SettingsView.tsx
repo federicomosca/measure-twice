@@ -385,9 +385,9 @@ export function SettingsView({
             <>
               Each workspace is a separate local vault (sql.js dump under
               AppData <code>workspaces/&lt;id&gt;</code>). Nothing is synced to
-              the cloud.               Switch, create, rename, or delete workspaces from the
-              sidebar Workspace button (delete asks you to type the name, and the
-              encryption password when the vault is encrypted; at least one
+              the cloud. Switch, create, rename, delete, or encrypt vaults on the
+              Workspaces page (sidebar Workspace button; delete asks you to type
+              the name, and the encryption password when encrypted; at least one
               workspace must remain). Browser (Vite) localStorage is a separate
               store — use Export/Import to move data.
             </>
@@ -396,10 +396,10 @@ export function SettingsView({
               Each workspace is a separate vault in this browser (
               <code>localStorage</code> key{' '}
               <code>{getStorageKey()}</code> — not IndexedDB). Registry:{' '}
-              <code>mtco.workspaces.v1</code>. Switch, create, rename, or delete
-              from the sidebar Workspace button (delete requires typing the name,
-              plus the encryption password when encrypted; you cannot remove the
-              last workspace). Origin matters:{' '}
+              <code>mtco.workspaces.v1</code>. Switch, create, rename, delete, or
+              encrypt on the Workspaces page (sidebar Workspace button; delete
+              requires typing the name, plus the encryption password when
+              encrypted; you cannot remove the last workspace). Origin matters:{' '}
               <code>http://127.0.0.1:5173</code> ≠{' '}
               <code>http://localhost:5173</code>. Use Export for a{' '}
               <code>.b64</code> dump you can Import in the desktop app.

@@ -36,6 +36,7 @@ import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
 import { HomeView } from './components/HomeView'
+import { WorkspacesView } from './components/WorkspacesView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemListSortControls } from './components/ItemListSortControls'
@@ -264,29 +265,32 @@ export default function App() {
     setTick((t) => t + 1)
   }, [])
 
-  const reloadWorkspaceUi = useCallback((workspaceId: string) => {
-    setActiveWorkspaceIdState(workspaceId)
-    setWorkspaces(listWorkspaces())
-    navHistoryRef.current = []
-    navForwardRef.current = []
-    setNavHistoryLen(0)
-    selectionRef.current = { kind: 'schematic' }
-    setSelection({ kind: 'schematic' })
-    setDialog(null)
-    setDeletePrompt(null)
-    setWorkspaceDialogOpen(false)
-    setRenameWorkspaceId(null)
-    setDeleteWorkspacePrompt(null)
-    setDeleteWorkspaceError(null)
-    setNoteFocusBody(false)
-    setQuickSwitcherOpen(false)
-    officeArrivalSkippedRef.current = false
-    setOfficeArrivalOpen(false)
-    repairImportedAccounts()
-    migrateLeftoverSalProjects()
-    setTree(listTree())
-    setTick((t) => t + 1)
-  }, [])
+  const reloadWorkspaceUi = useCallback(
+    (workspaceId: string, nextNav: NavSelection = { kind: 'schematic' }) => {
+      setActiveWorkspaceIdState(workspaceId)
+      setWorkspaces(listWorkspaces())
+      navHistoryRef.current = []
+      navForwardRef.current = []
+      setNavHistoryLen(0)
+      selectionRef.current = nextNav
+      setSelection(nextNav)
+      setDialog(null)
+      setDeletePrompt(null)
+      setWorkspaceDialogOpen(false)
+      setRenameWorkspaceId(null)
+      setDeleteWorkspacePrompt(null)
+      setDeleteWorkspaceError(null)
+      setNoteFocusBody(false)
+      setQuickSwitcherOpen(false)
+      officeArrivalSkippedRef.current = false
+      setOfficeArrivalOpen(false)
+      repairImportedAccounts()
+      migrateLeftoverSalProjects()
+      setTree(listTree())
+      setTick((t) => t + 1)
+    },
+    [],
+  )
 
   const showFlash = useCallback((message: string, openPath?: string) => {
     if (flashTimerRef.current != null) {
@@ -317,7 +321,12 @@ export default function App() {
           setUnlockError(null)
           return
         }
-        reloadWorkspaceUi(id)
+        // Stay on Workspaces when switching from that page.
+        const stayOnWorkspaces =
+          selectionRef.current.kind === 'workspaces'
+            ? ({ kind: 'workspaces' } as const)
+            : undefined
+        reloadWorkspaceUi(id, stayOnWorkspaces)
         setLocked(false)
         setReady(true)
         const name =
@@ -343,7 +352,7 @@ export default function App() {
       try {
         const meta = createWorkspace(name)
         await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
-        reloadWorkspaceUi(meta.id)
+        reloadWorkspaceUi(meta.id, { kind: 'workspaces' })
         showFlash(`Created workspace “${meta.name}”`)
       } catch (e) {
         const msg =
@@ -415,12 +424,16 @@ const handleRenameWorkspace = useCallback(
 
         setDeleteWorkspacePrompt(null)
         const wasActive = id === activeWorkspaceId
+        const stayOnWorkspaces =
+          selectionRef.current.kind === 'workspaces'
+            ? ({ kind: 'workspaces' } as const)
+            : undefined
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
           // Switch away before wiping the active vault.
           await switchDatabaseWorkspace(nextActiveId, { seedIfEmpty: false })
           await wipeWorkspaceVault(id)
-          reloadWorkspaceUi(nextActiveId)
+          reloadWorkspaceUi(nextActiveId, stayOnWorkspaces)
         } else {
           await wipeWorkspaceVault(id)
           setWorkspaces(listWorkspaces())
@@ -951,28 +964,6 @@ const handleRenameWorkspace = useCallback(
         onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
         onOpenImportExport={() => setImportExportOpen(true)}
-        workspaces={workspaces}
-        activeWorkspaceId={activeWorkspaceId}
-        onSwitchWorkspace={(id) => {
-          void handleSwitchWorkspace(id)
-        }}
-        onCreateWorkspace={() => setWorkspaceDialogOpen(true)}
-        onRenameWorkspace={(id) => setRenameWorkspaceId(id)}
-        onDeleteWorkspace={(id) => {
-          const w = workspaces.find((x) => x.id === id)
-          if (!w) return
-          if (workspaces.length <= 1) {
-            showFlash('Create another workspace before deleting this one')
-            return
-          }
-          setDeleteWorkspaceError(null)
-          setDeleteWorkspacePrompt({
-            id: w.id,
-            name: w.name,
-            encrypted: isWorkspaceEncrypted(w.id),
-          })
-        }}
-        workspaceBusy={workspaceBusy}
         updateAvailableVersion={availableUpdate?.version ?? null}
         onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
       />
@@ -1123,6 +1114,37 @@ const handleRenameWorkspace = useCallback(
               }
               showFlash(bits.join(' · '))
             }}
+          />
+        )}
+
+        {selection.kind === 'workspaces' && (
+          <WorkspacesView
+            key={activeWorkspaceId}
+            workspaces={workspaces}
+            activeId={activeWorkspaceId}
+            busy={workspaceBusy}
+            backLabel={historyBackLabel ?? 'Home'}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onSwitch={(id) => {
+              void handleSwitchWorkspace(id)
+            }}
+            onCreate={() => setWorkspaceDialogOpen(true)}
+            onRename={(id) => setRenameWorkspaceId(id)}
+            onDelete={(id) => {
+              const w = workspaces.find((x) => x.id === id)
+              if (!w) return
+              if (workspaces.length <= 1) {
+                showFlash('Create another workspace before deleting this one')
+                return
+              }
+              setDeleteWorkspaceError(null)
+              setDeleteWorkspacePrompt({
+                id: w.id,
+                name: w.name,
+                encrypted: isWorkspaceEncrypted(w.id),
+              })
+            }}
+            onOpenImportExport={() => setImportExportOpen(true)}
           />
         )}
 

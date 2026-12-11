@@ -385,6 +385,47 @@ a {
   background: var(--line);
 }
 
+.workspaces-lead {
+  margin: 0 0 0.85rem;
+  max-width: 40rem;
+}
+
+.workspaces-active {
+  margin: 0 0 0.75rem;
+}
+
+.workspaces-list-section h2 {
+  margin: 0 0 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.workspaces-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  max-width: 28rem;
+}
+
+.workspaces-page-list .workspace-switcher-row {
+  min-height: 2rem;
+}
+
+.workspaces-page-list .workspace-switcher-item {
+  font-size: 0.88rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.workspaces-encrypt-section {
+  margin-top: 1.25rem;
+  max-width: 40rem;
+}
+
 .pane-header-actions {
   display: flex;
   align-items: center;

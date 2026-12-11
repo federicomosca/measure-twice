@@ -33,8 +33,6 @@ import {
   IconWorkspace,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
-import { WorkspaceSwitcher } from './WorkspaceSwitcher'
-import type { WorkspaceMeta } from '../lib/workspaces'
 
 type FlatProject = TreeAccount['projects'][number]
 
@@ -62,13 +60,6 @@ type Props = {
   onOpenTodaySal?: () => void
   /** Opens Import / Export dialog (vault .b64). */
   onOpenImportExport?: () => void
-  workspaces: WorkspaceMeta[]
-  activeWorkspaceId: string
-  onSwitchWorkspace: (id: string) => void
-  onCreateWorkspace: () => void
-  onRenameWorkspace: (id: string) => void
-  onDeleteWorkspace: (id: string) => void
-  workspaceBusy?: boolean
   /** When set, show a discreet update badge next to Settings. */
   updateAvailableVersion?: string | null
   onUpdateAvailableClick?: () => void
@@ -392,20 +383,12 @@ export function Sidebar({
   onOpenNotes,
   onOpenTodaySal,
   onOpenImportExport,
-  workspaces,
-  activeWorkspaceId,
-  onSwitchWorkspace,
-  onCreateWorkspace,
-  onRenameWorkspace,
-  onDeleteWorkspace,
-  workspaceBusy = false,
   updateAvailableVersion,
   onUpdateAvailableClick,
 }: Props) {
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
-  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
 
   const allProjects = useMemo(
     () =>
@@ -497,6 +480,7 @@ export function Sidebar({
       kind === 'calendar' ||
       kind === 'timeline' ||
       kind === 'settings' ||
+      kind === 'workspaces' ||
       kind === 'notes' ||
       kind === 'lessons' ||
       kind === 'sals' ||
@@ -663,13 +647,10 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${workspaceMenuOpen ? 'active' : ''}`}
-          onClick={() => setWorkspaceMenuOpen(true)}
-          disabled={workspaceBusy}
-          title="Workspace"
-          aria-label="Workspace"
-          aria-haspopup="dialog"
-          aria-expanded={workspaceMenuOpen}
+          className={`side-icon-btn ${isSel('workspaces') ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'workspaces' })}
+          title="Workspaces"
+          aria-label="Workspaces"
         >
           <IconWorkspace />
         </button>
@@ -696,18 +677,6 @@ export function Sidebar({
           <IconCalendar />
         </button>
       </div>
-
-      <WorkspaceSwitcher
-        open={workspaceMenuOpen}
-        workspaces={workspaces}
-        activeId={activeWorkspaceId}
-        onClose={() => setWorkspaceMenuOpen(false)}
-        onSwitch={onSwitchWorkspace}
-        onCreate={onCreateWorkspace}
-        onRename={onRenameWorkspace}
-        onDelete={onDeleteWorkspace}
-        disabled={workspaceBusy}
-      />
 
       <div className="sidebar-toolbar">
         <span className="sidebar-label">Projects</span>
