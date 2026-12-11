@@ -26,11 +26,63 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '0.1.10',
     date: '2026-12-11',
     summary:
-      'Office arrival prompt and Calendar in/out markers (no auto time track).',
+      'Measure Twice rename, Home from logo, timer pause, Pickup HOT reorder, and a large UX polish batch.',
     items: [
       {
         kind: 'feature',
-        text: 'First open of the day prompts for office arrival (default now−5 min); Calendar shows arrival and expected leave (+9h) markers only — no time-track entries. Edit from Calendar.',
+        text: 'Product UI renamed to Measure Twice; logo opens Home with shortcuts and a short feature overview.',
+      },
+      {
+        kind: 'feature',
+        text: 'Settings Open on create (on/off) — new records open their page only when enabled.',
+      },
+      {
+        kind: 'feature',
+        text: 'Delete workspace requires typing the name (and password if encrypted).',
+      },
+      {
+        kind: 'feature',
+        text: 'CRM Artifact picklist grouped Backend/Frontend, plus App (Visual Studio).',
+      },
+      {
+        kind: 'improvement',
+        text: 'UI timestamps use the local timezone in `2026 may 05` (+ time) format.',
+      },
+      {
+        kind: 'feature',
+        text: 'Pickup: clickable Temi, + New Tema, Alt+P opens Pickup; Hot blocks reorder ↑/↓ and sync to the sidebar.',
+      },
+      {
+        kind: 'feature',
+        text: 'Nav stack Alt+←/→; quick switcher Alt+E; editor Alt+B checkbox, Alt+U/O lists, Alt+↑/↓ move line.',
+      },
+      {
+        kind: 'feature',
+        text: 'Optional Tema type including Mixed; item/Tema Analysis type.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Empty Daily Notes are not persisted; Notes list Daily badge and Knowledge filter chip.',
+      },
+      {
+        kind: 'feature',
+        text: 'Office arrival prompt on first open of the day; Calendar in/out markers (+9h expected leave) — markers only, no auto time track.',
+      },
+      {
+        kind: 'feature',
+        text: 'Timer pause/resume with seconds; track on Tema; distinct Windows taskbar overlay when running vs paused.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Account detail project tiles transparent; Tema Suspended above Done; list priority badge only when priority=1.',
+      },
+      {
+        kind: 'feature',
+        text: 'Item list sort (priority/type/status/created/modified/name, asc/desc) on Tema and Project pages.',
+      },
+      {
+        kind: 'improvement',
+        text: 'SAL project title hover is a subtle underline (no dark pill).',
       },
     ],
   },
