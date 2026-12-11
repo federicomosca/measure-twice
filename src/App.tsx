@@ -74,6 +74,7 @@ import {
   type WhatsNewPayload,
 } from './lib/whatsNewPrefs'
 import { useUpdateAvailable } from './hooks/useUpdateAvailable'
+import { loadOpenOnCreatePref } from './lib/openOnCreatePref'
 import {
   downloadJsonFile,
   exportWorkspaceDumpAsync,
@@ -739,10 +740,11 @@ const handleRenameWorkspace = useCallback(
 
   function handleCreateConfirm(value: string, accountId?: string) {
     if (!dialog) return
+    const openCreated = loadOpenOnCreatePref()
     if (dialog.type === 'account') {
       const acc = createAccount(value)
       refresh()
-      navigate({ kind: 'account', id: acc.id })
+      if (openCreated) navigate({ kind: 'account', id: acc.id })
     } else if (dialog.type === 'project') {
       const aid = accountId ?? dialog.accountId
       if (!aid) {
@@ -751,11 +753,11 @@ const handleRenameWorkspace = useCallback(
       }
       const prj = createProject({ account_id: aid, name: value })
       refresh()
-      navigate({ kind: 'project', id: prj.id })
+      if (openCreated) navigate({ kind: 'project', id: prj.id })
     } else if (dialog.type === 'tema') {
       const tema = createTema(dialog.projectId, value)
       refresh()
-      navigate({ kind: 'tema', id: tema.id })
+      if (openCreated) navigate({ kind: 'tema', id: tema.id })
     } else if (dialog.type === 'item') {
       const itm = createItem({
         project_id: dialog.projectId,
@@ -763,7 +765,7 @@ const handleRenameWorkspace = useCallback(
         title: value,
       })
       refresh()
-      navigate({ kind: 'item', id: itm.id })
+      if (openCreated) navigate({ kind: 'item', id: itm.id })
     } else if (dialog.type === 'note') {
       const n = createNote(
         value.trim() || formatNoteTitleNow(),
@@ -773,7 +775,7 @@ const handleRenameWorkspace = useCallback(
       )
       refresh()
       setNoteFocusBody(false)
-      navigate({ kind: 'note', id: n.id })
+      if (openCreated) navigate({ kind: 'note', id: n.id })
     }
     setDialog(null)
   }
@@ -781,7 +783,7 @@ const handleRenameWorkspace = useCallback(
   if (error) {
     return (
       <div className="boot-error">
-        <h1>MTCO</h1>
+        <h1>Measure Twice</h1>
         <p>{error}</p>
       </div>
     )
@@ -804,7 +806,7 @@ const handleRenameWorkspace = useCallback(
   if (!ready) {
     return (
       <div className="boot">
-        <div className="boot-brand">MTCO</div>
+        <div className="boot-brand">Measure Twice</div>
         <p>Opening workspace…</p>
       </div>
     )
@@ -903,7 +905,7 @@ const handleRenameWorkspace = useCallback(
         {selection.kind === 'home' && (
           <div className="pane home-pane">
             <p className="eyebrow">Workspace</p>
-            <h1>MTCO</h1>
+            <h1>Measure Twice</h1>
             {importHint ? (
               <div className="desktop-import-hint" role="status">
                 <p>
@@ -1844,7 +1846,9 @@ const handleRenameWorkspace = useCallback(
               const lesson = markItemAsLesson(selectedItem)
               refresh()
               showFlash('Lesson created')
-              navigate({ kind: 'lesson', id: lesson.id })
+              if (loadOpenOnCreatePref()) {
+                navigate({ kind: 'lesson', id: lesson.id })
+              }
             }}
             onChange={(patch) => {
               if (patch.status && patch.status !== selectedItem.status) {
