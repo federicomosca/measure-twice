@@ -44,7 +44,7 @@ const FEATURES: Array<{ title: string; body: string }> = [
   },
   {
     title: 'Workspaces & vault',
-    body: 'Local-only data. Switch workspaces from the sidebar; export/import a .b64 dump for USB moves. Optional encryption in Settings.',
+    body: 'Local-only data. Manage vaults on the Workspaces page (sidebar grid); export/import a .b64 dump for USB moves. Optional encryption on Workspaces.',
   },
 ]
 

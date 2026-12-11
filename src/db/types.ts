@@ -192,6 +192,7 @@ export type NavSelection =
   | { kind: 'calendar' }
   | { kind: 'timeline' }
   | { kind: 'settings' }
+  | { kind: 'workspaces' }
   | { kind: 'notes' }
   | { kind: 'note'; id: string }
   | { kind: 'lessons' }

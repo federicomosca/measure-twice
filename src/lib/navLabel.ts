@@ -30,6 +30,8 @@ export function navTitle(sel: NavSelection): string {
       return 'Time'
     case 'settings':
       return 'Settings'
+    case 'workspaces':
+      return 'Workspaces'
     case 'notes':
       return 'Notes'
     case 'note':
