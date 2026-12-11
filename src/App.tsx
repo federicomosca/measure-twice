@@ -797,6 +797,7 @@ const handleRenameWorkspace = useCallback(
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
     onCalendar: () => navigate({ kind: 'calendar' }),
+    onTime: () => navigate({ kind: 'timeline' }),
     onPickup: () => navigate({ kind: 'schematic' }),
     onQuickSwitcher: () => {
       if (dialog != null || deletePrompt != null || importExportOpen) {

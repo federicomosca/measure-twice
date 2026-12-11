@@ -20,6 +20,8 @@ type Options = {
   onQuickNote?: () => void
   /** Open Calendar (Tema due dates) — Alt+C. */
   onCalendar?: () => void
+  /** Open Time dashboard — Alt+T. */
+  onTime?: () => void
   /** Open Pickup (ex-Schematic) — Alt+P. Projects: sidebar icon only. */
   onPickup?: () => void
   /** Open Obsidian-like quick switcher (Alt+E). */
@@ -47,7 +49,7 @@ function resolveTemaId(selection: NavSelection): string | null {
  * Shortcuts aligned with Federico’s Obsidian vault:
  * Alt+K tema, Alt+I item, Alt+P Pickup, Alt+A account,
  * Alt+S today’s SAL, Alt+L Learn, Alt+N Notes (Daily Note),
- * Alt+C Calendar (Tema due dates),
+ * Alt+C Calendar (Tema due dates), Alt+T Time,
  * Alt+E quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings;
  *   Alt+O is reserved for ordered lists in the note editor;
  *   Alt+1/2/3 headings are handled in the note editor),
@@ -64,6 +66,7 @@ export function useAppShortcuts({
   onLessons,
   onQuickNote,
   onCalendar,
+  onTime,
   onPickup,
   onQuickSwitcher,
   onNavBack,
@@ -102,7 +105,7 @@ export function useAppShortcuts({
       }
 
       if (dialogOpen) return
-      if (!['k', 'i', 'p', 'a', 's', 'l', 'n', 'c'].includes(key)) return
+      if (!['k', 'i', 'p', 'a', 's', 'l', 'n', 'c', 't'].includes(key)) return
 
       e.preventDefault()
       e.stopPropagation()
@@ -124,6 +127,11 @@ export function useAppShortcuts({
 
       if (key === 'c') {
         onCalendar?.()
+        return
+      }
+
+      if (key === 't') {
+        onTime?.()
         return
       }
 
@@ -173,6 +181,7 @@ export function useAppShortcuts({
     onLessons,
     onQuickNote,
     onCalendar,
+    onTime,
     onPickup,
     onQuickSwitcher,
     onNavBack,
