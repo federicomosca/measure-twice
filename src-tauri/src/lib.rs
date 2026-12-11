@@ -210,6 +210,38 @@ fn get_app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// Windows taskbar overlay for timer state. Other platforms / missing window: no-op.
+#[tauri::command]
+fn set_timer_taskbar_overlay(app: AppHandle, state: String) -> Result<(), String> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    #[cfg(windows)]
+    {
+        use tauri::image::Image;
+        let icon = match state.trim() {
+            "running" => Some(
+                Image::from_bytes(include_bytes!("../icons/timer-running.png"))
+                    .map_err(|e| format!("timer running overlay: {e}"))?,
+            ),
+            "paused" => Some(
+                Image::from_bytes(include_bytes!("../icons/timer-paused.png"))
+                    .map_err(|e| format!("timer paused overlay: {e}"))?,
+            ),
+            _ => None,
+        };
+        window
+            .set_overlay_icon(icon)
+            .map_err(|e| format!("set_overlay_icon: {e}"))?;
+        return Ok(());
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (window, state);
+        Ok(())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
@@ -221,7 +253,8 @@ pub fn run() {
             load_db_dump,
             save_db_dump,
             delete_db_dump,
-            get_app_version
+            get_app_version,
+            set_timer_taskbar_overlay
         ])
         .setup(|app| {
             #[cfg(desktop)]

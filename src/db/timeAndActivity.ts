@@ -2,9 +2,17 @@ import type { BindParams, SqlValue } from 'sql.js'
 import { v4 as uuid } from 'uuid'
 import { getDatabase, persistDatabase } from './client'
 
+export type TimeSubjectKind = 'item' | 'tema'
+
+export type TimeSubject = {
+  kind: TimeSubjectKind
+  id: string
+}
+
 export type TimeEntry = {
   id: string
-  item_id: string
+  item_id: string | null
+  tema_id: string | null
   started_at: string
   ended_at: string | null
   note: string
@@ -31,7 +39,8 @@ function allRows(sql: string, params: BindParams = {}): Record<string, SqlValue>
 function mapTime(r: Record<string, SqlValue>): TimeEntry {
   return {
     id: String(r.id),
-    item_id: String(r.item_id),
+    item_id: r.item_id == null ? null : String(r.item_id),
+    tema_id: r.tema_id == null ? null : String(r.tema_id),
     started_at: String(r.started_at),
     ended_at: r.ended_at == null ? null : String(r.ended_at),
     note: String(r.note ?? ''),
@@ -50,6 +59,33 @@ function mapActivity(r: Record<string, SqlValue>): ActivityEvent {
 
 function nowIso(): string {
   return new Date().toISOString().slice(0, 19)
+}
+
+function subjectActivityItemId(subject: TimeSubject): string | null {
+  return subject.kind === 'item' ? subject.id : null
+}
+
+function subjectActivityDetail(subject: TimeSubject, note = ''): string {
+  if (subject.kind === 'tema') {
+    return note ? `tema:${subject.id}|${note}` : `tema:${subject.id}`
+  }
+  return note
+}
+
+function subjectMatchSql(subject: TimeSubject): {
+  clause: string
+  params: BindParams
+} {
+  if (subject.kind === 'item') {
+    return {
+      clause: 'item_id = :sid AND tema_id IS NULL',
+      params: { ':sid': subject.id },
+    }
+  }
+  return {
+    clause: 'tema_id = :sid AND item_id IS NULL',
+    params: { ':sid': subject.id },
+  }
 }
 
 export function logActivity(kind: string, itemId: string | null, detail = ''): void {
@@ -81,13 +117,19 @@ export function listActivityLastDays(days: number): ActivityEvent[] {
   return listActivitySince(d.toISOString().slice(0, 19))
 }
 
-export function getRunningTimer(itemId: string): TimeEntry | null {
+export function getRunningTimer(subject: TimeSubject): TimeEntry | null {
+  const { clause, params } = subjectMatchSql(subject)
   const rows = allRows(
-    `SELECT * FROM time_entries WHERE item_id = :item_id AND ended_at IS NULL
+    `SELECT * FROM time_entries WHERE ${clause} AND ended_at IS NULL
      ORDER BY started_at DESC LIMIT 1`,
-    { ':item_id': itemId },
+    params,
   )
   return rows[0] ? mapTime(rows[0]) : null
+}
+
+/** @deprecated Prefer getRunningTimer({ kind: 'item', id }) */
+export function getRunningTimerForItem(itemId: string): TimeEntry | null {
+  return getRunningTimer({ kind: 'item', id: itemId })
 }
 
 export function getAnyRunningTimer(): TimeEntry | null {
@@ -97,22 +139,41 @@ export function getAnyRunningTimer(): TimeEntry | null {
   return rows[0] ? mapTime(rows[0]) : null
 }
 
-export function startTimer(itemId: string, note = ''): TimeEntry {
+export function entrySubject(entry: TimeEntry): TimeSubject | null {
+  if (entry.item_id) return { kind: 'item', id: entry.item_id }
+  if (entry.tema_id) return { kind: 'tema', id: entry.tema_id }
+  return null
+}
+
+export function startTimer(subject: TimeSubject, note = ''): TimeEntry {
   const running = getAnyRunningTimer()
   if (running) stopTimer(running.id)
   const id = uuid()
   const started = nowIso()
+  const itemId = subject.kind === 'item' ? subject.id : null
+  const temaId = subject.kind === 'tema' ? subject.id : null
   const db = getDatabase()
   db.run(
-    `INSERT INTO time_entries (id, item_id, started_at, ended_at, note)
-     VALUES (:id, :item_id, :started_at, NULL, :note)`,
-    { ':id': id, ':item_id': itemId, ':started_at': started, ':note': note },
+    `INSERT INTO time_entries (id, item_id, tema_id, started_at, ended_at, note)
+     VALUES (:id, :item_id, :tema_id, :started_at, NULL, :note)`,
+    {
+      ':id': id,
+      ':item_id': itemId,
+      ':tema_id': temaId,
+      ':started_at': started,
+      ':note': note,
+    },
   )
-  logActivity('timer_start', itemId, note)
+  logActivity(
+    'timer_start',
+    subjectActivityItemId(subject),
+    subjectActivityDetail(subject, note),
+  )
   persistDatabase()
   return {
     id,
     item_id: itemId,
+    tema_id: temaId,
     started_at: started,
     ended_at: null,
     note,
@@ -128,19 +189,29 @@ export function stopTimer(entryId: string): TimeEntry | null {
     ':ended_at': ended,
     ':id': entryId,
   })
-  const itemId = String(rows[0].item_id)
-  logActivity('timer_stop', itemId, '')
+  const mapped = mapTime({ ...rows[0], ended_at: ended })
+  const subject = entrySubject(mapped)
+  logActivity(
+    'timer_stop',
+    subject ? subjectActivityItemId(subject) : null,
+    subject ? subjectActivityDetail(subject) : '',
+  )
   persistDatabase()
-  return mapTime({ ...rows[0], ended_at: ended })
+  return mapped
 }
 
 export function deleteTimeEntry(entryId: string): boolean {
   const rows = allRows(`SELECT * FROM time_entries WHERE id = :id`, { ':id': entryId })
   if (!rows[0]) return false
-  const itemId = String(rows[0].item_id)
+  const mapped = mapTime(rows[0])
+  const subject = entrySubject(mapped)
   const db = getDatabase()
   db.run(`DELETE FROM time_entries WHERE id = :id`, { ':id': entryId })
-  logActivity('timer_delete', itemId, '')
+  logActivity(
+    'timer_delete',
+    subject ? subjectActivityItemId(subject) : null,
+    subject ? subjectActivityDetail(subject) : '',
+  )
   persistDatabase()
   return true
 }
@@ -171,19 +242,24 @@ export function updateTimeEntry(
       ':id': entryId,
     },
   )
-  const itemId = String(rows[0].item_id)
-  logActivity('timer_edit', itemId, '')
-  persistDatabase()
-  return mapTime({
+  const mapped = mapTime({
     ...rows[0],
     started_at: started,
     ended_at: ended,
   })
+  const subject = entrySubject(mapped)
+  logActivity(
+    'timer_edit',
+    subject ? subjectActivityItemId(subject) : null,
+    subject ? subjectActivityDetail(subject) : '',
+  )
+  persistDatabase()
+  return mapped
 }
 
 /** Manual backfill entry (start/end required; duration derived from them). */
 export function createTimeEntry(
-  itemId: string,
+  subject: TimeSubject,
   fields: { started_at: string; ended_at: string; note?: string },
 ): TimeEntry | null {
   const started = fields.started_at.trim()
@@ -194,34 +270,47 @@ export function createTimeEntry(
   if (endMs < startMs) return null
   const id = uuid()
   const note = fields.note ?? ''
+  const itemId = subject.kind === 'item' ? subject.id : null
+  const temaId = subject.kind === 'tema' ? subject.id : null
   const db = getDatabase()
   db.run(
-    `INSERT INTO time_entries (id, item_id, started_at, ended_at, note)
-     VALUES (:id, :item_id, :started_at, :ended_at, :note)`,
+    `INSERT INTO time_entries (id, item_id, tema_id, started_at, ended_at, note)
+     VALUES (:id, :item_id, :tema_id, :started_at, :ended_at, :note)`,
     {
       ':id': id,
       ':item_id': itemId,
+      ':tema_id': temaId,
       ':started_at': started,
       ':ended_at': ended,
       ':note': note,
     },
   )
-  logActivity('timer_add', itemId, note)
+  logActivity(
+    'timer_add',
+    subjectActivityItemId(subject),
+    subjectActivityDetail(subject, note),
+  )
   persistDatabase()
   return {
     id,
     item_id: itemId,
+    tema_id: temaId,
     started_at: started,
     ended_at: ended,
     note,
   }
 }
 
-export function listTimeEntriesForItem(itemId: string): TimeEntry[] {
+export function listTimeEntriesFor(subject: TimeSubject): TimeEntry[] {
+  const { clause, params } = subjectMatchSql(subject)
   return allRows(
-    `SELECT * FROM time_entries WHERE item_id = :item_id ORDER BY started_at DESC`,
-    { ':item_id': itemId },
+    `SELECT * FROM time_entries WHERE ${clause} ORDER BY started_at DESC`,
+    params,
   ).map(mapTime)
+}
+
+export function listTimeEntriesForItem(itemId: string): TimeEntry[] {
+  return listTimeEntriesFor({ kind: 'item', id: itemId })
 }
 
 export function listTimeEntriesLastDays(days: number): TimeEntry[] {
@@ -266,13 +355,21 @@ export function timeEntryMs(entry: TimeEntry, now = Date.now()): number {
   return Math.max(0, end - start)
 }
 
+/** Tracked badge / rollup label — includes seconds (e.g. `13m 05s`). */
 export function formatTrackedDuration(ms: number): string {
-  const mins = Math.round(ms / 60000)
-  if (mins < 1) return ms > 0 ? '<1m' : '0m'
-  if (mins < 60) return `${mins}m`
-  const h = Math.floor(mins / 60)
-  const m = mins % 60
-  return m === 0 ? `${h}h` : `${h}h ${m}m`
+  const totalSec = Math.max(0, Math.floor(ms / 1000))
+  if (totalSec <= 0) return '0s'
+  const h = Math.floor(totalSec / 3600)
+  const m = Math.floor((totalSec % 3600) / 60)
+  const s = totalSec % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  if (h > 0) {
+    return m === 0 && s === 0 ? `${h}h` : `${h}h ${m}m ${pad(s)}s`
+  }
+  if (m > 0) {
+    return `${m}m ${pad(s)}s`
+  }
+  return `${s}s`
 }
 
 /** Sum tracked time for the given item ids (all history). */
@@ -282,32 +379,79 @@ export function sumTrackedMsForItems(itemIds: string[], now = Date.now()): numbe
   const rows = allRows(`SELECT * FROM time_entries`).map(mapTime)
   let total = 0
   for (const entry of rows) {
-    if (!idSet.has(entry.item_id)) continue
+    if (!entry.item_id || !idSet.has(entry.item_id)) continue
     total += timeEntryMs(entry, now)
   }
   return total
 }
 
-export function sumTrackedMsForTema(temaId: string): number {
+export function sumTrackedMsForTema(temaId: string, now = Date.now()): number {
   const ids = allRows(`SELECT id FROM items WHERE tema_id = :tid`, {
     ':tid': temaId,
   }).map((r) => String(r.id))
-  return sumTrackedMsForItems(ids)
+  const idSet = new Set(ids)
+  const rows = allRows(`SELECT * FROM time_entries`).map(mapTime)
+  let total = 0
+  for (const entry of rows) {
+    if (entry.tema_id === temaId) {
+      total += timeEntryMs(entry, now)
+      continue
+    }
+    if (entry.item_id && idSet.has(entry.item_id)) {
+      total += timeEntryMs(entry, now)
+    }
+  }
+  return total
 }
 
-export function sumTrackedMsForProject(projectId: string): number {
-  const ids = allRows(`SELECT id FROM items WHERE project_id = :pid`, {
+export function sumTrackedMsForProject(projectId: string, now = Date.now()): number {
+  const itemIds = allRows(`SELECT id FROM items WHERE project_id = :pid`, {
     ':pid': projectId,
   }).map((r) => String(r.id))
-  return sumTrackedMsForItems(ids)
+  const temaIds = allRows(`SELECT id FROM temi WHERE project_id = :pid`, {
+    ':pid': projectId,
+  }).map((r) => String(r.id))
+  const itemSet = new Set(itemIds)
+  const temaSet = new Set(temaIds)
+  const rows = allRows(`SELECT * FROM time_entries`).map(mapTime)
+  let total = 0
+  for (const entry of rows) {
+    if (entry.item_id && itemSet.has(entry.item_id)) {
+      total += timeEntryMs(entry, now)
+      continue
+    }
+    if (entry.tema_id && temaSet.has(entry.tema_id)) {
+      total += timeEntryMs(entry, now)
+    }
+  }
+  return total
 }
 
-export function sumTrackedMsForAccount(accountId: string): number {
-  const ids = allRows(
+export function sumTrackedMsForAccount(accountId: string, now = Date.now()): number {
+  const itemIds = allRows(
     `SELECT i.id FROM items i
      JOIN projects p ON p.id = i.project_id
      WHERE p.account_id = :aid`,
     { ':aid': accountId },
   ).map((r) => String(r.id))
-  return sumTrackedMsForItems(ids)
+  const temaIds = allRows(
+    `SELECT t.id FROM temi t
+     JOIN projects p ON p.id = t.project_id
+     WHERE p.account_id = :aid`,
+    { ':aid': accountId },
+  ).map((r) => String(r.id))
+  const itemSet = new Set(itemIds)
+  const temaSet = new Set(temaIds)
+  const rows = allRows(`SELECT * FROM time_entries`).map(mapTime)
+  let total = 0
+  for (const entry of rows) {
+    if (entry.item_id && itemSet.has(entry.item_id)) {
+      total += timeEntryMs(entry, now)
+      continue
+    }
+    if (entry.tema_id && temaSet.has(entry.tema_id)) {
+      total += timeEntryMs(entry, now)
+    }
+  }
+  return total
 }

@@ -20,11 +20,12 @@ type Props = {
   tree: TreeAccount[]
   onOpenProject: (projectId: string) => void
   onOpenItem?: (itemId: string) => void
+  onOpenTema?: (temaId: string) => void
   onBack: () => void
 }
 
-type ItemLoc = {
-  itemTitle: string
+type EntryLoc = {
+  title: string
   projectId: string
   projectName: string
   accountId: string
@@ -32,6 +33,8 @@ type ItemLoc = {
   accountColor: string
   temaId: string | null
   temaTitle: string
+  /** Open item when set; otherwise open tema. */
+  open: { kind: 'item'; id: string } | { kind: 'tema'; id: string }
 }
 
 type TemaBucket = {
@@ -165,14 +168,29 @@ function formatPeriodHeading(period: TimePeriod, start: Date, end: Date): string
   return String(start.getFullYear())
 }
 
-function buildItemIndex(tree: TreeAccount[]): Map<string, ItemLoc> {
-  const map = new Map<string, ItemLoc>()
+function buildEntryIndexes(tree: TreeAccount[]): {
+  byItem: Map<string, EntryLoc>
+  byTema: Map<string, EntryLoc>
+} {
+  const byItem = new Map<string, EntryLoc>()
+  const byTema = new Map<string, EntryLoc>()
   for (const account of tree) {
     for (const project of account.projects) {
       for (const tema of project.temi) {
+        byTema.set(tema.id, {
+          title: tema.title,
+          projectId: project.id,
+          projectName: project.name,
+          accountId: account.id,
+          accountName: account.name,
+          accountColor: account.color,
+          temaId: tema.id,
+          temaTitle: tema.title,
+          open: { kind: 'tema', id: tema.id },
+        })
         for (const item of tema.items) {
-          map.set(item.id, {
-            itemTitle: item.title,
+          byItem.set(item.id, {
+            title: item.title,
             projectId: project.id,
             projectName: project.name,
             accountId: account.id,
@@ -180,12 +198,13 @@ function buildItemIndex(tree: TreeAccount[]): Map<string, ItemLoc> {
             accountColor: account.color,
             temaId: tema.id,
             temaTitle: tema.title,
+            open: { kind: 'item', id: item.id },
           })
         }
       }
       for (const item of project.looseItems) {
-        map.set(item.id, {
-          itemTitle: item.title,
+        byItem.set(item.id, {
+          title: item.title,
           projectId: project.id,
           projectName: project.name,
           accountId: account.id,
@@ -193,11 +212,22 @@ function buildItemIndex(tree: TreeAccount[]): Map<string, ItemLoc> {
           accountColor: account.color,
           temaId: null,
           temaTitle: 'Quick Items',
+          open: { kind: 'item', id: item.id },
         })
       }
     }
   }
-  return map
+  return { byItem, byTema }
+}
+
+function resolveEntryLoc(
+  entry: TimeEntry,
+  byItem: Map<string, EntryLoc>,
+  byTema: Map<string, EntryLoc>,
+): EntryLoc | null {
+  if (entry.item_id) return byItem.get(entry.item_id) ?? null
+  if (entry.tema_id) return byTema.get(entry.tema_id) ?? null
+  return null
 }
 
 function dayKeyLocal(iso: string): string {
@@ -213,11 +243,12 @@ function formatDays(n: number): string {
 
 function filterEntries(
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  byItem: Map<string, EntryLoc>,
+  byTema: Map<string, EntryLoc>,
   pref: Pick<TimeDashPref, 'accountId' | 'projectId' | 'temaId'>,
 ): TimeEntry[] {
   return entries.filter((entry) => {
-    const loc = index.get(entry.item_id)
+    const loc = resolveEntryLoc(entry, byItem, byTema)
     if (!loc) return false
     if (pref.accountId && loc.accountId !== pref.accountId) return false
     if (pref.projectId && loc.projectId !== pref.projectId) return false
@@ -234,7 +265,8 @@ function filterEntries(
 
 function aggregateTema(
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  byItem: Map<string, EntryLoc>,
+  byTema: Map<string, EntryLoc>,
 ): TemaBucket[] {
   const map = new Map<
     string,
@@ -242,7 +274,7 @@ function aggregateTema(
   >()
   const now = Date.now()
   for (const entry of entries) {
-    const loc = index.get(entry.item_id)
+    const loc = resolveEntryLoc(entry, byItem, byTema)
     if (!loc) continue
     const key = `${loc.projectId}::${loc.temaId ?? 'loose'}`
     const ms = timeEntryMs(entry, now)
@@ -272,7 +304,8 @@ function aggregateTema(
 
 function aggregateProject(
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  byItem: Map<string, EntryLoc>,
+  byTema: Map<string, EntryLoc>,
 ): ProjectBucket[] {
   const map = new Map<
     string,
@@ -280,7 +313,7 @@ function aggregateProject(
   >()
   const now = Date.now()
   for (const entry of entries) {
-    const loc = index.get(entry.item_id)
+    const loc = resolveEntryLoc(entry, byItem, byTema)
     if (!loc) continue
     const ms = timeEntryMs(entry, now)
     if (ms <= 0) continue
@@ -321,13 +354,14 @@ function entryInBucket(entry: TimeEntry, start: Date, end: Date): boolean {
 
 function segmentsForEntries(
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  byItem: Map<string, EntryLoc>,
+  byTema: Map<string, EntryLoc>,
 ): { ms: number; segments: AccountSeg[] } {
   const now = Date.now()
   const byAccount = new Map<string, AccountSeg>()
   let ms = 0
   for (const entry of entries) {
-    const loc = index.get(entry.item_id)
+    const loc = resolveEntryLoc(entry, byItem, byTema)
     if (!loc) continue
     const dur = timeEntryMs(entry, now)
     if (dur <= 0) continue
@@ -347,10 +381,15 @@ function segmentsForEntries(
   return { ms, segments }
 }
 
+type EntryIndexes = {
+  byItem: Map<string, EntryLoc>
+  byTema: Map<string, EntryLoc>
+}
+
 function buildDayBuckets(
   rangeStart: Date,
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  indexes: EntryIndexes,
 ): GridBucket[] {
   const buckets: GridBucket[] = []
   for (let h = 0; h < 24; h++) {
@@ -365,7 +404,11 @@ function buildDayBuckets(
     )
     const end = new Date(start.getTime() + 60 * 60 * 1000)
     const inBucket = entries.filter((e) => entryInBucket(e, start, end))
-    const { ms, segments } = segmentsForEntries(inBucket, index)
+    const { ms, segments } = segmentsForEntries(
+      inBucket,
+      indexes.byItem,
+      indexes.byTema,
+    )
     buckets.push({
       key: `h-${h}`,
       label: `${pad2(h)}:00`,
@@ -381,13 +424,17 @@ function buildDayBuckets(
 function buildWeekBuckets(
   rangeStart: Date,
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  indexes: EntryIndexes,
 ): GridBucket[] {
   return WEEKDAYS.map((label, i) => {
     const start = addDays(rangeStart, i)
     const end = addDays(start, 1)
     const inBucket = entries.filter((e) => entryInBucket(e, start, end))
-    const { ms, segments } = segmentsForEntries(inBucket, index)
+    const { ms, segments } = segmentsForEntries(
+      inBucket,
+      indexes.byItem,
+      indexes.byTema,
+    )
     return {
       key: ymd(start),
       label,
@@ -403,7 +450,7 @@ function buildWeekBuckets(
 function buildMonthBuckets(
   rangeStart: Date,
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  indexes: EntryIndexes,
 ): GridBucket[] {
   const month = rangeStart.getMonth()
   const year = rangeStart.getFullYear()
@@ -415,7 +462,11 @@ function buildMonthBuckets(
     const start = startOfDay(d)
     const end = addDays(start, 1)
     const inBucket = entries.filter((e) => entryInBucket(e, start, end))
-    const { ms, segments } = segmentsForEntries(inBucket, index)
+    const { ms, segments } = segmentsForEntries(
+      inBucket,
+      indexes.byItem,
+      indexes.byTema,
+    )
     buckets.push({
       key: ymd(start),
       label: String(start.getDate()),
@@ -432,14 +483,18 @@ function buildMonthBuckets(
 function buildYearBuckets(
   rangeStart: Date,
   entries: TimeEntry[],
-  index: Map<string, ItemLoc>,
+  indexes: EntryIndexes,
 ): GridBucket[] {
   const year = rangeStart.getFullYear()
   return Array.from({ length: 12 }, (_, month) => {
     const start = new Date(year, month, 1)
     const end = new Date(year, month + 1, 1)
     const inBucket = entries.filter((e) => entryInBucket(e, start, end))
-    const { ms, segments } = segmentsForEntries(inBucket, index)
+    const { ms, segments } = segmentsForEntries(
+      inBucket,
+      indexes.byItem,
+      indexes.byTema,
+    )
     return {
       key: `${year}-${pad2(month + 1)}`,
       label: MONTH_ABBR[month] ?? 'jan',
@@ -485,7 +540,13 @@ function CellFill({ segments, maxMs }: { segments: AccountSeg[]; maxMs: number }
   )
 }
 
-export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props) {
+export function TimelineView({
+  tree,
+  onOpenProject,
+  onOpenItem,
+  onOpenTema,
+  onBack,
+}: Props) {
   const [pref, setPref] = useState<TimeDashPref>(() => loadTimeDashPref())
   const [drill, setDrill] = useState<GridBucket | null>(null)
 
@@ -526,7 +587,7 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
     setDrill(null)
   }
 
-  const index = useMemo(() => buildItemIndex(tree), [tree])
+  const indexes = useMemo(() => buildEntryIndexes(tree), [tree])
   const bounds = useMemo(
     () => periodBounds(pref.period, pref.anchor),
     [pref.period, pref.anchor],
@@ -539,8 +600,8 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
   )
 
   const entries = useMemo(
-    () => filterEntries(rawEntries, index, pref),
-    [rawEntries, index, pref.accountId, pref.projectId, pref.temaId],
+    () => filterEntries(rawEntries, indexes.byItem, indexes.byTema, pref),
+    [rawEntries, indexes, pref.accountId, pref.projectId, pref.temaId],
   )
 
   const totalMs = useMemo(() => {
@@ -569,19 +630,26 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
   }, [projects, pref.projectId])
 
   const gridBuckets = useMemo(() => {
-    if (pref.period === 'day') return buildDayBuckets(bounds.start, entries, index)
-    if (pref.period === 'week') return buildWeekBuckets(bounds.start, entries, index)
-    if (pref.period === 'month') return buildMonthBuckets(bounds.start, entries, index)
-    return buildYearBuckets(bounds.start, entries, index)
-  }, [pref.period, bounds, entries, index])
+    if (pref.period === 'day') return buildDayBuckets(bounds.start, entries, indexes)
+    if (pref.period === 'week') return buildWeekBuckets(bounds.start, entries, indexes)
+    if (pref.period === 'month')
+      return buildMonthBuckets(bounds.start, entries, indexes)
+    return buildYearBuckets(bounds.start, entries, indexes)
+  }, [pref.period, bounds, entries, indexes])
 
   const maxBucketMs = useMemo(
     () => Math.max(1, ...gridBuckets.map((b) => b.ms)),
     [gridBuckets],
   )
 
-  const byTema = useMemo(() => aggregateTema(entries, index), [entries, index])
-  const byProject = useMemo(() => aggregateProject(entries, index), [entries, index])
+  const byTema = useMemo(
+    () => aggregateTema(entries, indexes.byItem, indexes.byTema),
+    [entries, indexes],
+  )
+  const byProject = useMemo(
+    () => aggregateProject(entries, indexes.byItem, indexes.byTema),
+    [entries, indexes],
+  )
   const byDay = useMemo(() => {
     const days = new Map<string, TimeEntry[]>()
     for (const entry of entries) {
@@ -593,10 +661,10 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([day, dayEntries]) => ({
         day,
-        buckets: aggregateTema(dayEntries, index),
+        buckets: aggregateTema(dayEntries, indexes.byItem, indexes.byTema),
       }))
       .filter((d) => d.buckets.length > 0)
-  }, [entries, index])
+  }, [entries, indexes])
 
   const drillEntries = useMemo(() => {
     if (!drill) return []
@@ -616,7 +684,7 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
 
   const empty = (
     <p className="empty-hint">
-      No tracked time in this range. Start a timer on an item, or widen the filters.
+      No tracked time in this range. Start a timer on an item or Tema, or widen the filters.
     </p>
   )
 
@@ -908,18 +976,28 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
               ) : (
                 <ul className="moc-items flat time-entry-list">
                   {drillEntries.map((entry) => {
-                    const loc = index.get(entry.item_id)
+                    const loc = resolveEntryLoc(
+                      entry,
+                      indexes.byItem,
+                      indexes.byTema,
+                    )
                     if (!loc) return null
                     const ms = timeEntryMs(entry)
                     return (
                       <li key={entry.id}>
                         <button
                           type="button"
-                          onClick={() =>
-                            onOpenItem
-                              ? onOpenItem(entry.item_id)
-                              : onOpenProject(loc.projectId)
-                          }
+                          onClick={() => {
+                            if (loc.open.kind === 'item' && onOpenItem) {
+                              onOpenItem(loc.open.id)
+                              return
+                            }
+                            if (loc.open.kind === 'tema' && onOpenTema) {
+                              onOpenTema(loc.open.id)
+                              return
+                            }
+                            onOpenProject(loc.projectId)
+                          }}
                           style={
                             {
                               ['--account-color']: loc.accountColor,
@@ -933,7 +1011,7 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
                           />
                           <span className="muted small">{formatTrackedDuration(ms)}</span>
                           <span className="timeline-bucket">
-                            <strong>{loc.itemTitle}</strong>
+                            <strong>{loc.title}</strong>
                             <span className="muted small">
                               {loc.accountName} · {loc.projectName} · {loc.temaTitle}
                             </span>

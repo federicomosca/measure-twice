@@ -86,10 +86,12 @@ CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
 
 CREATE TABLE IF NOT EXISTS time_entries (
   id TEXT PRIMARY KEY,
-  item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  item_id TEXT REFERENCES items(id) ON DELETE CASCADE,
+  tema_id TEXT REFERENCES temi(id) ON DELETE CASCADE,
   started_at TEXT NOT NULL,
   ended_at TEXT,
-  note TEXT NOT NULL DEFAULT ''
+  note TEXT NOT NULL DEFAULT '',
+  CHECK (item_id IS NOT NULL OR tema_id IS NOT NULL)
 );
 
 CREATE TABLE IF NOT EXISTS activity_events (
@@ -101,6 +103,7 @@ CREATE TABLE IF NOT EXISTS activity_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_time_entries_item ON time_entries(item_id);
+CREATE INDEX IF NOT EXISTS idx_time_entries_tema ON time_entries(tema_id);
 CREATE INDEX IF NOT EXISTS idx_time_entries_started ON time_entries(started_at);
 CREATE INDEX IF NOT EXISTS idx_activity_at ON activity_events(at);
 
