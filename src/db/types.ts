@@ -133,7 +133,7 @@ export type Item = {
 }
 
 /**
- * daily = ordinary Notes (incl. Daily Note shells);
+ * daily = ordinary Notes (incl. calendar Daily Notes when they have content);
  * knowledge = note flagged as knowledge (still listed on Notes, highlighted).
  */
 export type NoteKind = 'daily' | 'knowledge'

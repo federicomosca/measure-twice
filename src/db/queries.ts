@@ -1464,11 +1464,19 @@ export function listKnowledgeNotes(): Note[] {
  * Notes-page list: every note except today’s Daily Note shell
  * (shown in the textarea above). Includes past dailies, “+ New note”
  * rows (`kind = 'daily'`), and knowledge-flagged notes.
+ * Empty calendar Daily Note shells are never listed (and should not
+ * be persisted — see pruneEmptyCalendarDailyNotes).
  */
 export function listPastDailyNotes(): Note[] {
   const today = todayLocalDay()
   const todayShellTitles = new Set(dailyTitlesForDay(today))
-  return listNotes().filter((n) => !todayShellTitles.has(n.title))
+  return listNotes().filter((n) => {
+    if (todayShellTitles.has(n.title)) return false
+    if (isCalendarDailyNoteTitle(n.title) && calendarDailyBodyEmpty(n.body)) {
+      return false
+    }
+    return true
+  })
 }
 
 export function getNote(id: string): Note | null {
@@ -1507,16 +1515,42 @@ export function createScratchNote(title: string, body = ''): Note {
 }
 
 const DAILY_SESSION_KEY = 'mtco.dailyNote.sessionDay'
+const EPHEMERAL_DAILY_ID_PREFIX = 'ephemeral-daily:'
+const CALENDAR_DAILY_TITLE_RE =
+  /^\d{4}-\d{2}-\d{2} (Daily Note|Quick Note)$/
 
 function dailyTitlesForDay(day: string): string[] {
   return [`${day} Daily Note`, `${day} Quick Note`]
 }
 
-/** Get or create the Daily Note row for a calendar day (local YYYY-MM-DD). */
-export function getOrCreateDailyNoteForDay(day: string): {
-  note: Note
-  created: boolean
-} {
+/** True for calendar Daily Note titles (incl. legacy Quick Note). */
+export function isCalendarDailyNoteTitle(title: string): boolean {
+  return CALENDAR_DAILY_TITLE_RE.test(title)
+}
+
+function calendarDailyBodyEmpty(body: string): boolean {
+  return !body.trim()
+}
+
+export function isEphemeralDailyNoteId(id: string): boolean {
+  return id.startsWith(EPHEMERAL_DAILY_ID_PREFIX)
+}
+
+function makeEphemeralDailyNote(day: string): Note {
+  const created_at = nowIso()
+  return {
+    id: `${EPHEMERAL_DAILY_ID_PREFIX}${day}`,
+    title: `${day} Daily Note`,
+    body: '',
+    project_id: null,
+    kind: 'daily',
+    created_at,
+    updated_at: created_at,
+  }
+}
+
+/** Find a persisted calendar Daily Note for a day, if any. */
+function findDailyNoteForDay(day: string): Note | null {
   for (const candidate of dailyTitlesForDay(day)) {
     const byTitle = allRows(
       `SELECT * FROM notes WHERE title = :title ORDER BY created_at ASC LIMIT 1`,
@@ -1530,22 +1564,63 @@ export function getOrCreateDailyNoteForDay(day: string): {
           { ':id': note.id },
         )
         persistDatabase()
-        return { note: { ...note, kind: 'daily' }, created: false }
+        return { ...note, kind: 'daily' }
       }
-      return { note, created: false }
+      return note
     }
   }
 
+  // Fallback: same calendar day + Daily/Quick title only (not “+ New note”
+  // timestamps like “YYYY-MM-DD HH:MM”).
   const byKind = allRows(
     `SELECT * FROM notes
      WHERE kind = 'daily' AND substr(title, 1, 10) = :day
-     ORDER BY created_at ASC LIMIT 1`,
+     ORDER BY created_at ASC`,
     { ':day': day },
   )
-  if (byKind[0]) return { note: mapNote(byKind[0]), created: false }
+  for (const row of byKind) {
+    const note = mapNote(row)
+    if (isCalendarDailyNoteTitle(note.title)) return note
+  }
+  return null
+}
 
-  const note = createNote(`${day} Daily Note`, '', null, 'daily')
-  return { note, created: true }
+/**
+ * Delete empty calendar Daily Note shells so they never linger in the list.
+ * Ordinary “+ New note” rows (non-calendar titles) are left alone.
+ */
+export function pruneEmptyCalendarDailyNotes(): number {
+  const rows = allRows(`SELECT * FROM notes`)
+  let removed = 0
+  for (const row of rows) {
+    const note = mapNote(row)
+    if (!isCalendarDailyNoteTitle(note.title)) continue
+    if (!calendarDailyBodyEmpty(note.body)) continue
+    getDatabase().run(`DELETE FROM notes WHERE id = :id`, { ':id': note.id })
+    removed += 1
+  }
+  if (removed) persistDatabase()
+  return removed
+}
+
+/**
+ * Today’s / that day’s Daily Note for the editor.
+ * Empty days are not written to the DB — returns an ephemeral shell.
+ */
+export function getOrCreateDailyNoteForDay(day: string): {
+  note: Note
+  created: boolean
+} {
+  const existing = findDailyNoteForDay(day)
+  if (existing) {
+    if (calendarDailyBodyEmpty(existing.body)) {
+      // Legacy empty shells: drop and expose an ephemeral editor shell.
+      deleteNote(existing.id)
+      return { note: makeEphemeralDailyNote(day), created: false }
+    }
+    return { note: existing, created: false }
+  }
+  return { note: makeEphemeralDailyNote(day), created: false }
 }
 
 /**
@@ -1557,9 +1632,39 @@ export function getOrCreateTodayQuickNote(): { note: Note; created: boolean } {
 }
 
 /**
+ * Autosave for the calendar Daily Note textarea.
+ * Creates the row on first non-empty body; deletes when cleared to empty.
+ */
+export function saveCalendarDailyNoteBody(
+  day: string,
+  body: string,
+): { note: Note; deleted: boolean } {
+  const existing = findDailyNoteForDay(day)
+  if (calendarDailyBodyEmpty(body)) {
+    if (existing) deleteNote(existing.id)
+    return { note: makeEphemeralDailyNote(day), deleted: Boolean(existing) }
+  }
+  if (existing) {
+    return { note: updateNote(existing.id, { body }), deleted: false }
+  }
+  return {
+    note: createNote(`${day} Daily Note`, body, null, 'daily'),
+    deleted: false,
+  }
+}
+
+export function saveTodayDailyNoteBody(body: string): {
+  note: Note
+  deleted: boolean
+} {
+  return saveCalendarDailyNoteBody(todayLocalDay(), body)
+}
+
+/**
  * End-of-day roll: if the local calendar day changed since last session,
- * keep the previous day’s Daily Note (already autosaved) and open a fresh
- * empty Daily Note for today. Call on boot and when opening Notes.
+ * keep a contentful previous Daily Note and open today’s editor shell
+ * (ephemeral until typed). Empty shells are pruned, never listed.
+ * Call on boot and when opening Notes.
  */
 export function rollDailyNoteIfNeeded(): {
   rolled: boolean
@@ -1575,9 +1680,10 @@ export function rollDailyNoteIfNeeded(): {
     /* ignore */
   }
 
+  pruneEmptyCalendarDailyNotes()
+
   if (last && last !== today) {
-    // Previous day note already holds autosaved textarea content.
-    getOrCreateDailyNoteForDay(last)
+    // Contentful previous day stays in the Notes list; empty was pruned.
     const { note } = getOrCreateDailyNoteForDay(today)
     try {
       localStorage.setItem(DAILY_SESSION_KEY, today)

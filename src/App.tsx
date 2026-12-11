@@ -112,9 +112,11 @@ import {
   getSal,
   getTema,
   listLessons,
+  isCalendarDailyNoteTitle,
   listPastDailyNotes,
   listTemiForProject,
   rollDailyNoteIfNeeded,
+  saveTodayDailyNoteBody,
   listTree,
   markItemAsLesson,
   promoteItemToTema,
@@ -1203,7 +1205,8 @@ const handleRenameWorkspace = useCallback(
             pastDailyNotes={pastDailyNotes}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onChangeBody={(body) => {
-              updateNote(todayDailyNote.id, { body })
+              // Empty calendar dailies are not persisted; clearing deletes.
+              saveTodayDailyNoteBody(body)
               refresh()
             }}
             onOpenPast={(id) => {
@@ -1234,6 +1237,20 @@ const handleRenameWorkspace = useCallback(
               })
             }}
             onChange={(patch) => {
+              const current = getNote(selection.id)
+              if (!current) return
+              const nextBody =
+                patch.body !== undefined ? patch.body : current.body
+              if (
+                isCalendarDailyNoteTitle(current.title) &&
+                !nextBody.trim()
+              ) {
+                deleteNote(current.id)
+                refresh()
+                setNoteFocusBody(false)
+                replaceNav({ kind: 'notes' })
+                return
+              }
               updateNote(selection.id, patch)
               refresh()
             }}
