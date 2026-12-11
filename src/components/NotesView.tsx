@@ -1,5 +1,10 @@
+import { useMemo, useState } from 'react'
 import type { Note } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
+import {
+  loadNotesKnowledgeFilterPref,
+  saveNotesKnowledgeFilterPref,
+} from '../lib/notesKnowledgeFilterPref'
 import { IconKnowledge, IconPenLine, IconPlus, IconTrash } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
@@ -23,6 +28,17 @@ export function DailyNotesView({
   onCreateNote,
   onBack,
 }: DailyProps) {
+  const [knowledgeOnly, setKnowledgeOnly] = useState(
+    loadNotesKnowledgeFilterPref,
+  )
+  const listed = useMemo(
+    () =>
+      knowledgeOnly
+        ? pastDailyNotes.filter((n) => n.kind === 'knowledge')
+        : pastDailyNotes,
+    [pastDailyNotes, knowledgeOnly],
+  )
+
   return (
     <div className="pane">
       <header className="pane-header">
@@ -49,21 +65,54 @@ export function DailyNotesView({
       </div>
 
       <div className="notes-list-top">
-        <button
-          type="button"
-          className="ghost add-action notes-new-btn"
-          onClick={onCreateNote}
-        >
-          <IconPlus className="kind-icon" />
-          New note
-        </button>
+        <div className="notes-list-toolbar">
+          <button
+            type="button"
+            className="ghost add-action notes-new-btn"
+            onClick={onCreateNote}
+          >
+            <IconPlus className="kind-icon" />
+            New note
+          </button>
+          <button
+            type="button"
+            className={
+              knowledgeOnly
+                ? 'ghost notes-knowledge-filter active'
+                : 'ghost notes-knowledge-filter'
+            }
+            title={
+              knowledgeOnly
+                ? 'Showing knowledge notes only — click to show all'
+                : 'Show knowledge notes only'
+            }
+            aria-pressed={knowledgeOnly}
+            aria-label={
+              knowledgeOnly
+                ? 'Knowledge filter on'
+                : 'Filter to knowledge notes'
+            }
+            onClick={() => {
+              const next = !knowledgeOnly
+              setKnowledgeOnly(next)
+              saveNotesKnowledgeFilterPref(next)
+            }}
+          >
+            <IconKnowledge className="kind-icon" />
+            <span>Knowledge</span>
+          </button>
+        </div>
       </div>
 
-      {pastDailyNotes.length === 0 ? (
-        <p className="empty-hint">No other Notes yet.</p>
+      {listed.length === 0 ? (
+        <p className="empty-hint">
+          {knowledgeOnly
+            ? 'No knowledge notes yet. Mark a note as knowledge from its editor.'
+            : 'No other Notes yet.'}
+        </p>
       ) : (
         <ol className="notes-numbered-list" start={1}>
-          {pastDailyNotes.map((n, index) => {
+          {listed.map((n, index) => {
             const isKnowledge = n.kind === 'knowledge'
             return (
               <li

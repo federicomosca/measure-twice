@@ -2617,6 +2617,49 @@ textarea {
   margin: 0.35rem 0 0.85rem;
 }
 
+.notes-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.notes-knowledge-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: center;
+  padding: 0.22rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+.notes-knowledge-filter .kind-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  opacity: 0.85;
+}
+
+.notes-knowledge-filter:hover {
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+
+.notes-knowledge-filter.active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 9%, var(--paper-2));
+}
+
+.notes-knowledge-filter.active .kind-icon {
+  opacity: 1;
+}
+
 .notes-daily-btn {
   display: flex;
   align-items: center;
