@@ -56,6 +56,9 @@ const SHORTCUTS: Array<{
   { keys: ['Alt', 'U'], label: 'Bullet list' },
   { keys: ['Alt', 'O'], label: 'Numbered list' },
   { keys: ['Alt', '↑'], orKey: '↓', label: 'Move line' },
+  { keys: ['Alt', '1'], label: 'Heading H1' },
+  { keys: ['Alt', '2'], label: 'Heading H2' },
+  { keys: ['Alt', '3'], label: 'Heading H3' },
 ]
 
 /**

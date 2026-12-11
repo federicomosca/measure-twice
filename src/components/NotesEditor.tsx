@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import { notesHtmlToMarkdown, notesMarkdownToHtml } from '../lib/notesFormat'
 
@@ -12,6 +12,8 @@ type Props = {
 }
 
 const CHECKBOX_PREFIX_RE = /^\s*\[[ xX]\]\s*/
+const HEADING_TAGS = new Set(['H1', 'H2', 'H3'])
+const FOLD_GUTTER_PX = 18
 
 function closestBlock(node: Node | null, root: HTMLElement): HTMLElement | null {
   let cur: Node | null = node
@@ -19,13 +21,22 @@ function closestBlock(node: Node | null, root: HTMLElement): HTMLElement | null 
     if (cur.nodeType === Node.ELEMENT_NODE) {
       const el = cur as HTMLElement
       const tag = el.tagName
-      if (tag === 'LI' || tag === 'P' || tag === 'DIV' || tag === 'H1' || tag === 'H2' || tag === 'H3') {
+      if (tag === 'LI' || tag === 'P' || tag === 'DIV' || HEADING_TAGS.has(tag)) {
         if (root.contains(el)) return el
       }
     }
     cur = cur.parentNode
   }
   return null
+}
+
+function headingLevel(el: Element | null): 1 | 2 | 3 | 0 {
+  if (!el || el.nodeType !== Node.ELEMENT_NODE) return 0
+  const tag = (el as HTMLElement).tagName
+  if (tag === 'H1') return 1
+  if (tag === 'H2') return 2
+  if (tag === 'H3') return 3
+  return 0
 }
 
 function ensureCheckboxPrefix(li: HTMLElement) {
@@ -49,6 +60,51 @@ function insertCheckboxList(root: HTMLElement) {
   if (li && li.tagName === 'LI') ensureCheckboxPrefix(li)
 }
 
+function placeCaretIn(el: HTMLElement, atEnd = false) {
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  range.collapse(!atEnd)
+  const sel = window.getSelection()
+  sel?.removeAllRanges()
+  sel?.addRange(range)
+}
+
+/** Hide/show blocks under a heading until the next same-or-higher heading. */
+function applyHeadingFold(heading: HTMLElement, collapsed: boolean) {
+  const level = headingLevel(heading)
+  if (!level) return
+  heading.classList.toggle('is-collapsed', collapsed)
+  heading.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+
+  let sibling = heading.nextElementSibling
+  while (sibling) {
+    const nextLevel = headingLevel(sibling)
+    if (nextLevel && nextLevel <= level) break
+    sibling.classList.toggle('note-fold-hidden', collapsed)
+    sibling = sibling.nextElementSibling
+  }
+}
+
+function refreshFolds(root: HTMLElement) {
+  // Clear fold hiding, then re-apply from each collapsed heading.
+  for (const child of Array.from(root.children)) {
+    child.classList.remove('note-fold-hidden')
+  }
+  for (const child of Array.from(root.children)) {
+    if (
+      HEADING_TAGS.has(child.tagName) &&
+      child.classList.contains('is-collapsed')
+    ) {
+      applyHeadingFold(child as HTMLElement, true)
+    }
+  }
+}
+
+function toggleHeadingFold(heading: HTMLElement) {
+  const next = !heading.classList.contains('is-collapsed')
+  applyHeadingFold(heading, next)
+}
+
 function moveBlock(root: HTMLElement, direction: 'up' | 'down'): boolean {
   const sel = window.getSelection()
   if (!sel || !sel.rangeCount || !root.contains(sel.anchorNode)) return false
@@ -65,12 +121,69 @@ function moveBlock(root: HTMLElement, direction: 'up' | 'down'): boolean {
     block.parentElement?.insertBefore(sibling, block)
   }
 
-  // Restore caret inside the moved block.
-  const range = document.createRange()
-  range.selectNodeContents(block)
-  range.collapse(true)
-  sel.removeAllRanges()
-  sel.addRange(range)
+  placeCaretIn(block)
+  refreshFolds(root)
+  return true
+}
+
+/**
+ * Set the current block to H1/H2/H3. Same level again → paragraph.
+ * Works for paragraphs, divs, and existing headings (not list items as list).
+ */
+function setHeadingLevel(root: HTMLElement, level: 1 | 2 | 3): boolean {
+  const sel = window.getSelection()
+  if (!sel || !sel.rangeCount || !root.contains(sel.anchorNode)) {
+    // Empty / no selection: insert a heading at the end.
+    const h = document.createElement(`h${level}`)
+    h.appendChild(document.createElement('br'))
+    root.appendChild(h)
+    placeCaretIn(h)
+    return true
+  }
+
+  let block = closestBlock(sel.anchorNode, root)
+  if (!block) return false
+
+  // List items: promote out of the list into a heading.
+  if (block.tagName === 'LI') {
+    const text = (block.textContent ?? '').replace(CHECKBOX_PREFIX_RE, '').trim()
+    const h = document.createElement(`h${level}`)
+    if (text) h.textContent = text
+    else h.appendChild(document.createElement('br'))
+
+    const list = block.parentElement
+    if (list && (list.tagName === 'UL' || list.tagName === 'OL')) {
+      list.parentElement?.insertBefore(h, list)
+      block.remove()
+      if (!list.querySelector('li')) list.remove()
+    } else {
+      block.replaceWith(h)
+    }
+    placeCaretIn(h, true)
+    refreshFolds(root)
+    return true
+  }
+
+  const current = headingLevel(block)
+  if (current === level) {
+    // Toggle off → paragraph.
+    const p = document.createElement('p')
+    p.innerHTML = block.innerHTML || '<br>'
+    block.replaceWith(p)
+    placeCaretIn(p, true)
+    refreshFolds(root)
+    return true
+  }
+
+  const h = document.createElement(`h${level}`)
+  h.innerHTML = block.innerHTML || '<br>'
+  // Preserve collapsed state when changing level.
+  if (block.classList.contains('is-collapsed')) {
+    h.classList.add('is-collapsed')
+  }
+  block.replaceWith(h)
+  placeCaretIn(h, true)
+  refreshFolds(root)
   return true
 }
 
@@ -79,7 +192,9 @@ function moveBlock(root: HTMLElement, direction: 'up' | 'down'): boolean {
  * Tab / Shift+Tab indent and outdent list items; stored as markdown.
  * Spellcheck follows Settings (default off).
  * Alt+B checkbox, Alt+U unordered list, Alt+O ordered list,
- * Alt+Up / Alt+Down move the current line/block.
+ * Alt+Up / Alt+Down move the current line/block,
+ * Alt+1 / Alt+2 / Alt+3 set H1 / H2 / H3 (toggle same level → paragraph).
+ * Click the fold gutter on a heading to collapse/expand its section.
  */
 export function NotesEditor({
   value,
@@ -122,6 +237,21 @@ export function NotesEditor({
     if (md !== value) onChange(md)
   }
 
+  const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const root = ref.current
+    if (!root) return
+    const target = e.target as Node | null
+    const block = closestBlock(target, root)
+    if (!block || !HEADING_TAGS.has(block.tagName)) return
+
+    const rect = block.getBoundingClientRect()
+    if (e.clientX - rect.left > FOLD_GUTTER_PX) return
+
+    e.preventDefault()
+    e.stopPropagation()
+    toggleHeadingFold(block)
+  }
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
       // Select only this editor’s contents — not the whole page.
@@ -139,6 +269,28 @@ export function NotesEditor({
 
     if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       const key = e.key.toLowerCase()
+      const code = e.code
+
+      // Prefer e.code so Alt+digit works even when the OS remaps key value.
+      if (code === 'Digit1' || key === '1') {
+        e.preventDefault()
+        e.stopPropagation()
+        if (setHeadingLevel(ref.current!, 1)) emit()
+        return
+      }
+      if (code === 'Digit2' || key === '2') {
+        e.preventDefault()
+        e.stopPropagation()
+        if (setHeadingLevel(ref.current!, 2)) emit()
+        return
+      }
+      if (code === 'Digit3' || key === '3') {
+        e.preventDefault()
+        e.stopPropagation()
+        if (setHeadingLevel(ref.current!, 3)) emit()
+        return
+      }
+
       if (key === 'b') {
         e.preventDefault()
         e.stopPropagation()
@@ -211,6 +363,7 @@ export function NotesEditor({
       }}
       onInput={emit}
       onKeyDown={onKeyDown}
+      onMouseDown={onMouseDown}
       suppressContentEditableWarning
     />
   )

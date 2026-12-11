@@ -49,7 +49,8 @@ function resolveTemaId(selection: NavSelection): string | null {
  * Alt+S today’s SAL, Alt+L Learn, Alt+N Notes (Daily Note),
  * Alt+C Calendar (Tema due dates),
  * Alt+E quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings;
- *   Alt+O is reserved for ordered lists in the note editor),
+ *   Alt+O is reserved for ordered lists in the note editor;
+ *   Alt+1/2/3 headings are handled in the note editor),
  * Alt+Left / Alt+Right nav stack back / forward.
  * New project: sidebar + icon only (no Alt shortcut).
  */
