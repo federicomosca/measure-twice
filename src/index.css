@@ -2762,7 +2762,12 @@ textarea {
   background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
 }
 
-.notes-knowledge-badge {
+.notes-list-item.daily > button {
+  border: 1px solid transparent;
+}
+
+.notes-knowledge-badge,
+.notes-daily-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2770,11 +2775,19 @@ textarea {
   flex: 0 0 auto;
   font-size: 0.68rem;
   letter-spacing: 0.02em;
-  color: var(--accent);
   opacity: 0.9;
 }
 
-.notes-knowledge-badge .kind-icon {
+.notes-knowledge-badge {
+  color: var(--accent);
+}
+
+.notes-daily-badge {
+  color: var(--muted);
+}
+
+.notes-knowledge-badge .kind-icon,
+.notes-daily-badge .kind-icon {
   width: 0.85rem;
   height: 0.85rem;
 }
