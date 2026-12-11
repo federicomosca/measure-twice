@@ -30,6 +30,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       {
         kind: 'feature',
+        text: 'Home shows a chronological Updates log from the in-app changelog (same source as What’s new).',
+      },
+      {
+        kind: 'feature',
         text: 'Product UI renamed to Measure Twice; logo opens Home with shortcuts and a short feature overview.',
       },
       {

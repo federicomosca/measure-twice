@@ -8,6 +8,7 @@ Format: newest first. Versions are semver without a leading `v`.
 
 Measure Twice rename, Home from logo, timer pause, Pickup HOT reorder, and a large UX polish batch.
 
+- **New** **Home** shows a chronological **Updates** log from the in-app changelog (same source as What’s new).
 - **New** Product UI renamed to **Measure Twice**; logo opens **Home** with shortcuts and a short feature overview.
 - **New** Settings **Open on create** (on/off) — new records open their page only when enabled.
 - **New** Delete workspace requires typing the name (and password if encrypted).

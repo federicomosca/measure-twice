@@ -1,6 +1,20 @@
+import { CHANGELOG, type ChangelogKind } from '../lib/changelogData'
+import { formatDate } from '../lib/formatDate'
+
 type Props = {
   importHint?: boolean
   onDismissImportHint?: () => void
+}
+
+function kindLabel(kind: ChangelogKind): string {
+  switch (kind) {
+    case 'feature':
+      return 'New'
+    case 'fix':
+      return 'Fix'
+    case 'improvement':
+      return 'Improved'
+  }
 }
 
 const FEATURES: Array<{ title: string; body: string }> = [
@@ -62,8 +76,10 @@ const SHORTCUTS: Array<{
 ]
 
 /**
- * Home — logo destination: short feature overview + keyboard shortcuts.
+ * Home — logo destination: feature overview, full updates log, shortcuts.
  * Primary tools live in the sidebar 3×3 grid (not duplicated here).
+ * Updates list reads `CHANGELOG` from `changelogData.ts` (same source as
+ * What’s new / root CHANGELOG.md), newest first.
  */
 export function HomeView({ importHint = false, onDismissImportHint }: Props) {
   return (
@@ -111,6 +127,35 @@ export function HomeView({ importHint = false, onDismissImportHint }: Props) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="home-updates" aria-labelledby="home-updates-title">
+        <h2 id="home-updates-title">Updates</h2>
+        <ol className="home-updates-list">
+          {CHANGELOG.map((entry) => (
+            <li key={entry.version} className="home-updates-entry">
+              <header className="home-updates-head">
+                <h3>
+                  Version {entry.version}
+                </h3>
+                <time className="muted small" dateTime={entry.date}>
+                  {formatDate(entry.date)}
+                </time>
+              </header>
+              <p className="home-updates-summary">{entry.summary}</p>
+              <ul className="home-updates-items">
+                {entry.items.map((item) => (
+                  <li key={`${entry.version}-${item.kind}-${item.text}`}>
+                    <span className={`home-updates-kind kind-${item.kind}`}>
+                      {kindLabel(item.kind)}
+                    </span>
+                    <span>{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <div className="shortcuts-card">
