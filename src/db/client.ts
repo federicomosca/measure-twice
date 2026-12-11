@@ -32,8 +32,12 @@ import {
   loadDesktopDbDump,
   saveDesktopDbDump,
 } from './desktopStore'
+import { repairDoubleUtcShiftedOfficeArrival } from '../lib/officeArrival'
 import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
+
+/** user_version ≥ 1: office_days.arrived_at is local wall clock (not UTC-shifted). */
+const OFFICE_ARRIVAL_WALL_CLOCK_USER_VERSION = 1
 
 /**
  * Active vault localStorage key (workspace-scoped).
@@ -177,6 +181,69 @@ function migrateSchema(database: Database): void {
   }
   ensureDistinctAccountColors(database)
   ensureTimeEntriesTemaSupport(database)
+  migrateOfficeArrivalToWallClock(database)
+}
+
+/**
+ * Repair office arrival times that were stored via a double local→UTC shift
+ * (`fromDatetimeLocalValue` in the dialog and again in upsert). Converts each
+ * `arrived_at` UTC wall → local wall twice, then bumps `PRAGMA user_version`.
+ */
+function migrateOfficeArrivalToWallClock(database: Database): void {
+  let version = 0
+  try {
+    const stmt = database.prepare('PRAGMA user_version')
+    if (stmt.step()) {
+      const row = stmt.get()
+      version = Number(row[0] ?? 0)
+    }
+    stmt.free()
+  } catch {
+    return
+  }
+  if (version >= OFFICE_ARRIVAL_WALL_CLOCK_USER_VERSION) return
+
+  try {
+    const exists = database.prepare(
+      `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'office_days'`,
+    )
+    const hasTable = exists.step()
+    exists.free()
+    if (hasTable) {
+      const read = database.prepare(
+        `SELECT day, arrived_at FROM office_days`,
+      )
+      const updates: Array<{ day: string; arrived_at: string }> = []
+      while (read.step()) {
+        const row = read.getAsObject() as {
+          day?: string
+          arrived_at?: string
+        }
+        const day = String(row.day ?? '')
+        const arrived_at = String(row.arrived_at ?? '')
+        if (!day || !arrived_at) continue
+        const repaired = repairDoubleUtcShiftedOfficeArrival(arrived_at)
+        if (repaired !== arrived_at) {
+          updates.push({ day, arrived_at: repaired })
+        }
+      }
+      read.free()
+      for (const u of updates) {
+        database.run(
+          `UPDATE office_days SET arrived_at = :arrived_at WHERE day = :day`,
+          { ':day': u.day, ':arrived_at': u.arrived_at },
+        )
+      }
+    }
+  } catch {
+    /* table missing or dump incompatible — still bump version below */
+  }
+
+  try {
+    database.run(`PRAGMA user_version = ${OFFICE_ARRIVAL_WALL_CLOCK_USER_VERSION}`)
+  } catch {
+    /* ignore */
+  }
 }
 
 function tableHasColumn(
