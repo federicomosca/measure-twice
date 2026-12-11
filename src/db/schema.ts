@@ -156,4 +156,12 @@ CREATE TABLE IF NOT EXISTS sal_entries (
 );
 
 CREATE INDEX IF NOT EXISTS idx_sal_entries_sal ON sal_entries(sal_id);
+
+/** Office arrival per local calendar day — Calendar markers only (no time track). */
+CREATE TABLE IF NOT EXISTS office_days (
+  day TEXT PRIMARY KEY,
+  arrived_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `

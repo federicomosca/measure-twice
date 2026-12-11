@@ -22,6 +22,7 @@ import {
   IconTreeExpanded,
 } from './components/KindIcons'
 import { CalendarView } from './components/CalendarView'
+import { OfficeArrivalDialog } from './components/OfficeArrivalDialog'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
 import { NotesEditor } from './components/NotesEditor'
 import { DailyNotesView, NoteEditorView } from './components/NotesView'
@@ -109,6 +110,7 @@ import {
   getProject,
   getSal,
   getTema,
+  getTodayOfficeDay,
   listLessons,
   isCalendarDailyNoteTitle,
   listPastDailyNotes,
@@ -132,7 +134,9 @@ import {
   updateNote,
   updateProject,
   updateTema,
+  upsertOfficeArrival,
 } from './db/queries'
+import { defaultOfficeArrival } from './lib/officeArrival'
 import type { NavSelection, TemaStage, TreeAccount } from './db/types'
 import { sortItems, sortItemsByField } from './lib/itemSort'
 import {
@@ -226,6 +230,9 @@ export default function App() {
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
   /** Transient post-update notes — never pushed onto nav history. */
   const [whatsNew, setWhatsNew] = useState<WhatsNewPayload | null>(null)
+  /** First open of the day: office arrival prompt (Calendar markers only). */
+  const [officeArrivalOpen, setOfficeArrivalOpen] = useState(false)
+  const officeArrivalSkippedRef = useRef(false)
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -263,6 +270,8 @@ export default function App() {
     setDeleteWorkspaceError(null)
     setNoteFocusBody(false)
     setQuickSwitcherOpen(false)
+    officeArrivalSkippedRef.current = false
+    setOfficeArrivalOpen(false)
     repairImportedAccounts()
     migrateLeftoverSalProjects()
     setTree(listTree())
@@ -526,7 +535,7 @@ const handleRenameWorkspace = useCallback(
     }
   }, [])
 
-// After a successful update (or first launch of a new version), show What’s new.
+  // After a successful update (or first launch of a new version), show What’s new.
   useEffect(() => {
     if (!ready) return
     let cancelled = false
@@ -540,6 +549,17 @@ const handleRenameWorkspace = useCallback(
       cancelled = true
     }
   }, [ready])
+
+  // First open of the local day: prompt for office arrival (markers only).
+  useEffect(() => {
+    if (!ready || locked) return
+    if (officeArrivalSkippedRef.current) return
+    if (getTodayOfficeDay()) {
+      setOfficeArrivalOpen(false)
+      return
+    }
+    setOfficeArrivalOpen(true)
+  }, [ready, locked, activeWorkspaceId])
 
   const selectedProjectId = useMemo(() => {
     if (selection.kind === 'project') return selection.id
@@ -1029,8 +1049,10 @@ const handleRenameWorkspace = useCallback(
         {selection.kind === 'calendar' && (
           <CalendarView
             tree={tree}
+            tick={tick}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
+            onChanged={refresh}
           />
         )}
 
@@ -1863,6 +1885,23 @@ const handleRenameWorkspace = useCallback(
           onClose={() => setImportExportOpen(false)}
         />
       )}
+
+      {officeArrivalOpen && ready && !locked ? (
+        <OfficeArrivalDialog
+          initialArrivedAt={defaultOfficeArrival()}
+          onCancel={() => {
+            officeArrivalSkippedRef.current = true
+            setOfficeArrivalOpen(false)
+          }}
+          onConfirm={(arrivedAt) => {
+            upsertOfficeArrival(arrivedAt)
+            officeArrivalSkippedRef.current = false
+            setOfficeArrivalOpen(false)
+            refresh()
+            showFlash('Office arrival saved · leave marker +9h on Calendar')
+          }}
+        />
+      ) : null}
 
       {dialog && (
         <CreateDialog

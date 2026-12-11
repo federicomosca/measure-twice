@@ -23,6 +23,18 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.1.10',
+    date: '2026-12-11',
+    summary:
+      'Office arrival prompt and Calendar in/out markers (no auto time track).',
+    items: [
+      {
+        kind: 'feature',
+        text: 'First open of the day prompts for office arrival (default now−5 min); Calendar shows arrival and expected leave (+9h) markers only — no time-track entries. Edit from Calendar.',
+      },
+    ],
+  },
+  {
     version: '0.1.9',
     date: '2026-12-05',
     summary:
