@@ -12,16 +12,8 @@ import { ImportExportDialog } from './components/ImportExportDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
   IconAccount,
-  IconBook,
-  IconExport,
-  IconImport,
-  IconPenLine,
-  IconPipeline,
   IconPlus,
   IconProject,
-  IconSal,
-  IconPickup,
-  IconSettings,
   IconTema,
   IconTimeline,
   IconTrash,
@@ -41,6 +33,7 @@ import { QuickSwitcher } from './components/QuickSwitcher'
 import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
+import { HomeView } from './components/HomeView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
@@ -925,219 +918,13 @@ const handleRenameWorkspace = useCallback(
         ) : (
           <>
         {selection.kind === 'home' && (
-          <div className="pane home-pane">
-            <p className="eyebrow">Workspace</p>
-            <h1>Measure Twice</h1>
-            {importHint ? (
-              <div className="desktop-import-hint" role="status">
-                <p>
-                  Desktop starts with a <strong>demo vault</strong>. Browser
-                  (Vite) data lives in a separate store and is not copied
-                  automatically.
-                </p>
-                <p className="muted small">
-                  To restore your trial data: open Vite in the same browser →
-                  Export (downloads <code>.b64</code>) → here use{' '}
-                  <strong>Import</strong>. Or paste the dump as{' '}
-                  <code>
-                    %APPDATA%\com.federicomosca.mtco\workspaces\default\mtco.sqlite.v5.b64
-                  </code>{' '}
-                  (legacy root dump still loads once) and restart.
-                </p>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => {
-                    localStorage.setItem(
-                      'mtco.desktop.importHintDismissed',
-                      '1',
-                    )
-                    setImportHint(false)
-                  }}
-                >
-                  Dismiss
-                </button>
-              </div>
-            ) : null}
-            <div className="home-stats">
-              <div>
-                <strong>{tree.length}</strong>
-                <span>accounts</span>
-              </div>
-              <div>
-                <strong>{tree.reduce((n, a) => n + a.projects.length, 0)}</strong>
-                <span>projects</span>
-              </div>
-              <div>
-                <strong>
-                  {tree.reduce(
-                    (n, a) =>
-                      n +
-                      a.projects.reduce(
-                        (m, p) =>
-                          m +
-                          p.looseItems.length +
-                          p.temi.reduce((k, t) => k + t.items.length, 0),
-                        0,
-                      ),
-                    0,
-                  )}
-                </strong>
-                <span>items</span>
-              </div>
-            </div>
-            <div className="home-actions home-actions-nav">
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'schematic' })}
-                title="Pickup"
-                aria-label="Pickup"
-              >
-                <IconPickup />
-                <span className="home-nav-label">Pickup</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'pipeline' })}
-                title="Pipeline"
-                aria-label="Pipeline"
-              >
-                <IconPipeline />
-                <span className="home-nav-label">Pipeline</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={openTodaySal}
-                title="SAL"
-                aria-label="SAL"
-              >
-                <IconSal />
-                <span className="home-nav-label">SAL</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'timeline' })}
-                title="Time"
-                aria-label="Time"
-              >
-                <IconTimeline />
-                <span className="home-nav-label">Time</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'lessons' })}
-                title="Learn"
-                aria-label="Learn"
-              >
-                <IconBook />
-                <span className="home-nav-label">Learn</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={openNotes}
-                title="Notes"
-                aria-label="Notes"
-              >
-                <IconPenLine />
-                <span className="home-nav-label">Notes</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'accounts' })}
-                title="Accounts"
-                aria-label="Accounts"
-              >
-                <IconAccount />
-                <span className="home-nav-label">Accounts</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={() => navigate({ kind: 'settings' })}
-                title="Settings"
-                aria-label="Settings"
-              >
-                <IconSettings />
-                <span className="home-nav-label">Settings</span>
-              </button>
-            </div>
-            <div className="home-actions home-actions-tools">
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={exportVault}
-                title="Export vault (.b64)"
-                aria-label="Export"
-              >
-                <IconExport />
-                <span className="home-nav-label">Export</span>
-              </button>
-              <button
-                type="button"
-                className="ghost nav-icon-btn home-nav-icon"
-                onClick={openImportPicker}
-                title="Import"
-                aria-label="Import"
-              >
-                <IconImport />
-                <span className="home-nav-label">Import</span>
-              </button>
-            </div>
-            <div className="shortcuts-card">
-              <h2>Shortcuts</h2>
-              <ul>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>K</kbd> new tema
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>I</kbd> new item
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>P</kbd> Pickup
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>A</kbd> new account
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>S</kbd> SAL
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>L</kbd> Learn
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>N</kbd> Notes
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>C</kbd> Calendar
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>E</kbd> Quick switcher
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> back / forward
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>B</kbd> checkbox
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>U</kbd> bullet list
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>O</kbd> numbered list
-                </li>
-                <li>
-                  <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> move line
-                </li>
-              </ul>
-            </div>
-          </div>
+          <HomeView
+            importHint={importHint}
+            onDismissImportHint={() => {
+              localStorage.setItem('mtco.desktop.importHintDismissed', '1')
+              setImportHint(false)
+            }}
+          />
         )}
 
         {selection.kind === 'schematic' && (
