@@ -22,8 +22,12 @@ type Options = {
   onCalendar?: () => void
   /** Open Pickup (ex-Schematic) — Alt+P. Projects: sidebar icon only. */
   onPickup?: () => void
-  /** Open Obsidian-like quick switcher (Alt+O). */
+  /** Open Obsidian-like quick switcher (Alt+E). */
   onQuickSwitcher?: () => void
+  /** Nav stack back (Alt+Left). */
+  onNavBack?: () => void
+  /** Nav stack forward (Alt+Right). */
+  onNavForward?: () => void
 }
 
 function resolveProjectId(selection: NavSelection): string | null {
@@ -44,7 +48,9 @@ function resolveTemaId(selection: NavSelection): string | null {
  * Alt+K tema, Alt+I item, Alt+P Pickup, Alt+A account,
  * Alt+S today’s SAL, Alt+L Learn, Alt+N Notes (Daily Note),
  * Alt+C Calendar (Tema due dates),
- * Alt+O quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings).
+ * Alt+E quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings;
+ *   Alt+O is reserved for ordered lists in the note editor),
+ * Alt+Left / Alt+Right nav stack back / forward.
  * New project: sidebar + icon only (no Alt shortcut).
  */
 export function useAppShortcuts({
@@ -59,6 +65,8 @@ export function useAppShortcuts({
   onCalendar,
   onPickup,
   onQuickSwitcher,
+  onNavBack,
+  onNavForward,
 }: Options): void {
   useEffect(() => {
     if (!enabled) return
@@ -68,11 +76,27 @@ export function useAppShortcuts({
 
       const key = e.key.toLowerCase()
 
-      // Alt+O: parent toggles the switcher (and no-ops if another modal is open).
-      if (key === 'o') {
+      // Alt+E: parent toggles the switcher (and no-ops if another modal is open).
+      if (key === 'e') {
         e.preventDefault()
         e.stopPropagation()
         onQuickSwitcher?.()
+        return
+      }
+
+      // Alt+Left / Alt+Right: navigate the app nav stack (not browser history alone).
+      if (key === 'arrowleft') {
+        if (dialogOpen) return
+        e.preventDefault()
+        e.stopPropagation()
+        onNavBack?.()
+        return
+      }
+      if (key === 'arrowright') {
+        if (dialogOpen) return
+        e.preventDefault()
+        e.stopPropagation()
+        onNavForward?.()
         return
       }
 
@@ -150,5 +174,7 @@ export function useAppShortcuts({
     onCalendar,
     onPickup,
     onQuickSwitcher,
+    onNavBack,
+    onNavForward,
   ])
 }

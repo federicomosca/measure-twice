@@ -327,7 +327,7 @@ export function QuickSwitcher({ tree, tick, onOpen, onClose }: Props) {
           )}
         </ul>
         <p className="quick-switcher-hint muted small">
-          ↑↓ navigate · Enter open · Esc close · Alt+O
+          ↑↓ navigate · Enter open · Esc close · Alt+E
         </p>
       </div>
     </div>
