@@ -37,6 +37,7 @@ import { SettingsView } from './components/SettingsView'
 import { HomeView } from './components/HomeView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
+import { ItemListSortControls } from './components/ItemListSortControls'
 import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
@@ -133,7 +134,12 @@ import {
   updateTema,
 } from './db/queries'
 import type { NavSelection, TemaStage, TreeAccount } from './db/types'
-import { sortItems } from './lib/itemSort'
+import { sortItems, sortItemsByField } from './lib/itemSort'
+import {
+  loadItemListSortPref,
+  saveItemListSortPref,
+  type ItemListSortPref,
+} from './lib/itemListSortPref'
 import {
   useAppShortcuts,
   type ShortcutCreate,
@@ -212,6 +218,9 @@ export default function App() {
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
   const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
+  const [itemListSort, setItemListSort] = useState<ItemListSortPref>(
+    loadItemListSortPref,
+  )
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
   const [importExportOpen, setImportExportOpen] = useState(false)
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
@@ -1306,6 +1315,11 @@ const handleRenameWorkspace = useCallback(
             accounts={tree}
             temi={projectBundle.temi}
             looseItems={projectBundle.looseItems}
+            itemSort={itemListSort}
+            onItemSortChange={(next) => {
+              setItemListSort(next)
+              saveItemListSortPref(next)
+            }}
             onBack={() =>
               goBack(() =>
                 replaceNav(
@@ -1624,64 +1638,79 @@ const handleRenameWorkspace = useCallback(
                 { status: 'done', label: 'Done' },
               ]
               return (
-                <div className="tema-item-groups">
-                  {groups.map((group) => {
-                    const items = temaItems.filter(
-                      (item) => item.status === group.status,
-                    )
-                    if (items.length === 0 && group.status !== 'todo') {
-                      return null
-                    }
-                    return (
-                      <section
-                        key={group.status}
-                        className={`tema-item-group status-${group.status}`}
-                      >
-                        <h2 className="tema-item-group-heading">
-                          {group.label}
-                          <span className="muted small">{items.length}</span>
-                        </h2>
-                        <ul className="moc-items flat">
-                          {items.map((item) => (
-                            <li key={item.id}>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate({ kind: 'item', id: item.id })
-                                }
-                              >
-                                <StatusMark
-                                  status={item.status}
-                                  priority={item.priority}
-                                />
-                                <ItemTypeTag type={item.item_type} />
-                                {item.title}
-                              </button>
-                            </li>
-                          ))}
-                          {group.status === 'todo' ? (
-                            <li>
-                              <button
-                                type="button"
-                                className="add-inline add-action"
-                                onClick={() =>
-                                  setDialog({
-                                    type: 'item',
-                                    projectId: selectedTema.project_id,
-                                    temaId: selectedTema.id,
-                                  })
-                                }
-                              >
-                                <IconPlus className="kind-icon" />
-                                Item
-                              </button>
-                            </li>
-                          ) : null}
-                        </ul>
-                      </section>
-                    )
-                  })}
-                </div>
+                <>
+                  <div className="item-list-sort-bar">
+                    <ItemListSortControls
+                      value={itemListSort}
+                      onChange={(next) => {
+                        setItemListSort(next)
+                        saveItemListSortPref(next)
+                      }}
+                    />
+                  </div>
+                  <div className="tema-item-groups">
+                    {groups.map((group) => {
+                      const items = sortItemsByField(
+                        temaItems.filter(
+                          (item) => item.status === group.status,
+                        ),
+                        itemListSort.field,
+                        itemListSort.dir,
+                      )
+                      if (items.length === 0 && group.status !== 'todo') {
+                        return null
+                      }
+                      return (
+                        <section
+                          key={group.status}
+                          className={`tema-item-group status-${group.status}`}
+                        >
+                          <h2 className="tema-item-group-heading">
+                            {group.label}
+                            <span className="muted small">{items.length}</span>
+                          </h2>
+                          <ul className="moc-items flat">
+                            {items.map((item) => (
+                              <li key={item.id}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate({ kind: 'item', id: item.id })
+                                  }
+                                >
+                                  <StatusMark
+                                    status={item.status}
+                                    priority={item.priority}
+                                  />
+                                  <ItemTypeTag type={item.item_type} />
+                                  {item.title}
+                                </button>
+                              </li>
+                            ))}
+                            {group.status === 'todo' ? (
+                              <li>
+                                <button
+                                  type="button"
+                                  className="add-inline add-action"
+                                  onClick={() =>
+                                    setDialog({
+                                      type: 'item',
+                                      projectId: selectedTema.project_id,
+                                      temaId: selectedTema.id,
+                                    })
+                                  }
+                                >
+                                  <IconPlus className="kind-icon" />
+                                  Item
+                                </button>
+                              </li>
+                            ) : null}
+                          </ul>
+                        </section>
+                      )
+                    })}
+                  </div>
+                </>
               )
             })()}
           </div>

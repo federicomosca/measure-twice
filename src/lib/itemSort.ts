@@ -1,5 +1,6 @@
 import { DEFAULT_ITEM_PRIORITY, priorityToInt } from './itemPriority'
-import type { Item, ItemPriority, TemaStage } from '../db/types'
+import type { ItemListSortDir, ItemListSortField } from './itemListSortPref'
+import type { Item, ItemPriority, ItemStatus, ItemType, TemaStage } from '../db/types'
 
 /** Pipeline stage order for item lists: DEV → UAT → Prod → unset. */
 export function stageSortKey(stage: TemaStage | null | undefined): number {
@@ -27,7 +28,22 @@ export function itemActivityAt(item: Pick<Item, 'created_at' | 'updated_at'>): s
 export type ItemSortable = Pick<
   Item,
   'title' | 'priority' | 'created_at' | 'updated_at' | 'status'
->
+> & {
+  /** Required for type-field sort on Tema/Project lists. */
+  item_type?: Item['item_type']
+}
+
+const STATUS_RANK: Record<ItemStatus, number> = {
+  todo: 0,
+  suspended: 1,
+  done: 2,
+}
+
+const TYPE_RANK: Record<ItemType, number> = {
+  bug_fix: 0,
+  evo: 1,
+  cr: 2,
+}
 
 /**
  * Shared item order: priority (1→3) → stage → create/update time → name.
@@ -39,9 +55,7 @@ export function compareItems(
   stageA: TemaStage | null | undefined = null,
   stageB: TemaStage | null | undefined = null,
 ): number {
-  const statusRank = (s: string) =>
-    s === 'todo' ? 0 : s === 'suspended' ? 1 : 2
-  const byStatus = statusRank(a.status) - statusRank(b.status)
+  const byStatus = STATUS_RANK[a.status] - STATUS_RANK[b.status]
   if (byStatus !== 0) return byStatus
 
   // Top priority first: 1 before 2 before 3 (ASC).
@@ -67,6 +81,65 @@ export function sortItems<T extends ItemSortable>(
   return [...items].sort((a, b) =>
     compareItems(a, b, getStage?.(a) ?? null, getStage?.(b) ?? null),
   )
+}
+
+function typeSortKey(type: ItemType | null | undefined): number {
+  if (!type) return 99
+  return TYPE_RANK[type] ?? 50
+}
+
+function fieldCompare(
+  a: ItemSortable,
+  b: ItemSortable,
+  field: ItemListSortField,
+): number {
+  switch (field) {
+    case 'priority':
+      return prioritySortKey(a.priority) - prioritySortKey(b.priority)
+    case 'type':
+      return typeSortKey(a.item_type) - typeSortKey(b.item_type)
+    case 'status':
+      return STATUS_RANK[a.status] - STATUS_RANK[b.status]
+    case 'created':
+      return (a.created_at || '').localeCompare(b.created_at || '')
+    case 'modified':
+      return (a.updated_at || '').localeCompare(b.updated_at || '')
+    case 'name':
+      return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+  }
+}
+
+/**
+ * Single-field sort for Tema/Project item lists (user preference).
+ * Direction flips the primary key; name ASC is the stable tie-break
+ * (created ASC when sorting by name).
+ */
+export function compareItemsByField(
+  a: ItemSortable,
+  b: ItemSortable,
+  field: ItemListSortField,
+  dir: ItemListSortDir,
+): number {
+  const primary = fieldCompare(a, b, field)
+  if (primary !== 0) return dir === 'asc' ? primary : -primary
+
+  if (field !== 'name') {
+    const byName = a.title.localeCompare(b.title, undefined, {
+      sensitivity: 'base',
+    })
+    if (byName !== 0) return byName
+  }
+
+  return (a.created_at || '').localeCompare(b.created_at || '')
+}
+
+/** Sort a copy of `items` by one Tema/Project list field + direction. */
+export function sortItemsByField<T extends ItemSortable>(
+  items: T[],
+  field: ItemListSortField,
+  dir: ItemListSortDir,
+): T[] {
+  return [...items].sort((a, b) => compareItemsByField(a, b, field, dir))
 }
 
 /**
