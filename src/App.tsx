@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
+import { DeleteWorkspaceDialog } from './components/DeleteWorkspaceDialog'
 import { ImportExportDialog } from './components/ImportExportDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
@@ -41,10 +42,12 @@ import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TitleInput } from './components/TitleInput'
 import {
+  isWorkspaceEncrypted,
   loadDatabaseFromImportText,
   openDatabase,
   switchDatabaseWorkspace,
   unlockVaultWithPassword,
+  verifyWorkspacePassword,
   wipeWorkspaceVault,
 } from './db/client'
 import { isDesktopApp } from './db/desktopStore'
@@ -191,7 +194,11 @@ export default function App() {
   const [deleteWorkspacePrompt, setDeleteWorkspacePrompt] = useState<{
     id: string
     name: string
+    encrypted: boolean
   } | null>(null)
+  const [deleteWorkspaceError, setDeleteWorkspaceError] = useState<
+    string | null
+  >(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceMeta[]>(() =>
     listWorkspaces(),
   )
@@ -244,6 +251,7 @@ export default function App() {
     setWorkspaceDialogOpen(false)
     setRenameWorkspaceId(null)
     setDeleteWorkspacePrompt(null)
+    setDeleteWorkspaceError(null)
     setNoteFocusBody(false)
     setQuickSwitcherOpen(false)
     repairImportedAccounts()
@@ -326,19 +334,44 @@ const handleRenameWorkspace = useCallback(
   )
 
   const handleDeleteWorkspace = useCallback(
-    async (id: string) => {
+    async (id: string, password: string | null) => {
       if (workspaceBusy) return
+      const prompt =
+        deleteWorkspacePrompt?.id === id ? deleteWorkspacePrompt : null
       const target =
         listWorkspaces().find((w) => w.id === id) ??
-        (deleteWorkspacePrompt?.id === id ? deleteWorkspacePrompt : null)
-      setDeleteWorkspacePrompt(null)
-      if (!target) return
+        (prompt
+          ? { id: prompt.id, name: prompt.name, createdAt: '' }
+          : null)
+      if (!target) {
+        setDeleteWorkspacePrompt(null)
+        setDeleteWorkspaceError(null)
+        return
+      }
       if (listWorkspaces().length <= 1) {
+        setDeleteWorkspacePrompt(null)
+        setDeleteWorkspaceError(null)
         setFlash('Create another workspace before deleting this one')
         return
       }
+
+      const encrypted = prompt?.encrypted ?? isWorkspaceEncrypted(id)
+      setDeleteWorkspaceError(null)
       setWorkspaceBusy(true)
       try {
+        if (encrypted) {
+          if (!password) {
+            setDeleteWorkspaceError('Encryption password is required')
+            return
+          }
+          const ok = await verifyWorkspacePassword(id, password)
+          if (!ok) {
+            setDeleteWorkspaceError('Wrong password')
+            return
+          }
+        }
+
+        setDeleteWorkspacePrompt(null)
         const wasActive = id === activeWorkspaceId
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
@@ -354,7 +387,11 @@ const handleRenameWorkspace = useCallback(
       } catch (e) {
         const msg =
           e instanceof Error ? e.message : 'Failed to delete workspace'
-        setFlash(msg)
+        if (deleteWorkspacePrompt?.id === id) {
+          setDeleteWorkspaceError(msg)
+        } else {
+          setFlash(msg)
+        }
         void appendCrashLog('ERROR', `deleteWorkspace failed: ${msg}`)
         // Registry may already have dropped the workspace — refresh UI.
         setWorkspaces(listWorkspaces())
@@ -872,7 +909,12 @@ const handleRenameWorkspace = useCallback(
             setFlash('Create another workspace before deleting this one')
             return
           }
-          setDeleteWorkspacePrompt({ id: w.id, name: w.name })
+          setDeleteWorkspaceError(null)
+          setDeleteWorkspacePrompt({
+            id: w.id,
+            name: w.name,
+            encrypted: isWorkspaceEncrypted(w.id),
+          })
         }}
         workspaceBusy={workspaceBusy}
         updateAvailableVersion={availableUpdate?.version ?? null}
@@ -1868,13 +1910,18 @@ const handleRenameWorkspace = useCallback(
       )}
 
       {deleteWorkspacePrompt && (
-        <ConfirmDialog
-          title={`Delete workspace “${deleteWorkspacePrompt.name}”?`}
-          message="This permanently removes its local vault and all data in it. This cannot be undone."
-          confirmLabel="Delete"
-          onCancel={() => setDeleteWorkspacePrompt(null)}
-          onConfirm={() => {
-            void handleDeleteWorkspace(deleteWorkspacePrompt.id)
+        <DeleteWorkspaceDialog
+          workspaceName={deleteWorkspacePrompt.name}
+          encrypted={deleteWorkspacePrompt.encrypted}
+          busy={workspaceBusy}
+          error={deleteWorkspaceError}
+          onCancel={() => {
+            if (workspaceBusy) return
+            setDeleteWorkspacePrompt(null)
+            setDeleteWorkspaceError(null)
+          }}
+          onConfirm={(password) => {
+            void handleDeleteWorkspace(deleteWorkspacePrompt.id, password)
           }}
         />
       )}

@@ -693,6 +693,7 @@ export async function switchDatabaseWorkspace(
 
 /**
  * Remove local vault storage for a workspace (browser + desktop).
+ * Also clears encryption meta + session key (no recovery without password).
  * Caller must not leave this vault open — switch away first if active.
  */
 export async function wipeWorkspaceVault(workspaceId: string): Promise<void> {
@@ -701,9 +702,30 @@ export async function wipeWorkspaceVault(workspaceId: string): Promise<void> {
   }
   await persistChain
   wipeBrowserVaultStorage(workspaceId)
+  clearSessionKey(workspaceId)
+  clearVaultCryptoMeta(workspaceId)
   if (isDesktopApp()) {
     await deleteDesktopVault(workspaceId)
   }
+}
+
+/** True when the workspace vault has at-rest encryption enabled. */
+export function isWorkspaceEncrypted(workspaceId: string): boolean {
+  return isVaultEncryptionEnabled(workspaceId)
+}
+
+/**
+ * Verify encryption password for a workspace (delete gate).
+ * Returns false on wrong password; throws if the vault is not encrypted.
+ */
+export async function verifyWorkspacePassword(
+  workspaceId: string,
+  password: string,
+): Promise<boolean> {
+  const meta = loadVaultCryptoMeta(workspaceId)
+  if (!meta) throw new Error('Vault is not encrypted')
+  const key = await unlockWithPassword(password, meta)
+  return key != null
 }
 
 export function getActiveVaultId(): string | null {
