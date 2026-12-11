@@ -3587,6 +3587,14 @@ button.pane-crumb:hover {
   max-width: 320px;
 }
 
+/* Optgroup labels: Backend / Frontend in monospace (browser support varies). */
+.item-crm-artifact-row .prop-val select optgroup {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .tema-notes-field {
   margin-bottom: 0.85rem;
 }

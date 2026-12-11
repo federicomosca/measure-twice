@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS items (
       'security_role',
       'role',
       'record_global_config',
-      'solution_component_generic'
+      'solution_component_generic',
+      'app_visual_studio'
     )
   ),
   /** 1 = top, 2 = default, 3 = lowest. Legacy top_priority true→1, false→2. */

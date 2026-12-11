@@ -29,6 +29,7 @@ export type CrmArtifact =
   | 'role'
   | 'record_global_config'
   | 'solution_component_generic'
+  | 'app_visual_studio'
 
 export type Account = {
   id: string
