@@ -15,6 +15,7 @@ import {
   type TimePeriod,
   type TimeViewMode,
 } from '../lib/timeDashPref'
+import { ActiveTimerBar } from './ActiveTimerBar'
 
 type Props = {
   tree: TreeAccount[]
@@ -549,6 +550,7 @@ export function TimelineView({
 }: Props) {
   const [pref, setPref] = useState<TimeDashPref>(() => loadTimeDashPref())
   const [drill, setDrill] = useState<GridBucket | null>(null)
+  const [timerTick, setTimerTick] = useState(0)
 
   useEffect(() => {
     saveTimeDashPref(pref)
@@ -596,7 +598,9 @@ export function TimelineView({
   const rawEntries = useMemo(
     () =>
       listTimeEntriesInRange(toStorageIso(bounds.start), toStorageIso(bounds.end)),
-    [bounds, tree],
+    // timerTick: refresh when the active-timer strip pause/stop changes entries
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bounds, tree, timerTick],
   )
 
   const entries = useMemo(
@@ -725,6 +729,12 @@ export function TimelineView({
           ))}
         </div>
       </header>
+
+      <ActiveTimerBar
+        onOpenItem={onOpenItem}
+        onOpenTema={onOpenTema}
+        onChanged={() => setTimerTick((n) => n + 1)}
+      />
 
       <div className="time-filters">
         <label className="time-filter">

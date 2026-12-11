@@ -64,6 +64,7 @@ const SHORTCUTS: Array<{
   { keys: ['Alt', 'L'], label: 'Learn' },
   { keys: ['Alt', 'N'], label: 'Notes' },
   { keys: ['Alt', 'C'], label: 'Calendar' },
+  { keys: ['Alt', 'T'], label: 'Time' },
   { keys: ['Alt', 'E'], label: 'Quick switcher' },
   { keys: ['Alt', '←'], orKey: '→', label: 'Back / forward' },
   { keys: ['Alt', 'B'], label: 'Checkbox' },

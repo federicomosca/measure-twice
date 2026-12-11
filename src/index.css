@@ -2036,6 +2036,81 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   color: #c4892a;
 }
 
+/* Time page — active recording / paused strip */
+.active-timer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.active-timer-bar.running {
+  border-color: color-mix(in srgb, #c9443a 45%, var(--line));
+  background: color-mix(in srgb, #c9443a 8%, var(--panel));
+}
+
+.active-timer-bar.paused {
+  border-color: color-mix(in srgb, #c4892a 45%, var(--line));
+  background: color-mix(in srgb, #c4892a 8%, var(--panel));
+}
+
+.active-timer-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.active-timer-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.active-timer-bar.running .active-timer-label {
+  color: #c9443a;
+}
+
+.active-timer-bar.paused .active-timer-label {
+  color: #c4892a;
+}
+
+.active-timer-target {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+.active-timer-kind {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.active-timer-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 560;
+}
+
+.active-timer-controls {
+  margin-left: 0;
+}
+
 .timer-section {
   margin: 0 0 1.15rem;
   border: 1px solid var(--line);
