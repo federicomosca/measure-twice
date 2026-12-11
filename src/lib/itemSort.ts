@@ -43,6 +43,7 @@ const TYPE_RANK: Record<ItemType, number> = {
   bug_fix: 0,
   evo: 1,
   cr: 2,
+  analysis: 3,
 }
 
 /**
