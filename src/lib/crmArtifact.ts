@@ -6,19 +6,22 @@ export type CrmArtifactOption = { value: CrmArtifact; label: string }
 
 export type CrmArtifactGroup = {
   id: CrmArtifactGroupId
-  /** Monospace optgroup label in the Artifact picklist. */
+  /**
+   * Optgroup label in the Artifact picklist.
+   * Uppercase + monospace so Backend/Frontend stay readable in native OS menus.
+   */
   label: string
   artifacts: CrmArtifactOption[]
 }
 
 /**
  * Dynamics CRM artifact kinds for the Item Artifact picklist (English UI labels),
- * grouped Backend | Frontend.
+ * grouped BACKEND | FRONTEND.
  */
 export const CRM_ARTIFACT_GROUPS: CrmArtifactGroup[] = [
   {
     id: 'backend',
-    label: 'Backend',
+    label: 'BACKEND',
     artifacts: [
       { value: 'plugin', label: 'Plugin' },
       { value: 'custom_api_action', label: 'Custom API / Action' },
@@ -33,7 +36,7 @@ export const CRM_ARTIFACT_GROUPS: CrmArtifactGroup[] = [
   },
   {
     id: 'frontend',
-    label: 'Frontend',
+    label: 'FRONTEND',
     artifacts: [
       { value: 'web_resource', label: 'Web resource' },
       { value: 'form', label: 'Form' },
