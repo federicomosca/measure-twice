@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import type { Tema, TreeAccount } from '../db/types'
-import { formatLocalDay } from '../lib/formatDate'
+import { formatDate, formatLocalDay, MONTH_ABBR } from '../lib/formatDate'
 import { IconTema } from './KindIcons'
 
 type Props = {
@@ -34,7 +34,8 @@ function shiftMonth(anchor: string, delta: number): string {
 
 function monthLabel(anchor: string): string {
   const d = parseYmd(monthAnchor(anchor))
-  return d.toLocaleString('en-GB', { month: 'long', year: 'numeric' })
+  const mon = MONTH_ABBR[d.getMonth()] ?? 'jan'
+  return `${d.getFullYear()} ${mon}`
 }
 
 /** Monday-first month grid cells (local dates). */
@@ -199,8 +200,8 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
               }
               aria-label={
                 list.length
-                  ? `${cell.day}, ${list.length} tema${list.length === 1 ? '' : 'i'}`
-                  : cell.day
+                  ? `${formatDate(cell.day)}, ${list.length} tema${list.length === 1 ? '' : 'i'}`
+                  : formatDate(cell.day)
               }
             >
               <span className="cal-cell-day">{cell.label}</span>
@@ -236,7 +237,7 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
         <div className="cal-day-list-head">
           <strong>
             {selectedDay
-              ? selectedDay
+              ? formatDate(selectedDay)
               : `${monthLabel(anchor)} · ${monthDated.length} tema${monthDated.length === 1 ? '' : 'i'}`}
           </strong>
           {selectedDay ? (
@@ -277,7 +278,8 @@ export function CalendarView({ tree, onOpenTema, onBack }: Props) {
                   <span className="timeline-bucket">
                     <strong>{tema.title}</strong>
                     <span className="muted small">
-                      {tema.due_at} · {tema.accountName} · {tema.projectName}
+                      {formatDate(tema.due_at)} · {tema.accountName} ·{' '}
+                      {tema.projectName}
                     </span>
                   </span>
                 </button>

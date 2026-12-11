@@ -1,4 +1,5 @@
 import type { ChangelogEntry, ChangelogKind } from '../lib/changelogData'
+import { formatDate } from '../lib/formatDate'
 import type { WhatsNewPayload } from '../lib/whatsNewPrefs'
 
 type Props = {
@@ -25,7 +26,7 @@ function VersionBlock({ entry }: { entry: ChangelogEntry }) {
           Version {entry.version}
         </h2>
         <time className="muted small" dateTime={entry.date}>
-          {entry.date}
+          {formatDate(entry.date)}
         </time>
       </header>
       <p className="whats-new-summary">{entry.summary}</p>

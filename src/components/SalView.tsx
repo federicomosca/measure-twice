@@ -10,6 +10,7 @@ import {
   updateSalEntry,
 } from '../db/queries'
 import type { Sal, SalEntry, TreeAccount } from '../db/types'
+import { formatDate } from '../lib/formatDate'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { IconGlobe, IconHotFlame, IconTimeline } from './KindIcons'
@@ -247,7 +248,7 @@ export function SalEditorView({
         ) : null}
       </div>
       <h1 className="sal-day-title">{sal.title}</h1>
-      <p className="muted small">Day {sal.day}</p>
+      <p className="muted small">Day {formatDate(sal.day)}</p>
 
       <div className="sal-tiles">
         {hotEntries.length > 0 ? (

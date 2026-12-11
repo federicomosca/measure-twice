@@ -6,6 +6,7 @@ import {
   timeEntryMs,
   type TimeEntry,
 } from '../db/timeAndActivity'
+import { formatDate, formatLocalDate, MONTH_ABBR } from '../lib/formatDate'
 import {
   loadTimeDashPref,
   saveTimeDashPref,
@@ -151,25 +152,15 @@ function normalizeAnchor(period: TimePeriod, anchorYmd: string): string {
 
 function formatPeriodHeading(period: TimePeriod, start: Date, end: Date): string {
   if (period === 'day') {
-    return start.toLocaleDateString(undefined, {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
+    return formatLocalDate(start)
   }
   if (period === 'week') {
     const last = addDays(end, -1)
-    const a = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-    const b = last.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })
-    return `${a} – ${b}`
+    return `${formatLocalDate(start)} – ${formatLocalDate(last)}`
   }
   if (period === 'month') {
-    return start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    const mon = MONTH_ABBR[start.getMonth()] ?? 'jan'
+    return `${start.getFullYear()} ${mon}`
   }
   return String(start.getFullYear())
 }
@@ -451,7 +442,7 @@ function buildYearBuckets(
     const { ms, segments } = segmentsForEntries(inBucket, index)
     return {
       key: `${year}-${pad2(month + 1)}`,
-      label: start.toLocaleDateString(undefined, { month: 'short' }),
+      label: MONTH_ABBR[month] ?? 'jan',
       start,
       end,
       ms,
@@ -1063,7 +1054,7 @@ export function TimelineView({ tree, onOpenProject, onOpenItem, onBack }: Props)
             ) : (
               byDay.map(({ day, buckets }) => (
                 <div key={day} className="timeline-day">
-                  <h3>{day}</h3>
+                  <h3>{formatDate(day)}</h3>
                   <ul className="moc-items flat">
                     {buckets.map((b) => (
                       <li key={`${day}-${b.key}`}>
