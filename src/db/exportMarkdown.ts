@@ -80,6 +80,7 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
     parts.push(`project: "[[_${project.name}]]"`)
     parts.push('type: tema')
     parts.push(`stage: ${tema.stage ?? ''}`)
+    if (tema.tema_type) parts.push(`tema_type: ${tema.tema_type}`)
     parts.push(`created_at: ${tema.created_at}`)
     parts.push('---')
     parts.push('')

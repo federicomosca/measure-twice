@@ -8,7 +8,11 @@ import { getDatabase, persistDatabase } from './client'
 import { parseCrmArtifact } from '../lib/crmArtifact'
 import { intToPriority, priorityToInt } from '../lib/itemPriority'
 import { ITEM_LIST_ORDER_SQL, sortItems, stageSortKey } from '../lib/itemSort'
-import { parseItemType } from '../lib/itemType'
+import {
+  defaultItemTypeForTema,
+  parseItemType,
+  parseTemaType,
+} from '../lib/itemType'
 import { mergeSalPhasePatch, salPhaseFlags, resolveSalPhase } from '../lib/salPhase'
 import type {
   Account,
@@ -18,6 +22,7 @@ import type {
   ItemStatus,
   ItemType,
   TemaStage,
+  TemaType,
   Lesson,
   Note,
   NoteKind,
@@ -92,6 +97,7 @@ function mapTema(r: Record<string, SqlValue>): Tema {
     title: String(r.title),
     notes: String(r.notes ?? ''),
     stage: mapStage(r.stage),
+    tema_type: parseTemaType(r.tema_type),
     due_at: mapDueDay(r.due_at),
     created_at,
     updated_at: updated,
@@ -363,19 +369,21 @@ export function createTema(
   notes = '',
   stage: TemaStage | null = null,
   due_at: string | null = null,
+  tema_type: TemaType | null = null,
 ): Tema {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, due_at, created_at, updated_at)
-     VALUES (:id, :project_id, :title, :notes, :stage, :due_at, :created_at, :updated_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, due_at, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :due_at, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
       ':title': title.trim(),
       ':notes': notes,
       ':stage': stage,
+      ':tema_type': tema_type,
       ':due_at': due_at,
       ':created_at': created_at,
       ':updated_at': created_at,
@@ -387,7 +395,7 @@ export function createTema(
 
 export function updateTema(
   id: string,
-  patch: Partial<Pick<Tema, 'title' | 'notes' | 'stage' | 'due_at'>>,
+  patch: Partial<Pick<Tema, 'title' | 'notes' | 'stage' | 'tema_type' | 'due_at'>>,
 ): Tema {
   const current = getTema(id)
   if (!current) throw new Error('Tema not found')
@@ -399,18 +407,50 @@ export function updateTema(
   next.due_at = due
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
       ':notes': next.notes,
       ':stage': next.stage,
+      ':tema_type': next.tema_type,
       ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },
   )
   persistDatabase()
+  // Setting a concrete type while children already diverge → Mixed.
+  if (patch.tema_type != null && patch.tema_type !== 'mixed') {
+    markTemaMixedIfItemsDiverge(id)
+  }
   return getTema(id)!
+}
+
+/**
+ * If Tema has a non-Mixed type and any child item type differs, set Tema → Mixed.
+ * Unset item types do not count as divergence.
+ */
+function markTemaMixedIfItemsDiverge(temaId: string): void {
+  const tema = getTema(temaId)
+  if (!tema?.tema_type || tema.tema_type === 'mixed') return
+  const rows = allRows(
+    `SELECT item_type FROM items
+     WHERE tema_id = :id AND item_type IS NOT NULL AND item_type != ''`,
+    { ':id': temaId },
+  )
+  for (const r of rows) {
+    const t = parseItemType(r.item_type)
+    if (t && t !== tema.tema_type) {
+      const db = getDatabase()
+      const updated_at = nowIso()
+      db.run(
+        `UPDATE temi SET tema_type = 'mixed', updated_at = :updated_at WHERE id = :id`,
+        { ':id': temaId, ':updated_at': updated_at },
+      )
+      persistDatabase()
+      return
+    }
+  }
 }
 
 /** Delete tema and its items (time entries cascade). */
@@ -435,6 +475,16 @@ export function createItem(input: {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
+  const temaId = input.tema_id ?? null
+  let itemType: ItemType | null
+  if (input.item_type !== undefined) {
+    itemType = input.item_type
+  } else if (temaId) {
+    const tema = getTema(temaId)
+    itemType = defaultItemTypeForTema(tema?.tema_type)
+  } else {
+    itemType = null
+  }
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
@@ -446,11 +496,11 @@ export function createItem(input: {
     {
       ':id': id,
       ':project_id': input.project_id,
-      ':tema_id': input.tema_id ?? null,
+      ':tema_id': temaId,
       ':title': input.title.trim(),
       ':body': input.body ?? '',
       ':status': input.status ?? 'todo',
-      ':item_type': input.item_type ?? null,
+      ':item_type': itemType,
       ':crm_artifact': input.crm_artifact ?? null,
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
@@ -459,6 +509,7 @@ export function createItem(input: {
     },
   )
   persistDatabase()
+  if (temaId) markTemaMixedIfItemsDiverge(temaId)
   return getItem(id)!
 }
 
@@ -499,6 +550,7 @@ export function updateItem(
     next.end_at = null
   }
 
+  const prevTemaId = current.tema_id
   const db = getDatabase()
   db.run(
     `UPDATE items SET
@@ -528,6 +580,15 @@ export function updateItem(
     },
   )
   persistDatabase()
+  if (
+    patch.item_type !== undefined ||
+    patch.tema_id !== undefined
+  ) {
+    if (next.tema_id) markTemaMixedIfItemsDiverge(next.tema_id)
+    if (prevTemaId && prevTemaId !== next.tema_id) {
+      markTemaMixedIfItemsDiverge(prevTemaId)
+    }
+  }
   return getItem(id)!
 }
 
@@ -700,6 +761,7 @@ export function moveItem(
     }
   }
   if (item.project_id === projectId && item.tema_id === temaId) return item
+  const prevTemaId = item.tema_id
   const db = getDatabase()
   db.run(
     `UPDATE items SET project_id = :project_id, tema_id = :tema_id, updated_at = :updated_at WHERE id = :id`,
@@ -711,6 +773,10 @@ export function moveItem(
     },
   )
   persistDatabase()
+  if (temaId) markTemaMixedIfItemsDiverge(temaId)
+  if (prevTemaId && prevTemaId !== temaId) {
+    markTemaMixedIfItemsDiverge(prevTemaId)
+  }
   return getItem(itemId)!
 }
 
@@ -939,6 +1005,8 @@ export type SchematicTemaSection = {
   /** null = Quick Items (loose). */
   temaId: string | null
   temaTitle: string
+  /** Tema type badge; null for Quick Items. */
+  temaType: TemaType | null
   openItems: Item[]
 }
 
@@ -966,6 +1034,7 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
         sections.push({
           temaId: tema.id,
           temaTitle: tema.title,
+          temaType: tema.tema_type,
           openItems,
         })
       }
@@ -976,6 +1045,7 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
         sections.push({
           temaId: null,
           temaTitle: 'Quick Items',
+          temaType: null,
           openItems: looseOpen,
         })
       }
@@ -1805,7 +1875,14 @@ export function markItemAsLesson(item: Item): Lesson {
  * so only the Tema remains (not a copy kept under it).
  */
 export function promoteItemToTema(item: Item): Tema {
-  const tema = createTema(item.project_id, item.title, item.body)
+  const tema = createTema(
+    item.project_id,
+    item.title,
+    item.body,
+    null,
+    null,
+    item.item_type,
+  )
   deleteItem(item.id)
   return getTema(tema.id)!
 }

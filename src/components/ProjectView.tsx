@@ -16,7 +16,7 @@ import {
 } from './KindIcons'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
-import { ItemTypeTag } from './ItemTypeTag'
+import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { StatusMark } from './StatusMark'
 import { TitleInput } from './TitleInput'
 
@@ -287,7 +287,10 @@ export function ProjectView({
                     className="moc-cluster"
                     onClick={() => onOpenTema(tema.id)}
                   >
-                    <strong>{tema.title}</strong>
+                    <strong>
+                      <TemaTypeTag type={tema.tema_type} />
+                      {tema.title}
+                    </strong>
                     <span>
                       {tema.items.length}{' '}
                       {tema.items.length === 1 ? 'item' : 'items'} · {open} open

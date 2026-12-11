@@ -716,6 +716,57 @@ export function IconCr(props: IconProps) {
   )
 }
 
+/** Analysis — magnifying glass over lines (item/tema type). */
+export function IconAnalysis(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        d="M3.2 3.4h6.2c.4 0 .7.3.7.7v1.1H3.2V3.4Zm0 3.1h5.1v1.1H3.2V6.5Zm0 3.1h3.8v1.1H3.2V9.6Z"
+        fill="currentColor"
+      />
+      <circle
+        cx="10.4"
+        cy="10.2"
+        r="2.55"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M12.3 12.1 14.4 14.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="square"
+      />
+    </Svg>
+  )
+}
+
+/** Mixed — overlapping discs (Tema type when child types diverge). */
+export function IconMixed(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle
+        cx="6.1"
+        cy="8"
+        r="3.35"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <circle
+        cx="9.9"
+        cy="8"
+        r="3.35"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+    </Svg>
+  )
+}
+
 /** Export — up arrow + tray (export-icon-user.png) */
 export function IconExport(props: IconProps) {
   return (

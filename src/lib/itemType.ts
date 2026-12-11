@@ -1,9 +1,16 @@
-import type { ItemType } from '../db/types'
+import type { ItemType, TemaType } from '../db/types'
 
 export const ITEM_TYPES: { value: ItemType; label: string }[] = [
   { value: 'bug_fix', label: 'Bug fix' },
   { value: 'evo', label: 'Evo' },
   { value: 'cr', label: 'CR' },
+  { value: 'analysis', label: 'Analysis' },
+]
+
+/** Tema types = item types + Mixed (Tema only). */
+export const TEMA_TYPES: { value: TemaType; label: string }[] = [
+  ...ITEM_TYPES,
+  { value: 'mixed', label: 'Mixed' },
 ]
 
 export function itemTypeLabel(type: ItemType | null | undefined): string | null {
@@ -11,8 +18,30 @@ export function itemTypeLabel(type: ItemType | null | undefined): string | null 
   return ITEM_TYPES.find((t) => t.value === type)?.label ?? type
 }
 
+export function temaTypeLabel(type: TemaType | null | undefined): string | null {
+  if (!type) return null
+  return TEMA_TYPES.find((t) => t.value === type)?.label ?? type
+}
+
 export function parseItemType(raw: unknown): ItemType | null {
   const v = String(raw ?? '')
-  if (v === 'bug_fix' || v === 'evo' || v === 'cr') return v
+  if (v === 'bug_fix' || v === 'evo' || v === 'cr' || v === 'analysis') return v
   return null
+}
+
+export function parseTemaType(raw: unknown): TemaType | null {
+  const v = String(raw ?? '')
+  if (v === 'mixed') return 'mixed'
+  return parseItemType(v)
+}
+
+/**
+ * Default item type when creating under a Tema:
+ * typed Tema → that type; Mixed or unset → null.
+ */
+export function defaultItemTypeForTema(
+  temaType: TemaType | null | undefined,
+): ItemType | null {
+  if (!temaType || temaType === 'mixed') return null
+  return temaType
 }

@@ -2963,6 +2963,16 @@ textarea.title-input {
   background: color-mix(in srgb, var(--priority) 10%, transparent);
 }
 
+.item-type-tag.type-analysis {
+  color: color-mix(in srgb, var(--accent) 55%, var(--muted));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.item-type-tag.type-mixed {
+  color: color-mix(in srgb, var(--muted) 85%, var(--ink));
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+
 .item-type-option {
   display: inline-flex;
   align-items: center;
