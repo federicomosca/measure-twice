@@ -1,10 +1,6 @@
-import {
-  formatLocalDay,
-  fromDatetimeLocalValue,
-  toDatetimeLocalValue,
-} from './formatDate'
+import { formatDate, formatLocalDay } from './formatDate'
 
-/** Local wall-clock ISO `YYYY-MM-DDTHH:MM:SS` (no Z). */
+/** Local wall-clock ISO `YYYY-MM-DDTHH:MM:SS` (no Z, no UTC shift). */
 export function localDateTimeIso(date = new Date()): string {
   const yyyy = date.getFullYear()
   const mm = String(date.getMonth() + 1).padStart(2, '0')
@@ -20,12 +16,24 @@ export function defaultOfficeArrival(date = new Date()): string {
   return localDateTimeIso(new Date(date.getTime() - 5 * 60 * 1000))
 }
 
+/**
+ * Parse office / wall-clock local datetime (no TZ conversion).
+ * Date-only values use local midnight.
+ */
 function parseLocalDateTime(value: string): Date | null {
   const normalized = value.trim().replace(' ', 'T')
-  const d = new Date(
-    normalized.length === 10 ? `${normalized}T00:00:00` : normalized,
+  const m = normalized.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/,
   )
-  return Number.isNaN(d.getTime()) ? null : d
+  if (!m) return null
+  const y = Number(m[1])
+  const mo = Number(m[2])
+  const d = Number(m[3])
+  const hh = Number(m[4] ?? 0)
+  const min = Number(m[5] ?? 0)
+  const ss = Number(m[6] ?? 0)
+  const date = new Date(y, mo - 1, d, hh, min, ss, 0)
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
 /** Expected leave = arrival + 9 hours (local wall clock). */
@@ -42,15 +50,75 @@ export function dayOfLocalDateTime(value: string): string {
   return d ? formatLocalDay(d) : value.slice(0, 10)
 }
 
-/** HH:MM for calendar markers. */
+/** HH:MM from local wall-clock storage (no TZ conversion). */
 export function formatClock(value: string): string {
-  const local = toDatetimeLocalValue(value)
-  return local.length >= 16 ? local.slice(11, 16) : value.slice(11, 16)
+  const normalized = value.trim().replace(' ', 'T')
+  return normalized.length >= 16 ? normalized.slice(11, 16) : normalized
 }
 
-/** Normalize datetime-local (or stored) input to vault form. */
+/**
+ * Display office timestamp as local wall clock: `2026 may 05 08:34`.
+ * Does not treat the stored value as UTC.
+ */
+export function formatOfficeDateTime(value: string | null | undefined): string {
+  if (!value) return ''
+  const normalized = value.trim().replace(' ', 'T')
+  const day = formatDate(normalized.slice(0, 10))
+  if (normalized.length >= 16) {
+    return `${day} ${formatClock(normalized)}`
+  }
+  return day
+}
+
+/**
+ * Value for `<input type="datetime-local">` from office wall-clock storage.
+ * Keeps the same HH:mm (no UTC shift).
+ */
+export function toOfficeDatetimeLocalValue(
+  value: string | null | undefined,
+): string {
+  if (!value) return ''
+  const normalized = normalizeOfficeArrivalInput(value)
+  if (normalized) return normalized.slice(0, 16)
+  const fallback = value.trim().replace(' ', 'T')
+  return fallback.length >= 16 ? fallback.slice(0, 16) : fallback
+}
+
+/**
+ * Normalize datetime-local (or stored) input to local wall-clock vault form.
+ * Idempotent — no UTC conversion (`toISOString` must not be used here).
+ */
 export function normalizeOfficeArrivalInput(value: string): string {
-  const stored = fromDatetimeLocalValue(value)
-  if (!stored) return ''
-  return stored.length === 19 ? stored : `${stored.slice(0, 16)}:00`
+  const trimmed = value.trim().replace(' ', 'T')
+  if (!trimmed) return ''
+  const m = trimmed.match(
+    /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::(\d{2}))?(?:\.\d+)?$/,
+  )
+  if (!m) return ''
+  const sec = m[3] ?? '00'
+  return `${m[1]}T${m[2]}:${sec}`
+}
+
+/**
+ * One step of the legacy bug: stored UTC wall (no Z) → local wall clock.
+ * Office arrival used to run `fromDatetimeLocalValue` in the dialog and again
+ * in upsert, so repair applies this twice (see migrate).
+ */
+export function utcWallToLocalWall(value: string): string {
+  const normalized = value.trim().replace(' ', 'T')
+  if (!normalized) return value
+  const withTz = /Z$|[+-]\d{2}:?\d{2}$/.test(normalized)
+    ? normalized
+    : `${normalized.slice(0, 19)}Z`
+  const d = new Date(withTz)
+  if (Number.isNaN(d.getTime())) return value
+  return localDateTimeIso(d)
+}
+
+/**
+ * Undo the double local→UTC shift from the old normalize path.
+ * Idempotent only when gated by schema user_version (do not re-run).
+ */
+export function repairDoubleUtcShiftedOfficeArrival(value: string): string {
+  return utcWallToLocalWall(utcWallToLocalWall(value))
 }

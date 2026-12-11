@@ -11,10 +11,10 @@ import {
   defaultOfficeArrival,
   expectedLeaveAt,
   formatClock,
+  formatOfficeDateTime,
 } from '../lib/officeArrival'
 import {
   formatDate,
-  formatDateTime,
   formatLocalDay,
   MONTH_ABBR,
 } from '../lib/formatDate'
@@ -395,12 +395,12 @@ export function CalendarView({
               <ul className="cal-office-detail">
                 <li>
                   <span className="cal-office-tag arrival">Arrival</span>
-                  <span>{formatDateTime(selectedOffice.arrived_at)}</span>
+                  <span>{formatOfficeDateTime(selectedOffice.arrived_at)}</span>
                 </li>
                 {selectedLeave ? (
                   <li>
                     <span className="cal-office-tag leave">Expected leave</span>
-                    <span>{formatDateTime(selectedLeave)}</span>
+                    <span>{formatOfficeDateTime(selectedLeave)}</span>
                     {dayOfLocalDateTime(selectedLeave) !== selectedDay ? (
                       <span className="muted small">
                         ({dayOfLocalDateTime(selectedLeave)})
@@ -416,7 +416,7 @@ export function CalendarView({
                     <span className={`cal-office-tag ${m.kind}`}>
                       {m.kind === 'arrival' ? 'Arrival' : 'Expected leave'}
                     </span>
-                    <span>{formatDateTime(m.at)}</span>
+                    <span>{formatOfficeDateTime(m.at)}</span>
                     {m.kind === 'leave' && m.officeDay.day !== selectedDay ? (
                       <span className="muted small">
                         (from {m.officeDay.day})

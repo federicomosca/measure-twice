@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   defaultOfficeArrival,
   normalizeOfficeArrivalInput,
+  toOfficeDatetimeLocalValue,
 } from '../lib/officeArrival'
-import { toDatetimeLocalValue } from '../lib/formatDate'
 
 type Props = {
   /** Prefill; defaults to now − 5 minutes. */
@@ -25,7 +25,7 @@ export function OfficeArrivalDialog({
   onCancel,
 }: Props) {
   const [value, setValue] = useState(() =>
-    toDatetimeLocalValue(initialArrivedAt ?? defaultOfficeArrival()),
+    toOfficeDatetimeLocalValue(initialArrivedAt ?? defaultOfficeArrival()),
   )
   const inputRef = useRef<HTMLInputElement>(null)
 
