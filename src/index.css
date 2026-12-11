@@ -683,6 +683,27 @@ a {
   color: var(--ink-soft);
 }
 
+button.schematic-tema-heading.schematic-tema-link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+button.schematic-tema-heading.schematic-tema-link:hover {
+  color: var(--accent);
+}
+
+.schematic-project-actions {
+  margin-top: 0.35rem;
+  padding-left: 0.25rem;
+}
+
 .schematic-items {
   padding-left: 0.25rem;
   overflow: visible;

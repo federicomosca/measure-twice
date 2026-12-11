@@ -712,6 +712,7 @@ const handleRenameWorkspace = useCallback(
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
     onCalendar: () => navigate({ kind: 'calendar' }),
+    onPickup: () => navigate({ kind: 'schematic' }),
     onQuickSwitcher: () => {
       if (dialog != null || deletePrompt != null || importExportOpen) {
         return
@@ -1073,7 +1074,7 @@ const handleRenameWorkspace = useCallback(
                   <kbd>Alt</kbd>+<kbd>I</kbd> new item
                 </li>
                 <li>
-                  <kbd>Alt</kbd>+<kbd>P</kbd> new project
+                  <kbd>Alt</kbd>+<kbd>P</kbd> Pickup
                 </li>
                 <li>
                   <kbd>Alt</kbd>+<kbd>A</kbd> new account
@@ -1103,9 +1104,13 @@ const handleRenameWorkspace = useCallback(
             tick={tick}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
             onOpenItem={(id) => navigate({ kind: 'item', id })}
             onCreateItem={(projectId, temaId) =>
               setDialog({ type: 'item', projectId, temaId })
+            }
+            onCreateTema={(projectId) =>
+              setDialog({ type: 'tema', projectId })
             }
             onChanged={refresh}
           />

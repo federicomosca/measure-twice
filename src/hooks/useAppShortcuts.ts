@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { getItem, getProject, getTema } from '../db/queries'
+import { getItem, getTema } from '../db/queries'
 import type { NavSelection, NoteKind } from '../db/types'
 
 export type ShortcutCreate =
@@ -20,6 +20,8 @@ type Options = {
   onQuickNote?: () => void
   /** Open Calendar (Tema due dates) — Alt+C. */
   onCalendar?: () => void
+  /** Open Pickup (ex-Schematic) — Alt+P. Projects: sidebar icon only. */
+  onPickup?: () => void
   /** Open Obsidian-like quick switcher (Alt+O). */
   onQuickSwitcher?: () => void
 }
@@ -31,13 +33,6 @@ function resolveProjectId(selection: NavSelection): string | null {
   return null
 }
 
-function resolveAccountId(selection: NavSelection): string | null {
-  if (selection.kind === 'account') return selection.id
-  const projectId = resolveProjectId(selection)
-  if (!projectId) return null
-  return getProject(projectId)?.account_id ?? null
-}
-
 function resolveTemaId(selection: NavSelection): string | null {
   if (selection.kind === 'tema') return selection.id
   if (selection.kind === 'item') return getItem(selection.id)?.tema_id ?? null
@@ -46,10 +41,11 @@ function resolveTemaId(selection: NavSelection): string | null {
 
 /**
  * Shortcuts aligned with Federico’s Obsidian vault:
- * Alt+K tema, Alt+I item, Alt+P project, Alt+A account,
+ * Alt+K tema, Alt+I item, Alt+P Pickup, Alt+A account,
  * Alt+S today’s SAL, Alt+L Learn, Alt+N Notes (Daily Note),
  * Alt+C Calendar (Tema due dates),
  * Alt+O quick switcher (avoids Ctrl/Cmd+O/P browser & OS bindings).
+ * New project: sidebar + icon only (no Alt shortcut).
  */
 export function useAppShortcuts({
   enabled,
@@ -61,6 +57,7 @@ export function useAppShortcuts({
   onLessons,
   onQuickNote,
   onCalendar,
+  onPickup,
   onQuickSwitcher,
 }: Options): void {
   useEffect(() => {
@@ -105,17 +102,13 @@ export function useAppShortcuts({
         return
       }
 
-      if (key === 'a') {
-        onCreate({ type: 'account' })
+      if (key === 'p') {
+        onPickup?.()
         return
       }
 
-      if (key === 'p') {
-        // Account optional — CreateDialog picks one when not in context.
-        onCreate({
-          type: 'project',
-          accountId: resolveAccountId(selection) ?? undefined,
-        })
+      if (key === 'a') {
+        onCreate({ type: 'account' })
         return
       }
 
@@ -155,6 +148,7 @@ export function useAppShortcuts({
     onLessons,
     onQuickNote,
     onCalendar,
+    onPickup,
     onQuickSwitcher,
   ])
 }
