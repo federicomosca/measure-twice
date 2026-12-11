@@ -175,6 +175,7 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   ensureDistinctAccountColors(database)
+  ensureTimeEntriesTemaSupport(database)
 }
 
 function tableHasColumn(
@@ -288,6 +289,69 @@ function expandItemTypeAllowAnalysis(database: Database): void {
       /* ignore */
     }
     /* ignore — already migrated or incompatible dump */
+  }
+}
+
+/**
+ * Allow time entries on Tema as well as Item.
+ * Existing dumps keep NOT NULL item_id — rebuild the table once.
+ */
+function ensureTimeEntriesTemaSupport(database: Database): void {
+  ensureSchemaFlagsTable(database)
+  const FLAG = 'time_entries_tema_v1'
+  if (schemaFlagGet(database, FLAG) === '1') {
+    if (!tableHasColumn(database, 'time_entries', 'tema_id')) {
+      // Flag set but column missing (corrupt) — fall through.
+    } else {
+      try {
+        database.run(
+          'CREATE INDEX IF NOT EXISTS idx_time_entries_tema ON time_entries(tema_id)',
+        )
+      } catch {
+        /* ignore */
+      }
+      return
+    }
+  }
+  try {
+    database.run(`
+      CREATE TABLE IF NOT EXISTS time_entries__tema_mig (
+        id TEXT PRIMARY KEY,
+        item_id TEXT REFERENCES items(id) ON DELETE CASCADE,
+        tema_id TEXT REFERENCES temi(id) ON DELETE CASCADE,
+        started_at TEXT NOT NULL,
+        ended_at TEXT,
+        note TEXT NOT NULL DEFAULT '',
+        CHECK (item_id IS NOT NULL OR tema_id IS NOT NULL)
+      )
+    `)
+    if (tableHasColumn(database, 'time_entries', 'tema_id')) {
+      database.run(`
+        INSERT OR IGNORE INTO time_entries__tema_mig
+          (id, item_id, tema_id, started_at, ended_at, note)
+        SELECT id, item_id, tema_id, started_at, ended_at, note FROM time_entries
+      `)
+    } else {
+      database.run(`
+        INSERT OR IGNORE INTO time_entries__tema_mig
+          (id, item_id, tema_id, started_at, ended_at, note)
+        SELECT id, item_id, NULL, started_at, ended_at, note FROM time_entries
+      `)
+    }
+    database.run('DROP TABLE IF EXISTS time_entries')
+    database.run('ALTER TABLE time_entries__tema_mig RENAME TO time_entries')
+    database.run(
+      'CREATE INDEX IF NOT EXISTS idx_time_entries_item ON time_entries(item_id)',
+    )
+    database.run(
+      'CREATE INDEX IF NOT EXISTS idx_time_entries_tema ON time_entries(tema_id)',
+    )
+    database.run(
+      'CREATE INDEX IF NOT EXISTS idx_time_entries_started ON time_entries(started_at)',
+    )
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore — leave existing table */
   }
 }
 

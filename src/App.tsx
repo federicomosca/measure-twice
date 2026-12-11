@@ -42,6 +42,7 @@ import { ItemListSortControls } from './components/ItemListSortControls'
 import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
+import { TimeTracker } from './components/TimeTracker'
 import { TitleInput } from './components/TitleInput'
 import {
   isWorkspaceEncrypted,
@@ -86,6 +87,7 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from './db/timeAndActivity'
+import { syncTimerTaskbarOverlay } from './lib/timerOverlay'
 import {
   countAccountChildren,
   countProjectChildren,
@@ -517,6 +519,7 @@ const handleRenameWorkspace = useCallback(
         setTree(listTree())
         setLocked(false)
         setReady(true)
+        syncTimerTaskbarOverlay()
         if (
           result.freshDesktopSeed &&
           isDesktopApp() &&
@@ -1062,6 +1065,7 @@ const handleRenameWorkspace = useCallback(
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
             onOpenItem={(id) => navigate({ kind: 'item', id })}
+            onOpenTema={(id) => navigate({ kind: 'tema', id })}
           />
         )}
 
@@ -1526,6 +1530,10 @@ const handleRenameWorkspace = useCallback(
                 {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
               </span>
             </div>
+            <TimeTracker
+              subject={{ kind: 'tema', id: selectedTema.id }}
+              onTimeChanged={refresh}
+            />
             <div className="prop-row tema-due-row">
               <div className="prop-key">due</div>
               <div className="prop-val">

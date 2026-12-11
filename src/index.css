@@ -1924,6 +1924,11 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   color: var(--accent);
 }
 
+.timer-paused {
+  border-color: color-mix(in srgb, #c4892a 55%, var(--line)) !important;
+  color: #c4892a;
+}
+
 .timer-section {
   margin: 0 0 1.15rem;
   border: 1px solid var(--line);
@@ -1939,6 +1944,7 @@ button.schematic-tema-heading.schematic-tema-link:hover {
 .timer-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.65rem;
   padding: 0.7rem 0.85rem;
 }
@@ -1962,6 +1968,12 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
+.timer-glyph.paused {
+  color: #c4892a;
+  border-color: color-mix(in srgb, #c4892a 45%, var(--line));
+  background: color-mix(in srgb, #c4892a 12%, transparent);
+}
+
 .timer-elapsed {
   font-variant-numeric: tabular-nums;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -1976,8 +1988,28 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   font-weight: 600;
 }
 
-.timer-toggle {
+.timer-elapsed.paused {
+  color: #c4892a;
+  font-weight: 600;
+}
+
+.timer-status-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #c4892a;
+}
+
+.timer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
   margin-left: auto;
+}
+
+.timer-toggle {
+  margin-left: 0;
 }
 
 .timer-history {
