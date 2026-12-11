@@ -1707,8 +1707,8 @@ const handleRenameWorkspace = useCallback(
                 label: string
               }> = [
                 { status: 'todo', label: 'To do' },
-                { status: 'done', label: 'Done' },
                 { status: 'suspended', label: 'Suspended' },
+                { status: 'done', label: 'Done' },
               ]
               return (
                 <div className="tema-item-groups">

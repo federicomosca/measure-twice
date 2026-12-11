@@ -3122,6 +3122,17 @@ textarea.title-input {
   color: var(--account-color);
 }
 
+/* Project tiles on Account detail: transparent chrome; account color stays on Account only */
+.account-pane .project-list-btn {
+  background: transparent !important;
+  border: 1px solid var(--line) !important;
+}
+
+.account-pane .project-list-btn .kind-icon {
+  color: var(--ink);
+  opacity: 0.72;
+}
+
 .pane-crumbs {
   display: inline-flex;
   flex-wrap: wrap;
