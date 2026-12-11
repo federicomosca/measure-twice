@@ -17,6 +17,8 @@ function unescapeHtml(s: string): string {
 
 const LIST_RE = /^(\s*)([-*]|\d+\.)\s+(.*)$/
 const HEADING_RE = /^(#{1,3})\s+(.*)$/
+/** GFM / Obsidian task marker at start of list item text. */
+const TASK_RE = /^\[([ xX])\]\s*(.*)$/
 
 type Block =
   | { type: 'p'; text: string }
@@ -60,6 +62,12 @@ function parseBlocks(md: string): Block[] {
   return blocks
 }
 
+function parseTaskText(text: string): { checked: boolean | null; text: string } {
+  const m = text.match(TASK_RE)
+  if (!m) return { checked: null, text }
+  return { checked: m[1].toLowerCase() === 'x', text: m[2] }
+}
+
 function renderListHtml(
   items: Array<{ indent: number; ordered: boolean; text: string }>,
   start: number,
@@ -70,7 +78,17 @@ function renderListHtml(
   let html = `<${tag}>`
   let i = start
   while (i < items.length && items[i].indent === baseIndent && items[i].ordered === ordered) {
-    html += `<li>${escapeHtml(items[i].text)}`
+    const { checked, text } = parseTaskText(items[i].text)
+    const isTask = checked !== null
+    const attrs = isTask
+      ? ` class="task-list-item" data-checked="${checked ? 'true' : 'false'}"`
+      : ''
+    const checkbox = isTask
+      ? `<input type="checkbox" class="task-list-item-checkbox" contenteditable="false"${
+          checked ? ' checked' : ''
+        }>`
+      : ''
+    html += `<li${attrs}>${checkbox}${escapeHtml(text)}`
     i += 1
     if (i < items.length && items[i].indent > baseIndent) {
       const nested = renderListHtml(items, i, items[i].indent)
@@ -123,6 +141,20 @@ function headingLevel(tag: string): 1 | 2 | 3 | 0 {
   return 0
 }
 
+function taskMarkerFromLi(li: HTMLElement): string {
+  const input = Array.from(li.childNodes).find(
+    (n) =>
+      n.nodeType === Node.ELEMENT_NODE &&
+      (n as HTMLElement).tagName === 'INPUT' &&
+      (n as HTMLInputElement).type === 'checkbox',
+  ) as HTMLInputElement | undefined
+  if (input) return input.checked ? '[x] ' : '[ ] '
+  if (li.classList.contains('task-list-item') || li.dataset.checked != null) {
+    return li.dataset.checked === 'true' ? '[x] ' : '[ ] '
+  }
+  return ''
+}
+
 function serializeNode(node: Node, indent: number): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return unescapeHtml(node.textContent ?? '')
@@ -132,6 +164,7 @@ function serializeNode(node: Node, indent: number): string {
   const tag = el.tagName.toLowerCase()
 
   if (tag === 'br') return '\n'
+  if (tag === 'input') return ''
 
   const level = headingLevel(tag)
   if (level) {
@@ -166,15 +199,21 @@ function serializeNode(node: Node, indent: number): string {
       for (const c of Array.from(li.childNodes)) {
         if (
           c.nodeType === Node.ELEMENT_NODE &&
-          ['UL', 'OL'].includes((c as HTMLElement).tagName)
+          ['UL', 'OL', 'INPUT'].includes((c as HTMLElement).tagName)
         ) {
           continue
         }
         textParts.push(serializeNode(c, indent))
       }
-      const text = textParts.join('').replace(/\n+/g, ' ').trim()
+      const rawText = textParts.join('').replace(/\n+/g, ' ').trim()
+      // Drop leftover literal markers if the HTML already has a real checkbox.
+      const text =
+        TASK_RE.test(rawText) && taskMarkerFromLi(li)
+          ? (rawText.match(TASK_RE)?.[2] ?? rawText)
+          : rawText
       const marker = ordered ? `${idx}.` : '-'
-      out += `${'  '.repeat(indent)}${marker} ${text}\n`
+      const task = taskMarkerFromLi(li)
+      out += `${'  '.repeat(indent)}${marker} ${task}${text}\n`
       idx += 1
       for (const nested of nestedLists) {
         out += serializeNode(nested, indent + 1)

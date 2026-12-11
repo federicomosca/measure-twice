@@ -1622,6 +1622,25 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   margin: 0.15rem 0 0.2rem;
 }
 
+.notes-editor li.task-list-item {
+  list-style: none;
+  margin-left: -1.35rem;
+  padding-left: 1.35rem;
+}
+
+.notes-editor li.task-list-item > input.task-list-item-checkbox {
+  margin: 0 0.45rem 0 0;
+  vertical-align: -0.1em;
+  cursor: pointer;
+  accent-color: var(--accent);
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.notes-editor li.task-list-item[data-checked='true'] {
+  color: var(--ink-soft);
+}
+
 .summary-field .notes-editor,
 .body-field .notes-editor {
   width: 100%;
