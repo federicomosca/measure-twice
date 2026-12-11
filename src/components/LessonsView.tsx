@@ -25,15 +25,18 @@ export function LessonsListView({ lessons, onOpen, onBack }: ListProps) {
       {lessons.length === 0 ? (
         <p className="empty-hint">Nothing in Learn yet. Mark an item as a lesson to create one.</p>
       ) : (
-        <ul className="moc-items flat">
-          {lessons.map((l) => (
+        <ol className="notes-numbered-list" start={1}>
+          {lessons.map((l, index) => (
             <li key={l.id}>
               <button type="button" onClick={() => onOpen(l.id)}>
-                {l.title}
+                <span className="notes-list-index" aria-hidden>
+                  {index + 1}.
+                </span>
+                <span className="notes-list-title">{l.title}</span>
               </button>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
     </div>
   )
