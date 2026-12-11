@@ -51,6 +51,8 @@ export type Project = {
   gitlab_url: string | null
   /** Federico “Hot” flag for schematic focus / sidebar Hot group. */
   hot: boolean
+  /** Manual order among Hot projects (Pickup blocks + sidebar Hot tree). */
+  hot_sort_order: number
   /** Live / in-esercizio (SAL globe): green online, gray offline. */
   online: boolean
   /** Hidden from the active project tree; listed in Archive. */

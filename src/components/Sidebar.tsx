@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react'
+import { compareHotProjects } from '../db/queries'
 import type { ItemPriority, NavSelection, TreeAccount } from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
@@ -415,9 +416,7 @@ export function Sidebar({
     () =>
       allProjects
         .filter((project) => project.hot)
-        .sort((a, b) =>
-          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
-        ),
+        .sort(compareHotProjects),
     [allProjects],
   )
   /** Hot projects live only under Hot (one row each), not again under Account. */

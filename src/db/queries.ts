@@ -71,12 +71,21 @@ function mapProject(r: Record<string, SqlValue>): Project {
     end_date: r.end_date == null ? null : String(r.end_date),
     gitlab_url: r.gitlab_url == null ? null : String(r.gitlab_url),
     hot: bool(Number(r.hot ?? 0)),
+    hot_sort_order: Number(r.hot_sort_order ?? 0),
     online: bool(Number(r.online ?? 0)),
     archived: bool(Number(r.archived ?? 0)),
     // Missing column / null → CRM by default
     crm: r.crm == null ? true : bool(Number(r.crm)),
     created_at: String(r.created_at),
   }
+}
+
+/** Hot projects: manual order, then name. */
+export function compareHotProjects(a: Project, b: Project): number {
+  if (a.hot_sort_order !== b.hot_sort_order) {
+    return a.hot_sort_order - b.hot_sort_order
+  }
+  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 }
 
 function mapStage(v: SqlValue): TemaStage | null {
@@ -352,8 +361,8 @@ export function createProject(input: {
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, online, archived, crm, created_at)
-     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, 1, :created_at)`,
+    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, hot_sort_order, online, archived, crm, created_at)
+     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, 0, 1, :created_at)`,
     {
       ':id': id,
       ':account_id': input.account_id,
@@ -616,6 +625,7 @@ export function updateProject(
       | 'start_date'
       | 'end_date'
       | 'hot'
+      | 'hot_sort_order'
       | 'online'
       | 'archived'
       | 'crm'
@@ -634,6 +644,7 @@ export function updateProject(
       start_date = :start_date,
       end_date = :end_date,
       hot = :hot,
+      hot_sort_order = :hot_sort_order,
       online = :online,
       archived = :archived,
       crm = :crm
@@ -646,6 +657,7 @@ export function updateProject(
       ':start_date': next.start_date,
       ':end_date': next.end_date,
       ':hot': next.hot ? 1 : 0,
+      ':hot_sort_order': next.hot_sort_order,
       ':online': next.online ? 1 : 0,
       ':archived': next.archived ? 1 : 0,
       ':crm': next.crm ? 1 : 0,
@@ -655,9 +667,24 @@ export function updateProject(
   return getProject(id)!
 }
 
+function nextHotSortOrder(): number {
+  const row = oneRow(
+    `SELECT COALESCE(MAX(hot_sort_order), -1) AS m FROM projects WHERE hot != 0 AND archived = 0`,
+    {},
+  )
+  return Number(row?.m ?? -1) + 1
+}
+
 /** Toggle project Hot and keep SAL tile Hot flags in sync (same project Hot). */
 export function setProjectHot(id: string, hot: boolean): Project {
-  const project = updateProject(id, { hot })
+  const current = getProject(id)
+  if (!current) throw new Error('Project not found')
+  const patch: Partial<Pick<Project, 'hot' | 'hot_sort_order'>> = { hot }
+  // Newly Hot → append after existing Hot; unmark keeps prior order for re-Hot.
+  if (hot && !current.hot) {
+    patch.hot_sort_order = nextHotSortOrder()
+  }
+  const project = updateProject(id, patch)
   const db = getDatabase()
   db.run(`UPDATE sal_entries SET hot = :hot WHERE project_id = :id`, {
     ':id': id,
@@ -665,6 +692,54 @@ export function setProjectHot(id: string, hot: boolean): Project {
   })
   persistDatabase()
   return project
+}
+
+/**
+ * Move a Hot project one step up/down among Hot projects.
+ * Non-Hot projects are ignored; Hot always stays above non-Hot in Pickup.
+ */
+export function moveHotProject(
+  id: string,
+  direction: 'up' | 'down',
+): boolean {
+  const project = getProject(id)
+  if (!project?.hot || project.archived) return false
+
+  const hot = allRows(
+    `SELECT id, hot_sort_order, name FROM projects
+     WHERE hot != 0 AND archived = 0
+     ORDER BY hot_sort_order ASC, name COLLATE NOCASE ASC, id ASC`,
+  )
+  const idx = hot.findIndex((row) => String(row.id) === id)
+  if (idx < 0) return false
+  const swapIdx = direction === 'up' ? idx - 1 : idx + 1
+  if (swapIdx < 0 || swapIdx >= hot.length) return false
+
+  const db = getDatabase()
+  // Normalize sequential orders first so ties (legacy 0s) still swap correctly.
+  for (let i = 0; i < hot.length; i++) {
+    const rowId = String(hot[i].id)
+    if (Number(hot[i].hot_sort_order) !== i) {
+      db.run(`UPDATE projects SET hot_sort_order = :o WHERE id = :id`, {
+        ':o': i,
+        ':id': rowId,
+      })
+      hot[i].hot_sort_order = i
+    }
+  }
+
+  const a = Number(hot[idx].hot_sort_order)
+  const b = Number(hot[swapIdx].hot_sort_order)
+  db.run(`UPDATE projects SET hot_sort_order = :o WHERE id = :id`, {
+    ':o': b,
+    ':id': String(hot[idx].id),
+  })
+  db.run(`UPDATE projects SET hot_sort_order = :o WHERE id = :id`, {
+    ':o': a,
+    ':id': String(hot[swapIdx].id),
+  })
+  persistDatabase()
+  return true
 }
 
 /** Toggle project Online (live / in esercizio) — shown on SAL next to Hot. */
@@ -1077,7 +1152,12 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
   }
   groups.sort((a, b) => {
     if (a.project.hot !== b.project.hot) return a.project.hot ? -1 : 1
-    return a.project.name.localeCompare(b.project.name)
+    if (a.project.hot && b.project.hot) {
+      return compareHotProjects(a.project, b.project)
+    }
+    return a.project.name.localeCompare(b.project.name, undefined, {
+      sensitivity: 'base',
+    })
   })
   return groups
 }

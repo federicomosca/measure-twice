@@ -654,6 +654,33 @@ a {
   margin-bottom: 0.35rem;
 }
 
+.schematic-project-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.schematic-reorder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+/* Always visible (do not use .ghost.tiny — that is opacity:0 until tree-row hover). */
+.schematic-move {
+  min-width: 1.5rem;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1;
+  opacity: 1;
+}
+
+.schematic-move:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .schematic-project-name {
   border: 0;
   background: transparent;

@@ -122,6 +122,7 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  ensureProjectHotSortOrder(database)
   try {
     // Known non-CRM seed project
     database.run(`UPDATE projects SET crm = 0 WHERE id = 'prj-iso'`)
@@ -352,6 +353,40 @@ function ensureTimeEntriesTemaSupport(database: Database): void {
     schemaFlagSet(database, FLAG, '1')
   } catch {
     /* ignore — leave existing table */
+  }
+}
+
+/**
+ * Manual Hot project order (Pickup + sidebar). One-shot: seed from name A–Z
+ * so existing Hot projects get distinct orders before the user reorders.
+ */
+function ensureProjectHotSortOrder(database: Database): void {
+  const FLAG = 'project_hot_sort_order_v1'
+  try {
+    if (!tableHasColumn(database, 'projects', 'hot_sort_order')) {
+      database.run(
+        'ALTER TABLE projects ADD COLUMN hot_sort_order INTEGER NOT NULL DEFAULT 0',
+      )
+    }
+    if (schemaFlagGet(database, FLAG) === '1') return
+    const rows = database.exec(
+      `SELECT id FROM projects WHERE hot != 0 AND archived = 0
+       ORDER BY name COLLATE NOCASE ASC, id ASC`,
+    )
+    if (rows.length > 0 && rows[0].values.length > 0) {
+      let order = 0
+      for (const value of rows[0].values) {
+        const id = String(value[0])
+        database.run(
+          `UPDATE projects SET hot_sort_order = :o WHERE id = :id`,
+          { ':o': order, ':id': id },
+        )
+        order += 1
+      }
+    }
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore — schema already migrated */
   }
 }
 

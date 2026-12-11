@@ -15,19 +15,19 @@ export function seedDatabase(db: Database): void {
   )
 
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, online, archived, crm, created_at) VALUES
+    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, hot_sort_order, online, archived, crm, created_at) VALUES
       ('prj-caa', 'acc-nord', 'Digital Campaign',
         'Campaign portal and digital channel integration.',
-        '2026-09-01', NULL, 'https://gitlab.example.com/nordcoop/campagna-digitale', 0, 0, 0, 1, :now),
+        '2026-09-01', NULL, 'https://gitlab.example.com/nordcoop/campagna-digitale', 0, 0, 0, 0, 1, :now),
       ('prj-crm', 'acc-blu', 'CRM Marketing',
         'Marketing module on Dynamics — discovery and demo.',
-        '2026-12-01', NULL, NULL, 1, 0, 0, 1, :now),
+        '2026-12-01', NULL, NULL, 1, 0, 0, 0, 1, :now),
       ('prj-tim', 'acc-agri', 'TIM Integration',
         'Customer master sync toward TIM.',
-        '2026-06-15', NULL, 'https://gitlab.example.com/agriverde/tim-sync', 0, 0, 0, 1, :now),
+        '2026-06-15', NULL, 'https://gitlab.example.com/agriverde/tim-sync', 0, 0, 0, 0, 1, :now),
       ('prj-iso', 'acc-int', 'ISO Certification',
         'Internal project: documentation and audit.',
-        '2026-01-10', NULL, NULL, 0, 0, 0, 0, :now)`,
+        '2026-01-10', NULL, NULL, 0, 0, 0, 0, 0, :now)`,
     { ':now': now },
   )
 
