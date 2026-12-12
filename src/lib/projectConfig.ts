@@ -1,0 +1,399 @@
+import { CRM_ARTIFACT_GROUPS } from './crmArtifact'
+import type { ProjectTypeId } from './projectTypes'
+
+export type LabeledOption = {
+  id: string
+  label_en: string
+  label_it: string
+  /** Artifact optgroup (e.g. backend | frontend). */
+  group?: string
+}
+
+export type PriorityOption = {
+  value: 1 | 2 | 3
+  label_en: string
+  label_it: string
+}
+
+/**
+ * Which item/tema dimensions the project UI shows.
+ * Time tracker visibility is the global Settings pref (`mtco.timeTrackingUi.v1`);
+ * project configs do not toggle it.
+ */
+export type ProjectDimensions = {
+  status: boolean
+  type: boolean
+  artifact: boolean
+  priority: boolean
+}
+
+export type ProjectConfig = {
+  dimensions: ProjectDimensions
+  /** SAL tile DEV / UAT / PROD radios (former CRM behavior). */
+  sal_phases: boolean
+  /** Repository URL field on the project page. */
+  show_repository: boolean
+  stages: LabeledOption[]
+  item_types: LabeledOption[]
+  statuses: LabeledOption[]
+  artifacts: LabeledOption[]
+  priorities: PriorityOption[]
+}
+
+const SOFTWARE_STAGES: LabeledOption[] = [
+  { id: 'think', label_en: 'Think', label_it: 'Think' },
+  { id: 'sviluppo', label_en: 'Development', label_it: 'Sviluppo' },
+  { id: 'collaudo', label_en: 'UAT', label_it: 'Collaudo' },
+  { id: 'produzione', label_en: 'Production', label_it: 'Produzione' },
+]
+
+const SOFTWARE_ITEM_TYPES: LabeledOption[] = [
+  { id: 'bug_fix', label_en: 'Bug fix', label_it: 'Bug fix' },
+  { id: 'evo', label_en: 'Evo', label_it: 'Evo' },
+  { id: 'cr', label_en: 'CR', label_it: 'CR' },
+  { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+]
+
+const DEFAULT_STATUSES: LabeledOption[] = [
+  { id: 'todo', label_en: 'To do', label_it: 'Da fare' },
+  { id: 'suspended', label_en: 'Suspended', label_it: 'Sospeso' },
+  { id: 'done', label_en: 'Done', label_it: 'Fatto' },
+]
+
+const SUPPORT_STATUSES: LabeledOption[] = [
+  { id: 'todo', label_en: 'To do', label_it: 'Da fare' },
+  { id: 'done', label_en: 'Done', label_it: 'Fatto' },
+]
+
+const DEFAULT_PRIORITIES: PriorityOption[] = [
+  { value: 1, label_en: 'High', label_it: 'Alta' },
+  { value: 2, label_en: 'Normal', label_it: 'Normale' },
+  { value: 3, label_en: 'Low', label_it: 'Bassa' },
+]
+
+function crmArtifacts(): LabeledOption[] {
+  return CRM_ARTIFACT_GROUPS.flatMap((g) =>
+    g.artifacts.map((a) => ({
+      id: a.value,
+      label_en: a.label,
+      label_it: a.label,
+      group: g.id,
+    })),
+  )
+}
+
+function dims(partial: Partial<ProjectDimensions> = {}): ProjectDimensions {
+  return {
+    status: partial.status ?? true,
+    type: partial.type ?? true,
+    artifact: partial.artifact ?? false,
+    priority: partial.priority ?? true,
+  }
+}
+
+function base(partial: Partial<ProjectConfig>): ProjectConfig {
+  return {
+    dimensions: dims(partial.dimensions),
+    sal_phases: partial.sal_phases ?? false,
+    show_repository: partial.show_repository ?? false,
+    stages: partial.stages ?? SOFTWARE_STAGES,
+    item_types: partial.item_types ?? SOFTWARE_ITEM_TYPES,
+    statuses: partial.statuses ?? DEFAULT_STATUSES,
+    artifacts: partial.artifacts ?? [],
+    priorities: partial.priorities ?? DEFAULT_PRIORITIES,
+  }
+}
+
+/** Software development baseline = current Think→DEV→UAT(+prod) stack. */
+export function softwareDevConfig(
+  extras: Partial<ProjectConfig> = {},
+): ProjectConfig {
+  return base({
+    ...extras,
+    dimensions: dims({
+      artifact: true,
+      ...extras.dimensions,
+    }),
+    sal_phases: extras.sal_phases ?? true,
+    show_repository: extras.show_repository ?? true,
+    stages: extras.stages ?? SOFTWARE_STAGES,
+    item_types: extras.item_types ?? SOFTWARE_ITEM_TYPES,
+    statuses: extras.statuses ?? DEFAULT_STATUSES,
+    artifacts: extras.artifacts ?? crmArtifacts(),
+    priorities: extras.priorities ?? DEFAULT_PRIORITIES,
+  })
+}
+
+export function crmDeliveryConfig(): ProjectConfig {
+  return softwareDevConfig({
+    dimensions: dims({ artifact: true }),
+    sal_phases: true,
+    show_repository: true,
+    artifacts: crmArtifacts(),
+  })
+}
+
+export function migrationConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'discovery', label_en: 'Discovery', label_it: 'Discovery' },
+      { id: 'mapping', label_en: 'Mapping', label_it: 'Mapping' },
+      { id: 'cutover', label_en: 'Cutover', label_it: 'Cutover' },
+      { id: 'hypercare', label_en: 'Hypercare', label_it: 'Hypercare' },
+    ],
+    item_types: [
+      { id: 'task', label_en: 'Task', label_it: 'Task' },
+      { id: 'issue', label_en: 'Issue', label_it: 'Issue' },
+      { id: 'risk', label_en: 'Risk', label_it: 'Rischio' },
+      { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+    ],
+    show_repository: true,
+  })
+}
+
+export function integrationConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'design', label_en: 'Design', label_it: 'Design' },
+      { id: 'build', label_en: 'Build', label_it: 'Build' },
+      { id: 'test', label_en: 'Test', label_it: 'Test' },
+      { id: 'go_live', label_en: 'Go-live', label_it: 'Go-live' },
+    ],
+    item_types: [
+      { id: 'api', label_en: 'API', label_it: 'API' },
+      { id: 'mapping', label_en: 'Mapping', label_it: 'Mapping' },
+      { id: 'bug_fix', label_en: 'Bug fix', label_it: 'Bug fix' },
+      { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+    ],
+    show_repository: true,
+  })
+}
+
+export function dataEtlConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'source', label_en: 'Source', label_it: 'Sorgente' },
+      { id: 'transform', label_en: 'Transform', label_it: 'Transform' },
+      { id: 'validate', label_en: 'Validate', label_it: 'Validazione' },
+      { id: 'load', label_en: 'Load', label_it: 'Load' },
+    ],
+    item_types: [
+      { id: 'pipeline', label_en: 'Pipeline', label_it: 'Pipeline' },
+      { id: 'quality', label_en: 'Data quality', label_it: 'Qualità dati' },
+      { id: 'bug_fix', label_en: 'Bug fix', label_it: 'Bug fix' },
+      { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+    ],
+    show_repository: true,
+  })
+}
+
+export function infraDevopsConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'plan', label_en: 'Plan', label_it: 'Piano' },
+      { id: 'provision', label_en: 'Provision', label_it: 'Provision' },
+      { id: 'harden', label_en: 'Harden', label_it: 'Harden' },
+      { id: 'operate', label_en: 'Operate', label_it: 'Operate' },
+    ],
+    item_types: [
+      { id: 'infra', label_en: 'Infra', label_it: 'Infra' },
+      { id: 'automation', label_en: 'Automation', label_it: 'Automazione' },
+      { id: 'incident', label_en: 'Incident', label_it: 'Incidente' },
+      { id: 'change', label_en: 'Change', label_it: 'Change' },
+    ],
+    show_repository: true,
+  })
+}
+
+export function supportConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'intake', label_en: 'Intake', label_it: 'Intake' },
+      { id: 'in_progress', label_en: 'In progress', label_it: 'In corso' },
+      { id: 'waiting', label_en: 'Waiting', label_it: 'In attesa' },
+      { id: 'resolved', label_en: 'Resolved', label_it: 'Risolto' },
+    ],
+    item_types: [
+      { id: 'incident', label_en: 'Incident', label_it: 'Incidente' },
+      { id: 'request', label_en: 'Request', label_it: 'Richiesta' },
+      { id: 'change', label_en: 'Change', label_it: 'Change' },
+    ],
+    statuses: SUPPORT_STATUSES,
+    dimensions: dims({ type: true, status: true, priority: true }),
+  })
+}
+
+export function analysisConsultingConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'intake', label_en: 'Intake', label_it: 'Intake' },
+      { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+      { id: 'proposal', label_en: 'Proposal', label_it: 'Proposta' },
+      { id: 'handoff', label_en: 'Handoff', label_it: 'Handoff' },
+    ],
+    item_types: [
+      { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+      { id: 'workshop', label_en: 'Workshop', label_it: 'Workshop' },
+      { id: 'deliverable', label_en: 'Deliverable', label_it: 'Deliverable' },
+    ],
+  })
+}
+
+/** Former non-CRM (ISO): lighter stages, no artifacts / SAL phases. */
+export function complianceConfig(): ProjectConfig {
+  return base({
+    stages: [
+      { id: 'plan', label_en: 'Plan', label_it: 'Piano' },
+      { id: 'evidence', label_en: 'Evidence', label_it: 'Evidenze' },
+      { id: 'audit', label_en: 'Audit', label_it: 'Audit' },
+      { id: 'certified', label_en: 'Certified', label_it: 'Certificato' },
+    ],
+    item_types: [
+      { id: 'control', label_en: 'Control', label_it: 'Controllo' },
+      { id: 'evidence', label_en: 'Evidence', label_it: 'Evidenza' },
+      { id: 'finding', label_en: 'Finding', label_it: 'Finding' },
+      { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+    ],
+    dimensions: dims({ artifact: false }),
+    sal_phases: false,
+    show_repository: false,
+  })
+}
+
+const BY_TYPE: Record<ProjectTypeId, () => ProjectConfig> = {
+  software_dev: () => softwareDevConfig(),
+  crm_delivery: () => crmDeliveryConfig(),
+  migration: () => migrationConfig(),
+  integration: () => integrationConfig(),
+  data_etl: () => dataEtlConfig(),
+  infra_devops: () => infraDevopsConfig(),
+  support: () => supportConfig(),
+  analysis_consulting: () => analysisConsultingConfig(),
+  compliance: () => complianceConfig(),
+}
+
+export function defaultConfigForType(
+  typeId: ProjectTypeId | string,
+): ProjectConfig {
+  const fn = BY_TYPE[typeId as ProjectTypeId]
+  return fn ? fn() : softwareDevConfig()
+}
+
+export function optionLabel(
+  opt: Pick<LabeledOption, 'label_en' | 'label_it'> | null | undefined,
+  id?: string,
+): string {
+  if (!opt) return id ?? ''
+  return opt.label_it || opt.label_en || id || ''
+}
+
+function asBool(v: unknown, fallback: boolean): boolean {
+  if (typeof v === 'boolean') return v
+  if (v === 0 || v === '0' || v === 'false') return false
+  if (v === 1 || v === '1' || v === 'true') return true
+  return fallback
+}
+
+function parseLabeledList(raw: unknown): LabeledOption[] {
+  if (!Array.isArray(raw)) return []
+  const out: LabeledOption[] = []
+  for (const row of raw) {
+    if (!row || typeof row !== 'object') continue
+    const r = row as Record<string, unknown>
+    const id = String(r.id ?? '').trim()
+    if (!id) continue
+    out.push({
+      id,
+      label_en: String(r.label_en ?? r.label ?? id),
+      label_it: String(r.label_it ?? r.label_en ?? r.label ?? id),
+      group: r.group == null ? undefined : String(r.group),
+    })
+  }
+  return out
+}
+
+function parsePriorities(raw: unknown): PriorityOption[] {
+  if (!Array.isArray(raw)) return DEFAULT_PRIORITIES
+  const out: PriorityOption[] = []
+  for (const row of raw) {
+    if (!row || typeof row !== 'object') continue
+    const r = row as Record<string, unknown>
+    const value = Number(r.value)
+    if (value !== 1 && value !== 2 && value !== 3) continue
+    out.push({
+      value,
+      label_en: String(r.label_en ?? r.label ?? value),
+      label_it: String(r.label_it ?? r.label_en ?? r.label ?? value),
+    })
+  }
+  return out.length ? out : DEFAULT_PRIORITIES
+}
+
+/** Parse project config_json; fall back to type defaults when missing/invalid. */
+export function parseProjectConfig(
+  raw: unknown,
+  typeId: ProjectTypeId | string = 'software_dev',
+): ProjectConfig {
+  const fallback = defaultConfigForType(typeId)
+  let obj: Record<string, unknown> | null = null
+  if (typeof raw === 'string') {
+    const t = raw.trim()
+    if (!t) return fallback
+    try {
+      obj = JSON.parse(t) as Record<string, unknown>
+    } catch {
+      return fallback
+    }
+  } else if (raw && typeof raw === 'object') {
+    obj = raw as Record<string, unknown>
+  } else {
+    return fallback
+  }
+
+  const dimRaw =
+    obj.dimensions && typeof obj.dimensions === 'object'
+      ? (obj.dimensions as Record<string, unknown>)
+      : {}
+
+  const stages = parseLabeledList(obj.stages)
+  const item_types = parseLabeledList(obj.item_types)
+  const statuses = parseLabeledList(obj.statuses)
+  const artifacts = parseLabeledList(obj.artifacts)
+
+  return {
+    dimensions: {
+      status: asBool(dimRaw.status, fallback.dimensions.status),
+      type: asBool(dimRaw.type, fallback.dimensions.type),
+      artifact: asBool(dimRaw.artifact, fallback.dimensions.artifact),
+      priority: asBool(dimRaw.priority, fallback.dimensions.priority),
+    },
+    sal_phases: asBool(obj.sal_phases, fallback.sal_phases),
+    show_repository: asBool(obj.show_repository, fallback.show_repository),
+    stages: stages.length ? stages : fallback.stages,
+    item_types: item_types.length ? item_types : fallback.item_types,
+    statuses: statuses.length ? statuses : fallback.statuses,
+    artifacts: artifacts.length || !fallback.dimensions.artifact
+      ? artifacts
+      : fallback.artifacts,
+    priorities: parsePriorities(obj.priorities),
+  }
+}
+
+export function serializeProjectConfig(config: ProjectConfig): string {
+  return JSON.stringify(config)
+}
+
+export function projectConfigFromProject(project: {
+  project_type?: string | null
+  config_json?: string | null
+  /** @deprecated migrated away; used only as legacy fallback */
+  crm?: boolean | null
+}): ProjectConfig {
+  const typeId = project.project_type || 'software_dev'
+  if (project.config_json) {
+    return parseProjectConfig(project.config_json, typeId)
+  }
+  // Pre-migration callers still holding crm
+  if (project.crm === false) return complianceConfig()
+  return defaultConfigForType(typeId)
+}

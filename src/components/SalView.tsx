@@ -11,6 +11,7 @@ import {
 } from '../db/queries'
 import type { Sal, SalEntry, TreeAccount } from '../db/types'
 import { formatDate } from '../lib/formatDate'
+import { projectConfigFromProject } from '../lib/projectConfig'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import {
@@ -192,7 +193,8 @@ export function SalEditorView({
           </div>
         </header>
 
-        {project?.crm !== false ? (
+        {project &&
+        projectConfigFromProject(project).sal_phases ? (
           <div className="sal-tile-flags" role="group" aria-label="Phase">
             {PHASE_FLAGS.map((f) => (
               <label key={f.key} className="check sal-flag">

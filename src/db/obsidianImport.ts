@@ -215,8 +215,13 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
       ?.trim() ?? ''
 
     run(
-      `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, hot_sort_order, online, archived, crm, created_at)
-       VALUES (:id, :account_id, :name, :summary, :start_date, :end_date, :gitlab_url, 0, 0, 0, 0, 1, :created_at)`,
+      `INSERT INTO projects (
+         id, account_id, name, summary, start_date, end_date, gitlab_url,
+         hot, hot_sort_order, online, archived, crm, project_type, config_json, created_at
+       ) VALUES (
+         :id, :account_id, :name, :summary, :start_date, :end_date, :gitlab_url,
+         0, 0, 0, 0, 1, 'software_dev', '', :created_at
+       )`,
       {
         ':id': projectId,
         ':account_id': accountId,

@@ -24,13 +24,15 @@ export function temaTypeLabel(type: TemaType | null | undefined): string | null 
 }
 
 export function parseItemType(raw: unknown): ItemType | null {
-  const v = String(raw ?? '')
-  if (v === 'bug_fix' || v === 'evo' || v === 'cr' || v === 'analysis') return v
-  return null
+  const v = String(raw ?? '').trim()
+  if (!v) return null
+  // Builtin set plus any template-defined id.
+  return v
 }
 
 export function parseTemaType(raw: unknown): TemaType | null {
-  const v = String(raw ?? '')
+  const v = String(raw ?? '').trim()
+  if (!v) return null
   if (v === 'mixed') return 'mixed'
   return parseItemType(v)
 }

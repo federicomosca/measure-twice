@@ -1,11 +1,19 @@
 import { useMemo, useState } from 'react'
-import type { Account, Item, Project, Tema } from '../db/types'
+import type {
+  Account,
+  Item,
+  Project,
+  ProjectTemplate,
+  Tema,
+} from '../db/types'
 import {
   formatTrackedDuration,
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
 import type { ItemListSortPref } from '../lib/itemListSortPref'
+import type { ProjectConfig } from '../lib/projectConfig'
+import type { ProjectTypeDef } from '../lib/projectTypes'
 import { sortItemsByField } from '../lib/itemSort'
 import {
   IconHotFlame,
@@ -20,6 +28,7 @@ import { EntityLinksSection } from './EntityLinksSection'
 import { ItemListSortControls } from './ItemListSortControls'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
+import { ProjectConfigPanel } from './ProjectConfigPanel'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { ProjectDocumentsSection } from './ProjectDocumentsSection'
 import { StatusMark } from './StatusMark'
@@ -45,7 +54,17 @@ type Props = {
   onArchive?: () => void
   onUnarchive?: () => void
   onToggleHot?: () => void
-  onCrmChange: (crm: boolean) => void
+  projectConfig: ProjectConfig
+  typeDefs: ProjectTypeDef[]
+  templates: ProjectTemplate[]
+  onProjectTypeChange: (projectType: string) => void
+  onProjectConfigChange: (config: ProjectConfig) => void
+  onTypeLabelChange: (
+    id: string,
+    patch: Partial<Pick<ProjectTypeDef, 'label_en' | 'label_it'>>,
+  ) => void
+  onSaveAsTemplate: (name: string) => void
+  onApplyTemplate: (templateId: string) => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -83,7 +102,14 @@ export function ProjectView({
   onArchive,
   onUnarchive,
   onToggleHot,
-  onCrmChange,
+  projectConfig,
+  typeDefs,
+  templates,
+  onProjectTypeChange,
+  onProjectConfigChange,
+  onTypeLabelChange,
+  onSaveAsTemplate,
+  onApplyTemplate,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -97,6 +123,7 @@ export function ProjectView({
     (i) => i.status === 'todo',
   ).length
   const projectTrackedMs = sumTrackedMsForProject(project.id)
+  const showTypeTags = projectConfig.dimensions.type
   /** Temi with ≥1 todo first; relative order otherwise preserved. */
   const sortedTemi = useMemo(() => {
     return [...temi]
@@ -212,15 +239,6 @@ export function ProjectView({
             onChange={(e) => onStartDateChange(e.target.value)}
           />
         </label>
-        <label className="inline-field check">
-          <input
-            type="checkbox"
-            checked={project.crm}
-            aria-label="CRM project"
-            onChange={(e) => onCrmChange(e.target.checked)}
-          />
-          <span>CRM</span>
-        </label>
         <span>{openCount} open</span>
         {showTimeTrackingUi ? (
           <span className="tracked-total">
@@ -228,6 +246,18 @@ export function ProjectView({
           </span>
         ) : null}
       </div>
+
+      <ProjectConfigPanel
+        project={project}
+        config={projectConfig}
+        typeDefs={typeDefs}
+        templates={templates}
+        onTypeChange={onProjectTypeChange}
+        onConfigChange={onProjectConfigChange}
+        onTypeLabelChange={onTypeLabelChange}
+        onSaveAsTemplate={onSaveAsTemplate}
+        onApplyTemplate={onApplyTemplate}
+      />
 
       <EntityLinksSection
         ownerKind="project"
@@ -300,7 +330,9 @@ export function ProjectView({
                     onClick={() => onOpenTema(tema.id)}
                   >
                     <strong>
-                      <TemaTypeTag type={tema.tema_type} />
+                      {showTypeTags ? (
+                        <TemaTypeTag type={tema.tema_type} />
+                      ) : null}
                       {tema.title}
                     </strong>
                     <span>
@@ -322,9 +354,15 @@ export function ProjectView({
                         >
                           <StatusMark
                             status={item.status}
-                            priority={item.priority}
+                            priority={
+                              projectConfig.dimensions.priority
+                                ? item.priority
+                                : 2
+                            }
                           />
-                          <ItemTypeTag type={item.item_type} />
+                          {showTypeTags ? (
+                            <ItemTypeTag type={item.item_type} />
+                          ) : null}
                           {item.title}
                         </button>
                       </li>
@@ -371,9 +409,13 @@ export function ProjectView({
                 <button type="button" onClick={() => onOpenItem(item.id)}>
                   <StatusMark
                     status={item.status}
-                    priority={item.priority}
+                    priority={
+                      projectConfig.dimensions.priority ? item.priority : 2
+                    }
                   />
-                  <ItemTypeTag type={item.item_type} />
+                  {showTypeTags ? (
+                    <ItemTypeTag type={item.item_type} />
+                  ) : null}
                   {item.title}
                 </button>
               </li>

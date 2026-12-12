@@ -24,8 +24,33 @@ CREATE TABLE IF NOT EXISTS projects (
   hot_sort_order INTEGER NOT NULL DEFAULT 0,
   online INTEGER NOT NULL DEFAULT 0,
   archived INTEGER NOT NULL DEFAULT 0,
+  /** Legacy CRM flag — kept for old dumps; app uses project_type + config_json. */
   crm INTEGER NOT NULL DEFAULT 1,
+  /** Stable type id (software_dev, crm_delivery, …). */
+  project_type TEXT NOT NULL DEFAULT 'software_dev',
+  /** Editable template config JSON (stages, types, statuses, artifacts, dims). */
+  config_json TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
+);
+
+/** Customizable labels for project type picklist (builtin + user). */
+CREATE TABLE IF NOT EXISTS project_type_defs (
+  id TEXT PRIMARY KEY,
+  label_en TEXT NOT NULL,
+  label_it TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  builtin INTEGER NOT NULL DEFAULT 0
+);
+
+/** Saved project configuration templates (builtin per type + user "save as"). */
+CREATE TABLE IF NOT EXISTS project_templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  project_type TEXT NOT NULL,
+  builtin INTEGER NOT NULL DEFAULT 0,
+  config_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS temi (
@@ -33,10 +58,10 @@ CREATE TABLE IF NOT EXISTS temi (
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
-  stage TEXT CHECK (stage IS NULL OR stage IN ('think', 'sviluppo', 'collaudo', 'produzione')),
-  tema_type TEXT CHECK (
-    tema_type IS NULL OR tema_type IN ('bug_fix', 'evo', 'cr', 'analysis', 'mixed')
-  ),
+  /** Stage id from project template (builtin or custom). */
+  stage TEXT,
+  /** Type id from project template, or mixed. */
+  tema_type TEXT,
   /** Local calendar day YYYY-MM-DD when set. */
   due_at TEXT,
   created_at TEXT NOT NULL,
@@ -50,26 +75,10 @@ CREATE TABLE IF NOT EXISTS items (
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
-  item_type TEXT CHECK (
-    item_type IS NULL OR item_type IN ('bug_fix', 'evo', 'cr', 'analysis')
-  ),
-  crm_artifact TEXT CHECK (
-    crm_artifact IS NULL OR crm_artifact IN (
-      'plugin',
-      'custom_api_action',
-      'web_resource',
-      'form',
-      'view',
-      'ribbon_solution',
-      'workflow',
-      'business_rule',
-      'security_role',
-      'role',
-      'record_global_config',
-      'solution_component_generic',
-      'app_visual_studio'
-    )
-  ),
+  /** Type id from project template (builtin or custom). */
+  item_type TEXT,
+  /** Artifact id from project template (Dynamics set or custom). */
+  crm_artifact TEXT,
   /** 1 = top, 2 = default, 3 = lowest. Legacy top_priority true→1, false→2. */
   priority INTEGER NOT NULL DEFAULT 2,
   source_item_id TEXT,
