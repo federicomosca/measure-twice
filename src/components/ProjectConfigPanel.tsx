@@ -126,8 +126,8 @@ export function ProjectConfigPanel({
   onSaveAsTemplate,
   onApplyTemplate,
 }: Props) {
-  /** Expanded by default — stages/types/templates were too easy to miss. */
-  const [open, setOpen] = useState(true)
+  /** Collapsed by default; open via “Customize stages & types”. */
+  const [open, setOpen] = useState(false)
   const [labelsOpen, setLabelsOpen] = useState(false)
   const [templateName, setTemplateName] = useState('')
   const typeDef = useMemo(
