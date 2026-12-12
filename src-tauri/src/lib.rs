@@ -309,36 +309,112 @@ fn save_export_file(app: AppHandle, filename: String, content: String) -> Result
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Reveal a file in the OS file manager (Explorer / Finder / folder open).
-#[tauri::command]
-fn reveal_path(path: String) -> Result<(), String> {
-    let path = PathBuf::from(path.trim());
+/// Normalize a user-entered local path (quotes, file://, whitespace).
+fn normalize_local_path(raw: &str) -> PathBuf {
+    let mut s = raw.trim().to_string();
+    if (s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\''))
+    {
+        s = s[1..s.len().saturating_sub(1)].trim().to_string();
+    }
+    if let Some(rest) = s.strip_prefix("file://") {
+        // file:///C:/Users/... or file://server/share
+        let rest = rest.trim_start_matches('/');
+        #[cfg(target_os = "windows")]
+        {
+            if rest.len() >= 2 && rest.as_bytes()[1] == b':' {
+                s = rest.to_string();
+            } else {
+                s = format!(r"\\{rest}");
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            s = format!("/{rest}");
+        }
+        if let Ok(decoded) = urlencoding_decode_path(&s) {
+            s = decoded;
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        s = s.replace('/', "\\");
+    }
+    PathBuf::from(s)
+}
+
+/// Minimal percent-decode for path segments (`%20` → space). Unknown sequences kept.
+fn urlencoding_decode_path(input: &str) -> Result<String, ()> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let h = (bytes[i + 1] as char).to_digit(16);
+            let l = (bytes[i + 2] as char).to_digit(16);
+            if let (Some(h), Some(l)) = (h, l) {
+                out.push(((h << 4) | l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).map_err(|_| ())
+}
+
+fn strip_windows_verbatim(path_str: &str) -> String {
+    path_str
+        .strip_prefix(r"\\?\UNC\")
+        .map(|rest| format!(r"\\{rest}"))
+        .or_else(|| path_str.strip_prefix(r"\\?\").map(|s| s.to_string()))
+        .unwrap_or_else(|| path_str.to_string())
+}
+
+/// Prefer an existing path: the target, else nearest existing parent folder.
+fn resolve_existing_path(path: PathBuf) -> Result<(PathBuf, bool), String> {
     if path.as_os_str().is_empty() {
         return Err("empty path".into());
     }
-    if !path.exists() {
-        return Err(format!("path not found: {}", path.display()));
+    if path.exists() {
+        let is_dir = path.is_dir();
+        return Ok((path, is_dir));
     }
+    let mut cursor = path.parent().map(PathBuf::from);
+    while let Some(dir) = cursor {
+        if dir.as_os_str().is_empty() {
+            break;
+        }
+        if dir.exists() {
+            return Ok((dir, true));
+        }
+        cursor = dir.parent().map(PathBuf::from);
+    }
+    Err(format!("path not found: {}", path.display()))
+}
+
+/// Reveal a file in the OS file manager (Explorer / Finder / folder open).
+#[tauri::command]
+fn reveal_path(path: String) -> Result<(), String> {
+    let path = normalize_local_path(&path);
+    let (path, is_dir) = resolve_existing_path(path)?;
 
     #[cfg(target_os = "windows")]
     {
-        let is_dir = path.is_dir();
         let path_str = path
             .canonicalize()
-            .unwrap_or(path)
+            .unwrap_or_else(|_| path.clone())
             .to_string_lossy()
             .to_string();
-        // Strip UNC verbatim prefix so Explorer accepts the path.
-        let path_str = path_str
-            .strip_prefix(r"\\?\")
-            .unwrap_or(&path_str)
-            .to_string();
+        let path_str = strip_windows_verbatim(&path_str);
+        // Explorer's `/select,` parser breaks on spaces unless the path is quoted
+        // inside a single raw CreateProcess argument (common with Windows user dirs).
+        use std::os::windows::process::CommandExt;
         let mut cmd = std::process::Command::new("explorer");
         if is_dir {
-            // Open the folder itself (local paths section).
-            cmd.arg(&path_str);
+            cmd.raw_arg(format!("\"{path_str}\""));
         } else {
-            cmd.arg(format!("/select,{path_str}"));
+            cmd.raw_arg(format!("/select,\"{path_str}\""));
         }
         cmd.spawn()
             .map_err(|e| format!("reveal in Explorer: {e}"))?;
@@ -347,6 +423,7 @@ fn reveal_path(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
+        let _ = is_dir;
         std::process::Command::new("open")
             .args(["-R", &path.to_string_lossy()])
             .spawn()
@@ -356,7 +433,7 @@ fn reveal_path(path: String) -> Result<(), String> {
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        let dir = if path.is_dir() {
+        let dir = if is_dir {
             path
         } else {
             path.parent()
