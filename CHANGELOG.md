@@ -6,6 +6,20 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 0.1.14 — 2026-12-12
+
+Settings i18n (IT default), workspace mode, project types/templates, Notes filters, and project links/import.
+
+- **New** Settings language English | Italian (**default Italian**).
+- **New** Workspace mode: mono (default) | multi.
+- **New** Settings: disable office arrival prompt entirely; choose default open page on launch.
+- **New** Settings: show/hide time-tracking UI.
+- **New** Projects: optional Account; multiple URLs (+ Add) and local paths (open in Explorer); import documents into a project.
+- **New** Notes filters: Knowledge, Questions, both, or neither (daily + generic only); **Daily → Quick note** early save.
+- **New** Project types (ex CRM flag) with customizable labels + editable templates (status/type/artifact/priority).
+- **Fix** Pipeline drag of Temi between stage columns.
+- **Improved** README cleanup for the current product.
+
 ## 0.1.13 — 2026-12-12
 
 Notes question / knowledge→lesson, Think stage + Pipeline drag, tray close, idle nudge, and UX polish.
