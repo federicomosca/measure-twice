@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react'
+import { useRef, type DragEvent } from 'react'
 import type { Item, Tema, TemaStage, TreeAccount } from '../db/types'
 import { compareItems, sortItems } from '../lib/itemSort'
 import { IconTema } from './KindIcons'
@@ -83,32 +83,79 @@ function setTemaPayload(e: DragEvent, temaId: string) {
   e.dataTransfer.effectAllowed = 'move'
 }
 
+function isPipelineDrag(e: DragEvent): boolean {
+  const types = Array.from(e.dataTransfer.types)
+  // Chromium may list only "Text" / "text/plain" for custom payloads mid-drag.
+  return (
+    types.includes(DND_MIME) ||
+    types.includes('text/plain') ||
+    types.includes('Text')
+  )
+}
+
 export function PipelineView({
   tree,
   onOpenTema,
   onMoveTemaStage,
   onBack,
 }: Props) {
-  const [dropStage, setDropStage] = useState<TemaStage | null>(null)
-  const [draggingId, setDraggingId] = useState<string | null>(null)
+  // Imperative DnD chrome: React setState during dragStart/dragOver remounts or
+  // mutates the drag source and cancels native HTML5 drag (regression after Think).
+  const boardRef = useRef<HTMLDivElement>(null)
+  const dragTemaIdRef = useRef<string | null>(null)
+  /** Suppress the ghost click on the drag source after a drag gesture. */
+  const suppressClickTemaIdRef = useRef<string | null>(null)
+  const suppressClickTimerRef = useRef<number | null>(null)
+
+  const clearSuppressClickSoon = () => {
+    if (suppressClickTimerRef.current != null) {
+      window.clearTimeout(suppressClickTimerRef.current)
+    }
+    suppressClickTimerRef.current = window.setTimeout(() => {
+      suppressClickTemaIdRef.current = null
+      suppressClickTimerRef.current = null
+    }, 0)
+  }
+
+  const clearDragChrome = () => {
+    const board = boardRef.current
+    if (!board) return
+    board
+      .querySelectorAll('.pipeline-col.drop-target')
+      .forEach((el) => el.classList.remove('drop-target'))
+    board
+      .querySelectorAll('li.pipeline-dragging')
+      .forEach((el) => el.classList.remove('pipeline-dragging'))
+  }
+
+  const setDropTarget = (stage: TemaStage | null) => {
+    const board = boardRef.current
+    if (!board) return
+    board.querySelectorAll('.pipeline-col').forEach((el) => {
+      const col = el as HTMLElement
+      col.classList.toggle('drop-target', col.dataset.stage === stage)
+    })
+  }
 
   const allowDrop = (e: DragEvent, stage: TemaStage) => {
-    const types = Array.from(e.dataTransfer.types)
-    if (types.includes(DND_MIME) || types.includes('text/plain')) {
-      e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
-      if (dropStage !== stage) setDropStage(stage)
-    }
+    if (!isPipelineDrag(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'move'
+    setDropTarget(stage)
   }
 
   const onDropColumn = (e: DragEvent, stage: TemaStage) => {
     e.preventDefault()
     e.stopPropagation()
-    setDropStage(null)
-    setDraggingId(null)
-    const temaId = readTemaId(e)
+    const temaId = readTemaId(e) ?? dragTemaIdRef.current
+    clearDragChrome()
+    dragTemaIdRef.current = null
     if (!temaId) return
+    suppressClickTemaIdRef.current = temaId
     onMoveTemaStage(temaId, stage)
+    // Cross-column move unmounts the source → dragend may never run.
+    clearSuppressClickSoon()
   }
 
   return (
@@ -125,17 +172,26 @@ export function PipelineView({
         </div>
       </header>
 
-      <div className="pipeline-board">
+      <div className="pipeline-board" ref={boardRef}>
         {COLUMNS.map((col) => {
           const temi = temiForStage(tree, col.stage)
-          const isDropTarget = dropStage === col.stage
           return (
             <section
               key={col.stage}
-              className={`pipeline-col${isDropTarget ? ' drop-target' : ''}`}
+              className="pipeline-col"
+              data-stage={col.stage}
               onDragOver={(e) => allowDrop(e, col.stage)}
-              onDragLeave={() => {
-                if (dropStage === col.stage) setDropStage(null)
+              onDragEnter={(e) => allowDrop(e, col.stage)}
+              onDragLeave={(e) => {
+                const related = e.relatedTarget as Node | null
+                if (related && e.currentTarget.contains(related)) return
+                const board = boardRef.current
+                const stillOver = board?.querySelector(
+                  `.pipeline-col.drop-target[data-stage="${col.stage}"]`,
+                )
+                if (stillOver === e.currentTarget) {
+                  e.currentTarget.classList.remove('drop-target')
+                }
               }}
               onDrop={(e) => onDropColumn(e, col.stage)}
             >
@@ -145,24 +201,38 @@ export function PipelineView({
               </header>
               <ul>
                 {temi.map((tema) => (
-                  <li
-                    key={`${col.stage}:${tema.id}`}
-                    className={
-                      draggingId === tema.id ? 'pipeline-dragging' : undefined
-                    }
-                  >
+                  <li key={`${col.stage}:${tema.id}`}>
                     <button
                       type="button"
                       draggable
                       onDragStart={(e) => {
-                        setDraggingId(tema.id)
+                        dragTemaIdRef.current = tema.id
+                        suppressClickTemaIdRef.current = null
                         setTemaPayload(e, tema.id)
+                        // Defer chrome so React does not touch the drag source
+                        // in the same turn as the native dragstart.
+                        const li = e.currentTarget.parentElement
+                        requestAnimationFrame(() => {
+                          if (dragTemaIdRef.current !== tema.id) return
+                          li?.classList.add('pipeline-dragging')
+                        })
                       }}
                       onDragEnd={() => {
-                        setDraggingId(null)
-                        setDropStage(null)
+                        const draggedId = dragTemaIdRef.current
+                        clearDragChrome()
+                        dragTemaIdRef.current = null
+                        if (draggedId) {
+                          suppressClickTemaIdRef.current = draggedId
+                          clearSuppressClickSoon()
+                        }
                       }}
-                      onClick={() => onOpenTema(tema.id)}
+                      onClick={() => {
+                        if (suppressClickTemaIdRef.current === tema.id) {
+                          suppressClickTemaIdRef.current = null
+                          return
+                        }
+                        onOpenTema(tema.id)
+                      }}
                     >
                       <IconTema className="kind-icon" />
                       <span className="pipeline-item-text">
