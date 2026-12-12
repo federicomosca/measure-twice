@@ -1757,8 +1757,27 @@ const handleRenameWorkspace = useCallback(
               })
             }}
             onExport={() => {
-              const file = exportProjectAsMarkdown(projectBundle.project.id)
-              downloadTextFile(file.filename, file.content)
+              void (async () => {
+                try {
+                  const file = exportProjectAsMarkdown(
+                    projectBundle.project.id,
+                  )
+                  if (isDesktopApp()) {
+                    const path = await saveExportFile(
+                      file.filename,
+                      file.content,
+                    )
+                    showFlash(`Exported ${file.filename}`, path)
+                  } else {
+                    downloadTextFile(file.filename, file.content)
+                    showFlash(`Exported ${file.filename}`)
+                  }
+                } catch (err) {
+                  showFlash(
+                    err instanceof Error ? err.message : 'Export failed',
+                  )
+                }
+              })()
             }}
             onArchive={() => {
               setProjectArchived(projectBundle.project.id, true)

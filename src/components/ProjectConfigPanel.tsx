@@ -126,7 +126,8 @@ export function ProjectConfigPanel({
   onSaveAsTemplate,
   onApplyTemplate,
 }: Props) {
-  const [open, setOpen] = useState(false)
+  /** Expanded by default — stages/types/templates were too easy to miss. */
+  const [open, setOpen] = useState(true)
   const [labelsOpen, setLabelsOpen] = useState(false)
   const [templateName, setTemplateName] = useState('')
   const typeDef = useMemo(
@@ -146,6 +147,28 @@ export function ProjectConfigPanel({
 
   return (
     <section className="project-config-panel" aria-label="Project type and template">
+      <div className="section-head project-config-head">
+        <h2>Template &amp; config</h2>
+        <div className="project-config-head-actions">
+          <button
+            type="button"
+            className="ghost tiny"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? 'Hide editor' : 'Customize stages & types'}
+          </button>
+          <button
+            type="button"
+            className="ghost tiny"
+            aria-expanded={labelsOpen}
+            onClick={() => setLabelsOpen((v) => !v)}
+          >
+            Type labels
+          </button>
+        </div>
+      </div>
+
       <div className="meta-row meta-row-edit project-type-row">
         <label className="inline-field">
           <span>Type</span>
@@ -161,22 +184,6 @@ export function ProjectConfigPanel({
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className="ghost tiny"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? 'Hide config' : 'Config'}
-        </button>
-        <button
-          type="button"
-          className="ghost tiny"
-          aria-expanded={labelsOpen}
-          onClick={() => setLabelsOpen((v) => !v)}
-        >
-          Type labels
-        </button>
       </div>
 
       {labelsOpen ? (

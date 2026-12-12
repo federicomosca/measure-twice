@@ -3048,6 +3048,23 @@ h2 {
   margin: 0 0 1rem;
 }
 
+.project-config-head {
+  margin-bottom: 0.35rem;
+}
+
+.project-config-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.project-config-head-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
 .project-type-row {
   margin-bottom: 0.55rem;
 }
