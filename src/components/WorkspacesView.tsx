@@ -390,6 +390,7 @@ export function WorkspacesView({
             ] as const
           ).map((row) => (
             <div key={row.key} className="workspaces-nav-toggle-row">
+              <span className="workspaces-nav-toggle-label">{row.label}</span>
               <SettingsChipGroup
                 label={row.label}
                 value={
