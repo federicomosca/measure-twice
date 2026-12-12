@@ -124,6 +124,36 @@ export async function revealInFolder(path: string): Promise<void> {
   }
 }
 
+/**
+ * Write a vault-stored document to AppData cache and open it with the OS
+ * default app. Returns the absolute path. Browser: throws.
+ */
+export async function openVaultDocument(input: {
+  filename: string
+  contentB64: string
+  docId?: string
+}): Promise<string> {
+  if (!isDesktopApp()) {
+    throw new Error('Desktop document open unavailable in browser')
+  }
+  const filename = input.filename.trim() || 'document'
+  const contentB64 = input.contentB64.trim()
+  if (!contentB64) {
+    throw new Error('Empty document content')
+  }
+  try {
+    return await invokeDesktop<string>('open_vault_document', {
+      filename,
+      contentB64,
+      docId: input.docId?.trim() || null,
+    })
+  } catch (err) {
+    console.error('MTCO: failed to open vault document', err)
+    void logDesktopError('open_vault_document', err)
+    throw err instanceof Error ? err : new Error('Failed to open document')
+  }
+}
+
 async function logDesktopError(cmd: string, err: unknown): Promise<void> {
   const detail = err instanceof Error ? err.message : String(err)
   await appendCrashLog('ERROR', `Tauri ${cmd}: ${detail}`)

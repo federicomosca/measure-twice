@@ -1,7 +1,7 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::panic;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
@@ -374,6 +374,170 @@ fn reveal_path(path: String) -> Result<(), String> {
     Err("reveal not supported on this platform".into())
 }
 
+/// Open a path with the OS default application (shell open).
+fn open_with_default_app(path: &Path) -> Result<(), String> {
+    if !path.exists() {
+        return Err(format!("path not found: {}", path.display()));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let path_str = path
+            .canonicalize()
+            .unwrap_or_else(|_| path.to_path_buf())
+            .to_string_lossy()
+            .to_string();
+        let path_str = path_str
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&path_str)
+            .to_string();
+        // `start` treats the first quoted arg as the window title.
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/C", "start", "", &path_str]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+        cmd.spawn()
+            .map_err(|e| format!("open with default app: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(path)
+            .spawn()
+            .map_err(|e| format!("open with default app: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(path)
+            .spawn()
+            .map_err(|e| format!("open with default app: {e}"))?;
+        return Ok(());
+    }
+
+    #[allow(unreachable_code)]
+    Err("open not supported on this platform".into())
+}
+
+fn sanitize_document_filename(filename: &str) -> String {
+    let safe = sanitize_export_filename(filename);
+    if safe == "mtco-export.b64" {
+        "document".to_string()
+    } else {
+        safe
+    }
+}
+
+fn sanitize_doc_cache_id(doc_id: &str) -> String {
+    let safe: String = doc_id
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(80)
+        .collect();
+    if safe.is_empty() {
+        "doc".to_string()
+    } else {
+        safe
+    }
+}
+
+fn base64_value(c: u8) -> Result<u8, String> {
+    match c {
+        b'A'..=b'Z' => Ok(c - b'A'),
+        b'a'..=b'z' => Ok(c - b'a' + 26),
+        b'0'..=b'9' => Ok(c - b'0' + 52),
+        b'+' => Ok(62),
+        b'/' => Ok(63),
+        _ => Err(format!("invalid base64 byte: {c}")),
+    }
+}
+
+/// Standard base64 decode (no external crate — keeps the desktop lockfile stable).
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    let cleaned: Vec<u8> = input
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace())
+        .collect();
+    if cleaned.is_empty() {
+        return Ok(Vec::new());
+    }
+    if cleaned.len() % 4 != 0 {
+        return Err("invalid base64 length".into());
+    }
+
+    let mut out = Vec::with_capacity(cleaned.len() / 4 * 3);
+    let mut i = 0;
+    while i < cleaned.len() {
+        let mut vals = [0u8; 4];
+        let mut pad = 0usize;
+        for j in 0..4 {
+            let c = cleaned[i + j];
+            if c == b'=' {
+                vals[j] = 0;
+                pad += 1;
+            } else {
+                if pad > 0 {
+                    return Err("invalid base64 padding".into());
+                }
+                vals[j] = base64_value(c)?;
+            }
+        }
+        if pad > 2 {
+            return Err("invalid base64 padding".into());
+        }
+        out.push((vals[0] << 2) | (vals[1] >> 4));
+        if pad < 2 {
+            out.push((vals[1] << 4) | (vals[2] >> 2));
+        }
+        if pad < 1 {
+            out.push((vals[2] << 6) | vals[3]);
+        }
+        i += 4;
+    }
+    Ok(out)
+}
+
+/// Materialize a vault-stored document under AppData and open it with the OS default app.
+/// Returns the absolute path written.
+#[tauri::command]
+fn open_vault_document(
+    app: AppHandle,
+    filename: String,
+    content_b64: String,
+    doc_id: Option<String>,
+) -> Result<String, String> {
+    let bytes = decode_base64(&content_b64)?;
+    if bytes.is_empty() {
+        return Err("empty document content".into());
+    }
+
+    let name = sanitize_document_filename(&filename);
+    let cache_key = doc_id
+        .as_deref()
+        .map(sanitize_doc_cache_id)
+        .unwrap_or_else(|| "doc".to_string());
+    let dir = app_data_dir(&app)?.join("opened-docs").join(cache_key);
+    fs::create_dir_all(&dir).map_err(|e| format!("create opened-docs dir: {e}"))?;
+    let path = dir.join(&name);
+    fs::write(&path, &bytes).map_err(|e| format!("write opened document: {e}"))?;
+    open_with_default_app(&path)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 /// Sync close preference from the webview (`ask` | `background` | `quit`).
 #[tauri::command]
 fn set_close_behavior(app: AppHandle, mode: String) -> Result<(), String> {
@@ -522,6 +686,7 @@ pub fn run() {
             get_app_version,
             save_export_file,
             reveal_path,
+            open_vault_document,
             set_timer_taskbar_overlay,
             flash_taskbar_icon,
             set_close_behavior,
