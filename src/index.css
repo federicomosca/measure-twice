@@ -526,6 +526,18 @@ a {
   margin-top: 1.25rem;
 }
 
+.templates-pane .workspace-template-editor {
+  margin-top: 1.25rem;
+}
+
+.templates-pane .project-config-body {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 4%);
+}
+
 .workspaces-settings-sub {
   margin: 1rem 0 0.35rem;
   font-size: 0.95rem;

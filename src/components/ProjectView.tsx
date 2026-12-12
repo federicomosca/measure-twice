@@ -13,7 +13,6 @@ import {
 } from '../db/timeAndActivity'
 import type { ItemListSortPref } from '../lib/itemListSortPref'
 import type { ProjectConfig } from '../lib/projectConfig'
-import type { ProjectTypeDef } from '../lib/projectTypes'
 import { sortItemsByField } from '../lib/itemSort'
 import {
   IconHotFlame,
@@ -55,18 +54,8 @@ type Props = {
   onUnarchive?: () => void
   onToggleHot?: () => void
   projectConfig: ProjectConfig
-  typeDefs: ProjectTypeDef[]
   templates: ProjectTemplate[]
-  onProjectTypeChange: (projectType: string) => void
-  onProjectConfigChange: (config: ProjectConfig) => void
-  onTypeLabelChange: (
-    id: string,
-    patch: Partial<Pick<ProjectTypeDef, 'label_en' | 'label_it'>>,
-  ) => void
-  onSaveAsTemplate: (name: string) => void
   onApplyTemplate: (templateId: string) => void
-  onNewTemplate: () => void
-  onDeleteTemplate: (id: string) => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -107,15 +96,8 @@ export function ProjectView({
   onUnarchive,
   onToggleHot,
   projectConfig,
-  typeDefs,
   templates,
-  onProjectTypeChange,
-  onProjectConfigChange,
-  onTypeLabelChange,
-  onSaveAsTemplate,
   onApplyTemplate,
-  onNewTemplate,
-  onDeleteTemplate,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -264,16 +246,8 @@ export function ProjectView({
 
       <ProjectConfigPanel
         project={project}
-        config={projectConfig}
-        typeDefs={typeDefs}
         templates={templates}
-        onTypeChange={onProjectTypeChange}
-        onConfigChange={onProjectConfigChange}
-        onTypeLabelChange={onTypeLabelChange}
-        onSaveAsTemplate={onSaveAsTemplate}
         onApplyTemplate={onApplyTemplate}
-        onNewTemplate={onNewTemplate}
-        onDeleteTemplate={onDeleteTemplate}
       />
 
       <EntityLinksSection

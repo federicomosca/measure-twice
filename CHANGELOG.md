@@ -6,6 +6,17 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.0.3 — 2026-12-12
+
+Batch Dec 12-e: Templates page, vertical nav rail, SAL Think, English-only UI.
+
+- **New** Dedicated **Templates** page (brand button) — edit / add / delete standard and custom templates; project page picks type only.
+- **New** Vertical collapsible primary-nav rail in the sidebar (real column, default open).
+- **New** SAL stage **Think** (with DEV / UAT / in production).
+- **Improved** Nav icons at 2×; Hot flame replaces project icon; box icon instead of folder.
+- **Improved** English-only UI; Settings one column; Time/Account one toggle for feature + nav.
+- **Improved** New-workspace dialog toggle descriptions; URL Open via desktop shell; per-vault encryption badges.
+
 ## 1.0.2 — 2026-12-12
 
 Notes multi-filters + import, path/Tema/template polish, and Home / workspace / Settings layout.

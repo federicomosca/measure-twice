@@ -165,7 +165,7 @@ const EN = {
     'Single-workspace mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
   'workspaces.settings': 'Workspace settings',
   'workspaces.settingsHint':
-    'Settings for this vault: default project template, time tracking, accounts, and additional nav.',
+    'Settings for this vault: time tracking, accounts, and additional nav. Templates have their own page.',
   'workspaces.defaultTemplate': 'Default project template',
   'workspaces.defaultTemplateHint':
     'Applied when you create a new project (unless you choose another type later).',
@@ -208,7 +208,10 @@ const EN = {
     'Switch, rename, delete, or encrypt vaults on the Workspaces page.',
   'nav.workspacePick': 'Switch workspace',
   'nav.workspaceSettings': 'Workspace settings',
+  'nav.templates': 'Templates',
   'nav.workspaceAdd': '+ New workspace',
+  'templates.lead':
+    'Edit standard and custom project templates here. On a project page you only pick a type.',
 } as const
 
 export function translate(_lang: AppLanguage, key: MessageKey): string {

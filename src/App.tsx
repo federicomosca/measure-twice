@@ -47,6 +47,7 @@ import { SettingsView } from './components/SettingsView'
 import { HomeView } from './components/HomeView'
 import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
+import { TemplatesView } from './components/TemplatesView'
 import { WorkspaceSettingsView } from './components/WorkspaceSettingsView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
@@ -169,7 +170,6 @@ import {
   moveProject,
   moveTema,
   repairImportedAccounts,
-  saveProjectAsTemplate,
   updateProjectTemplate,
   setProjectArchived,
   setProjectHot,
@@ -178,7 +178,6 @@ import {
   updateLesson,
   updateNote,
   updateProject,
-  updateProjectTypeDefLabel,
   updateTema,
   updateWorkspaceSettings,
   upsertOfficeArrival,
@@ -198,7 +197,7 @@ import type {
   TreeProject,
   WorkspaceSettings,
 } from './db/types'
-import { optionLabel, serializeProjectConfig } from './lib/projectConfig'
+import { optionLabel } from './lib/projectConfig'
 import { useI18n } from './hooks/useI18n'
 import { useOfficeArrivalPrompt } from './hooks/useOfficeArrivalPrompt'
 import { useWorkspaceMode } from './hooks/useWorkspaceMode'
@@ -469,13 +468,15 @@ export default function App() {
           setUnlockError(null)
           return
         }
-        // Stay on Workspaces / workspace settings when switching from those pages.
+        // Stay on Workspaces / settings / Templates when switching from those pages.
         const stayOnWorkspaces =
           selectionRef.current.kind === 'workspaces'
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : undefined
+              : selectionRef.current.kind === 'templates'
+                ? ({ kind: 'templates' } as const)
+                : undefined
         reloadWorkspaceUi(id, stayOnWorkspaces)
         setLocked(false)
         setReady(true)
@@ -599,7 +600,9 @@ const handleRenameWorkspace = useCallback(
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : undefined
+              : selectionRef.current.kind === 'templates'
+                ? ({ kind: 'templates' } as const)
+                : undefined
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
           // Switch away before wiping the active vault.
@@ -1465,15 +1468,15 @@ const handleRenameWorkspace = useCallback(
           />
         )}
 
-        {selection.kind === 'workspace-settings' && (
-          <WorkspaceSettingsView
+        {selection.kind === 'templates' && (
+          <TemplatesView
             key={activeWorkspaceId}
             workspaceName={getActiveWorkspace().name}
             settings={workspaceSettings}
             projectTemplates={listProjectTemplates()}
             typeDefs={listProjectTypeDefs()}
             busy={workspaceBusy}
-            onChange={applyWorkspaceSettingsPatch}
+            onChangeSettings={applyWorkspaceSettingsPatch}
             onCreateTemplate={() => {
               const tpl = createProjectTemplate({ name: 'New template' })
               refresh()
@@ -1503,6 +1506,21 @@ const handleRenameWorkspace = useCallback(
             }}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onOpenWorkspaceSettings={() =>
+              navigate({ kind: 'workspace-settings' })
+            }
+          />
+        )}
+
+        {selection.kind === 'workspace-settings' && (
+          <WorkspaceSettingsView
+            key={activeWorkspaceId}
+            workspaceName={getActiveWorkspace().name}
+            settings={workspaceSettings}
+            busy={workspaceBusy}
+            onChange={applyWorkspaceSettingsPatch}
+            backLabel={historyBackLabel ?? tr('nav.home')}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onExport={() => {
               exportVault()
             }}
@@ -1511,6 +1529,7 @@ const handleRenameWorkspace = useCallback(
               openImportPicker()
             }}
             onOpenWorkspaces={() => navigate({ kind: 'workspaces' })}
+            onOpenTemplates={() => navigate({ kind: 'templates' })}
           />
         )}
 
@@ -1970,52 +1989,11 @@ const handleRenameWorkspace = useCallback(
               showFlash(next ? 'Marked Hot' : 'Unmarked Hot')
             }}
             projectConfig={getProjectConfig(projectBundle.project)}
-            typeDefs={listProjectTypeDefs()}
             templates={listProjectTemplates()}
-            onProjectTypeChange={(project_type) => {
-              updateProject(projectBundle.project.id, { project_type })
-              refresh()
-              showFlash('Project type updated')
-            }}
-            onProjectConfigChange={(config) => {
-              updateProject(projectBundle.project.id, {
-                config_json: serializeProjectConfig(config),
-              })
-              refresh()
-            }}
-            onTypeLabelChange={(id, patch) => {
-              updateProjectTypeDefLabel(id, patch)
-              refresh()
-            }}
-            onSaveAsTemplate={(name) => {
-              saveProjectAsTemplate(projectBundle.project, name)
-              refresh()
-              showFlash('Template saved')
-            }}
             onApplyTemplate={(templateId) => {
               applyProjectTemplate(projectBundle.project.id, templateId)
               refresh()
               showFlash('Template applied')
-            }}
-            onNewTemplate={() => {
-              const tpl = saveProjectAsTemplate(
-                projectBundle.project,
-                'New template',
-              )
-              applyProjectTemplate(projectBundle.project.id, tpl.id)
-              refresh()
-              showFlash('New template created')
-            }}
-            onDeleteTemplate={(id) => {
-              try {
-                deleteProjectTemplate(id)
-                refresh()
-                showFlash('Template deleted')
-              } catch (err) {
-                showFlash(
-                  err instanceof Error ? err.message : 'Could not delete template',
-                )
-              }
             }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })

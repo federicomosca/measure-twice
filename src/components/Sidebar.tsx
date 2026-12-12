@@ -43,8 +43,8 @@ import {
   IconTimeline,
   IconTreeCollapsed,
   IconTreeExpanded,
+  IconTemplates,
   IconUpdateAvailable,
-  IconWorkspace,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { useI18n } from '../hooks/useI18n'
@@ -576,6 +576,7 @@ export function Sidebar({
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'workspace-settings' ||
+      kind === 'templates' ||
       kind === 'workspaces' ||
       kind === 'notes' ||
       kind === 'lessons' ||
@@ -682,13 +683,13 @@ export function Sidebar({
           <button
             type="button"
             className={`nav-icon-btn ${
-              selection.kind === 'workspace-settings' ? 'active' : ''
+              selection.kind === 'templates' ? 'active' : ''
             }`}
-            onClick={() => onSelect({ kind: 'workspace-settings' })}
-            title={t('nav.workspaceSettings')}
-            aria-label={t('nav.workspaceSettings')}
+            onClick={() => onSelect({ kind: 'templates' })}
+            title={t('nav.templates')}
+            aria-label={t('nav.templates')}
           >
-            <IconWorkspace />
+            <IconTemplates />
           </button>
           <button
             type="button"

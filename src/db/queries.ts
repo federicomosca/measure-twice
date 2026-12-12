@@ -1073,10 +1073,7 @@ export function updateProjectTemplate(
 ): ProjectTemplate {
   const current = getProjectTemplate(id)
   if (!current) throw new Error('Template not found')
-  if (current.builtin && patch.config_json !== undefined) {
-    // Builtin templates stay as type defaults; users save-as instead.
-    throw new Error('Builtin templates are read-only; save as a new template')
-  }
+  // Standard (builtin) templates are editable on the Templates page.
   const next = { ...current, ...patch, updated_at: nowIso() }
   const db = getDatabase()
   db.run(
@@ -1098,10 +1095,10 @@ export function updateProjectTemplate(
   return getProjectTemplate(id)!
 }
 
+/** Delete any template, including standards (builtin). */
 export function deleteProjectTemplate(id: string): void {
   const current = getProjectTemplate(id)
   if (!current) return
-  if (current.builtin) throw new Error('Cannot delete a builtin template')
   const db = getDatabase()
   db.run(`DELETE FROM project_templates WHERE id = :id`, { ':id': id })
   persistDatabase()
