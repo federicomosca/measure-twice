@@ -1,19 +1,19 @@
 {
-  "version": "0.1.12",
+  "version": "0.1.13",
   "notes": "Windows desktop release of Measure Twice.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).",
-  "pub_date": "2026-12-11T21:04:42.446Z",
+  "pub_date": "2026-12-12T11:27:12.678Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFFDTU43TGVmeEpSa29uM3NMVThON3Vqdm91a1ZYOUIvbWx2dkxDTm5Mc1VTdnZhdUw3OCs4QzUvOFFtRmpvWmk0dlg4bE5XQ2ROejZOdGNFM2h3OGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIzMDc2CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMgpXSHpyVzdNNndYeVpMUXNCQW9Uc1pIOHY5cSs5TE1JYXF5R2dZYlRPQVdETUtJWXE3N3ZlRVJ0bThROGE5RFBNTjAxRHlKbGx4VVdKNlQ1SXV1U2hBZz09Cg==",
-      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/867250041"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFZ4c0dHSkVUdWduWmM0MjA5QUZsb0tTalRzT04vWGREWWFEZkd2ZnJRTEJZdkNQT1czRlFocUs3VW9SUG5zRCtlZUR1akE5N2Q5d1VBTHdQanFNdkFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc0ODI3CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMwpQZUxHWDQwL3hDSUFsSXlwYXlBc0E1MVkvdW1Mb0M0M3FiT2NvTXgyUUNoN0JabkdNWE5xRVJlTWdocXVzV3FBdUhxZGdGNDNRdm91dUd1WUVOSytEdz09Cg==",
+      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/869811531"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFFDTU43TGVmeEpSa29uM3NMVThON3Vqdm91a1ZYOUIvbWx2dkxDTm5Mc1VTdnZhdUw3OCs4QzUvOFFtRmpvWmk0dlg4bE5XQ2ROejZOdGNFM2h3OGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIzMDc2CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMgpXSHpyVzdNNndYeVpMUXNCQW9Uc1pIOHY5cSs5TE1JYXF5R2dZYlRPQVdETUtJWXE3N3ZlRVJ0bThROGE5RFBNTjAxRHlKbGx4VVdKNlQ1SXV1U2hBZz09Cg==",
-      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/867250041"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFZ4c0dHSkVUdWduWmM0MjA5QUZsb0tTalRzT04vWGREWWFEZkd2ZnJRTEJZdkNQT1czRlFocUs3VW9SUG5zRCtlZUR1akE5N2Q5d1VBTHdQanFNdkFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc0ODI3CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMS4xMwpQZUxHWDQwL3hDSUFsSXlwYXlBc0E1MVkvdW1Mb0M0M3FiT2NvTXgyUUNoN0JabkdNWE5xRVJlTWdocXVzV3FBdUhxZGdGNDNRdm91dUd1WUVOSytEdz09Cg==",
+      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/869811531"
     },
     "windows-x86_64-msi": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFhqM1BxNjF3QURHWVUvTVdHOEhhc2NLZWhEVjN6MklyQUxRVXF2WDRVdTl1dndlMyt1aGU4RmRiN3lIaHhrZ1ZSNzNxTG45VERKV2FSd0ZFNTFLN3djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIzMDc2CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTJfeDY0X2VuLVVTLm1zaQl2ZXJzaW9uOjAuMS4xMgpDdloyZU9Sd1o5NlhpS3pDRWRqcW9aUnlMN2I0Vkt1Z3ZSQkNHTit0ZWo4UWhHRnVsZ1pNbjZRUHd3T0Ric3JuUzg0SHNXeit1Z2g3WFJsUDVHRGxDdz09Cg==",
-      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/867249939"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFp2aDZneDNFQSt4T1ZDZUUrOXpoVVB4NGlvTzZidWd4UHhDSCtwekIvUGlPRjdnYkw1WWlLQmRpYTk2ekFUQlN4cUE0aEprRUNhZytRVkhvbTNUdXdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDc0ODI3CWZpbGU6TWVhc3VyZSBUd2ljZV8wLjEuMTNfeDY0X2VuLVVTLm1zaQl2ZXJzaW9uOjAuMS4xMwpyU1FocDZHVnhZVVQxdlk3ckQyYnU5dVcwckVoVjlDbmFDZGpDaFgyM3RrQjZnbGdnMXE5Z1JpQTVjYVNOUEU0Wnp3SVZqZDQyT1M1NFFzVmdrNlpEZz09Cg==",
+      "url": "https://api.github.com/repos/federicomosca/measure-twice/releases/assets/869811446"
     }
   }
 }
