@@ -9,6 +9,7 @@ import type { WorkspaceMeta } from '../lib/workspaces'
 import { IconPlus, IconRename, IconTrash, IconWorkspace } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
+import { SettingsChipGroup } from './SettingsChips'
 
 type Props = {
   workspaces: WorkspaceMeta[]
@@ -235,30 +236,27 @@ export function WorkspacesView({
           Unlock, export/import, and delete of an encrypted workspace require the
           password. There is no recovery without it.
         </p>
-        <label
-          className={`settings-option ${encrypted ? 'on' : ''}`}
-          style={{ marginTop: '0.75rem' }}
-        >
-          <input
-            type="checkbox"
-            checked={encrypted}
-            disabled={cryptoBusy || busy}
-            onChange={(e) => {
-              const on = e.target.checked
-              setPasswordError(null)
-              if (on) setPasswordMode('enable')
-              else setPasswordMode('disable')
-            }}
-          />
-          <span>
-            <strong>Encrypt data</strong>
-            <span className="muted small">
-              {encrypted
-                ? 'On — vault stored as ciphertext; Export needs the same password to Import'
-                : 'Off — vault stored as plaintext dump'}
-            </span>
-          </span>
-        </label>
+        <p className="muted small" style={{ marginTop: '0.75rem' }}>
+          {encrypted
+            ? 'On — vault stored as ciphertext; Export needs the same password to Import.'
+            : 'Off — vault stored as plaintext dump.'}
+        </p>
+        <SettingsChipGroup
+          label="Encrypt data"
+          value={encrypted}
+          disabled={cryptoBusy || busy}
+          onChange={(on) => {
+            setPasswordError(null)
+            if (on) setPasswordMode('enable')
+            else setPasswordMode('disable')
+          }}
+          options={
+            [
+              { value: true, label: 'On' },
+              { value: false, label: 'Off' },
+            ] as const
+          }
+        />
         {cryptoMsg ? <p className="muted small">{cryptoMsg}</p> : null}
       </section>
     </div>
