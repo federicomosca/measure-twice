@@ -143,7 +143,7 @@ import {
   updateTema,
   upsertOfficeArrival,
 } from './db/queries'
-import { defaultOfficeArrival } from './lib/officeArrival'
+import { defaultOfficeArrival, isWeekdayLocal } from './lib/officeArrival'
 import type { NavSelection, TemaStage, TreeAccount } from './db/types'
 import { sortItems, sortItemsByField } from './lib/itemSort'
 import {
@@ -589,10 +589,14 @@ const handleRenameWorkspace = useCallback(
     }
   }, [ready])
 
-  // First open of the local day: prompt for office arrival (markers only).
+  // First open of a local weekday: prompt for office arrival (markers only).
   useEffect(() => {
     if (!ready || locked) return
     if (officeArrivalSkippedRef.current) return
+    if (!isWeekdayLocal()) {
+      setOfficeArrivalOpen(false)
+      return
+    }
     if (getTodayOfficeDay()) {
       setOfficeArrivalOpen(false)
       return
