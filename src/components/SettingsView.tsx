@@ -292,15 +292,23 @@ export function SettingsView({
 
         <h2 style={{ marginTop: '1.25rem' }}>{t('settings.defaultPage')}</h2>
         <p className="muted small">{t('settings.defaultPageHint')}</p>
-        <SettingsChipGroup
-          label={t('settings.defaultPage')}
-          value={defaultPage}
-          onChange={(next) => setDefaultPage(next as DefaultPageKind)}
-          options={pageOptions.map((page) => ({
-            value: page,
-            label: defaultPageLabel(lang, page),
-          }))}
-        />
+        <div className="settings-select-field">
+          <select
+            aria-label={t('settings.defaultPage')}
+            value={
+              pageOptions.includes(defaultPage) ? defaultPage : 'schematic'
+            }
+            onChange={(e) =>
+              setDefaultPage(e.target.value as DefaultPageKind)
+            }
+          >
+            {pageOptions.map((page) => (
+              <option key={page} value={page}>
+                {defaultPageLabel(lang, page)}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <h2 style={{ marginTop: '1.25rem' }}>{t('settings.workspaceMode')}</h2>
         <p className="muted small">{t('settings.workspaceModeHint')}</p>

@@ -11,7 +11,7 @@ export function useOfficeArrivalPrompt(): {
   setOfficeArrivalPrompt: (on: boolean) => void
 } {
   const [officeArrivalPrompt, setState] = useState(() =>
-    typeof window === 'undefined' ? true : loadOfficeArrivalPromptPref(),
+    typeof window === 'undefined' ? false : loadOfficeArrivalPromptPref(),
   )
 
   useEffect(() => {
