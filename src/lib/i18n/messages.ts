@@ -180,6 +180,8 @@ const EN = {
   'workspaces.nav.accounts': 'Account',
   'workspaces.nav.calendar': 'Calendar',
   'nav.workspacePick': 'Switch workspace',
+  'nav.workspaceSettings': 'Workspace settings',
+  'nav.workspaceAdd': '+ New workspace',
 } as const
 
 const IT: Record<MessageKey, string> = {
@@ -354,6 +356,8 @@ const IT: Record<MessageKey, string> = {
   'workspaces.nav.accounts': 'Account',
   'workspaces.nav.calendar': 'Calendario',
   'nav.workspacePick': 'Cambia workspace',
+  'nav.workspaceSettings': 'Impostazioni workspace',
+  'nav.workspaceAdd': '+ Nuovo workspace',
 }
 
 const TABLES: Record<AppLanguage, Record<MessageKey, string>> = {
