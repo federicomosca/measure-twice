@@ -223,11 +223,12 @@ export type Item = {
 }
 
 /**
- * daily = ordinary Notes (incl. calendar Daily Notes when they have content);
+ * daily = calendar Daily Notes (YYYY-MM-DD Daily/legacy Quick Note titles);
+ * quick = Quick Notes (+ New note, early-save from Daily);
  * knowledge = note flagged as knowledge (still listed on Notes, highlighted);
  * question = note flagged as question (XOR with knowledge).
  */
-export type NoteKind = 'daily' | 'knowledge' | 'question'
+export type NoteKind = 'daily' | 'quick' | 'knowledge' | 'question'
 
 export type Note = {
   id: string

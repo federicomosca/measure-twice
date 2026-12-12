@@ -1312,7 +1312,7 @@ const handleRenameWorkspace = useCallback(
               setNoteFocusBody(false)
               navigate({ kind: 'note', id })
             }}
-            onCreateNote={() => setDialog({ type: 'note', noteKind: 'daily' })}
+            onCreateNote={() => setDialog({ type: 'note', noteKind: 'quick' })}
             onSaveAsQuickNote={() => {
               const { quickNote, reason } = saveTodayDailyAsQuickNote()
               refresh()

@@ -1924,11 +1924,21 @@ export function updateSalEntry(
 }
 
 function inferNoteKind(title: string, stored: SqlValue | undefined): NoteKind {
-  if (stored === 'daily' || stored === 'knowledge' || stored === 'question') {
+  if (
+    stored === 'daily' ||
+    stored === 'quick' ||
+    stored === 'knowledge' ||
+    stored === 'question'
+  ) {
     return stored
   }
   if (/^\d{4}-\d{2}-\d{2} (Daily Note|Quick Note)$/.test(title)) return 'daily'
   return 'knowledge'
+}
+
+/** Base kind after clearing knowledge/question flags. */
+export function baseNoteKindForTitle(title: string): NoteKind {
+  return isCalendarDailyNoteTitle(title) ? 'daily' : 'quick'
 }
 
 function mapNote(r: Record<string, SqlValue>): Note {
@@ -1972,10 +1982,10 @@ export function listQuestionNotes(): Note[] {
 
 /**
  * Notes-page list: every note except today’s Daily Note shell
- * (shown in the textarea above). Includes past dailies, “+ New note”
- * rows (`kind = 'daily'`), knowledge- and question-flagged notes.
- * Empty calendar Daily Note shells are never listed (and should not
- * be persisted — see pruneEmptyCalendarDailyNotes).
+ * (shown in the textarea above). Includes past dailies, Quick Notes
+ * (`kind = 'quick'` from “+ New note” / early-save), knowledge- and
+ * question-flagged notes. Empty calendar Daily Note shells are never
+ * listed (and should not be persisted — see pruneEmptyCalendarDailyNotes).
  */
 export function listPastDailyNotes(): Note[] {
   const today = todayLocalDay()
@@ -2192,7 +2202,7 @@ export function saveTodayDailyAsQuickNote(): {
   // Leave the calendar shell titles free for a new Daily Note today.
   const quickNote = updateNote(existing.id, {
     title: formatNoteTitleNow(),
-    kind: 'daily',
+    kind: 'quick',
   })
   return { quickNote, daily: makeEphemeralDailyNote(day) }
 }

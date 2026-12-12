@@ -6,7 +6,7 @@ const LEGACY_KNOWLEDGE_KEY = 'mtco.notesKnowledgeFilter.v1'
  * Notes list chip filter:
  * - all — every note
  * - knowledge / question / both — only those kinds
- * - neither — only daily + generic notes (exclude knowledge and question)
+ * - neither — only daily + quick notes (exclude knowledge and question)
  */
 export type NotesListFilter =
   | 'all'
