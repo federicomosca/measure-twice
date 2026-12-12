@@ -211,6 +211,47 @@ export function IconTimeline(props: IconProps) {
 }
 
 /**
+ * Timer pause — Federico (timer-pause-icon-user.png): circle + two bars.
+ * Proportions from 150×150 asset (outer r≈65.5, stroke≈11.5, bars 14×48).
+ */
+export function IconPause(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle
+        cx="8"
+        cy="8"
+        r="6.35"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <rect x="5.35" y="5.35" width="1.55" height="5.3" fill="currentColor" />
+      <rect x="9.1" y="5.35" width="1.55" height="5.3" fill="currentColor" />
+    </Svg>
+  )
+}
+
+/**
+ * Timer tracking / recording — derived play-in-circle (user tracking PNG was blank).
+ * Matches IconPause circle stroke; triangle pairs with pause bars.
+ */
+export function IconTracking(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle
+        cx="8"
+        cy="8"
+        r="6.35"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <path d="M6 5.2 L11.2 8 L6 10.8 Z" fill="currentColor" />
+    </Svg>
+  )
+}
+
+/**
  * Calendar nav — Ionicons “calendar-outline” via SVG Repo (MIT).
  * Source: https://www.svgrepo.com/svg/326533/calendar-outline
  * (inline SVG, currentColor; 512→16 scale).

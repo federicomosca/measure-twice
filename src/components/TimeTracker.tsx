@@ -28,7 +28,7 @@ import {
   toDatetimeLocalValue,
 } from '../lib/formatDate'
 import { ConfirmDialog } from './ConfirmDialog'
-import { IconTrash } from './KindIcons'
+import { IconPause, IconTracking, IconTrash } from './KindIcons'
 
 type Props = {
   subject: TimeSubject
@@ -49,45 +49,6 @@ function formatElapsed(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   if (h > 0) return `${h}:${pad(m)}:${pad(s)}`
   return `${pad(m)}:${pad(s)}`
-}
-
-function IconTimer({ running }: { running: boolean }) {
-  return (
-    <svg
-      className="timer-icon"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden
-    >
-      <circle
-        cx="8"
-        cy="8.5"
-        r="5.25"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M8 5.8V8.5l2 1.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6.2 2.4h3.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      {running ? (
-        <circle cx="8" cy="8.5" r="1.1" fill="currentColor" />
-      ) : null}
-    </svg>
-  )
 }
 
 export function TimeTracker({ subject, onTimeChanged }: Props) {
@@ -324,7 +285,11 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
           className={`timer-glyph ${running ? 'on' : ''} ${paused ? 'paused' : ''}`}
           aria-hidden
         >
-          <IconTimer running={Boolean(running)} />
+          {paused ? (
+            <IconPause className="timer-icon" />
+          ) : (
+            <IconTracking className="timer-icon" />
+          )}
         </span>
         <span
           className={`timer-elapsed ${running ? 'live' : ''} ${paused ? 'paused' : ''}`}
@@ -342,6 +307,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
               onClick={handleStart}
               title="Start timer"
             >
+              <IconTracking className="kind-icon" />
               Start
             </button>
           ) : null}
@@ -352,6 +318,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
               onClick={handlePause}
               title="Pause timer"
             >
+              <IconPause className="kind-icon" />
               Pause
             </button>
           ) : null}
@@ -362,6 +329,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
               onClick={handleResume}
               title="Resume timer"
             >
+              <IconTracking className="kind-icon" />
               Resume
             </button>
           ) : null}
