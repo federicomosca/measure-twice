@@ -1,0 +1,183 @@
+import { useMemo } from 'react'
+import type { ProjectTemplate, WorkspaceSettings } from '../db/types'
+import { useI18n } from '../hooks/useI18n'
+import { IconWorkspaceSettings } from './KindIcons'
+import { PaneBackNav } from './PaneBackNav'
+import { SettingsChipGroup } from './SettingsChips'
+
+type Props = {
+  workspaceName: string
+  settings: WorkspaceSettings
+  projectTemplates?: ProjectTemplate[]
+  busy?: boolean
+  onChange: (patch: Partial<WorkspaceSettings>) => void
+  onBack: () => void
+  backLabel?: string
+}
+
+/**
+ * Settings for the active vault only (template, time track, accounts, nav).
+ * Opened from the brand-nav button next to app Settings — not mixed into
+ * app Settings or the Workspaces vault list.
+ */
+export function WorkspaceSettingsView({
+  workspaceName,
+  settings,
+  projectTemplates = [],
+  busy = false,
+  onChange,
+  onBack,
+  backLabel = 'Home',
+}: Props) {
+  const { t } = useI18n()
+  const templatesSorted = useMemo(
+    () =>
+      [...projectTemplates].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+      ),
+    [projectTemplates],
+  )
+
+  return (
+    <div className="pane workspaces-pane workspace-settings-pane">
+      <header className="pane-header">
+        <div>
+          <PaneBackNav
+            kind={t('workspaces.settings')}
+            kindIcon={<IconWorkspaceSettings className="kind-icon" />}
+            backLabel={backLabel}
+            onBack={onBack}
+          />
+          <h1>{t('workspaces.settings')}</h1>
+        </div>
+      </header>
+
+      <p className="muted small workspaces-lead">
+        {t('workspaces.active')}:{' '}
+        <strong>{workspaceName || t('nav.workspace')}</strong>
+        . {t('workspaces.settingsHint')}
+      </p>
+
+      <section
+        className="moc-section workspaces-settings-section"
+        aria-label={t('workspaces.settings')}
+      >
+        <h3 className="workspaces-settings-sub">
+          {t('workspaces.defaultTemplate')}
+        </h3>
+        <p className="muted small">{t('workspaces.defaultTemplateHint')}</p>
+        <div className="settings-select-field">
+          <select
+            aria-label={t('workspaces.defaultTemplate')}
+            disabled={busy}
+            value={settings.default_project_template_id ?? ''}
+            onChange={(e) =>
+              onChange({
+                default_project_template_id: e.target.value || null,
+              })
+            }
+          >
+            <option value="">{t('workspaces.defaultTemplate.none')}</option>
+            {templatesSorted.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <h3 className="workspaces-settings-sub">
+          {t('workspaces.timeTracking')}
+        </h3>
+        <p className="muted small">{t('workspaces.timeTrackingHint')}</p>
+        <SettingsChipGroup
+          label={t('workspaces.timeTracking')}
+          value={settings.show_time_tracking}
+          disabled={busy}
+          onChange={(on) =>
+            onChange({
+              show_time_tracking: on,
+              nav_time: on ? true : false,
+            })
+          }
+          options={
+            [
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
+            ] as const
+          }
+        />
+
+        <h3 className="workspaces-settings-sub">{t('workspaces.accounts')}</h3>
+        <p className="muted small">{t('workspaces.accountsHint')}</p>
+        <SettingsChipGroup
+          label={t('workspaces.accounts')}
+          value={settings.accounts_enabled}
+          disabled={busy}
+          onChange={(on) =>
+            onChange({
+              accounts_enabled: on,
+              nav_accounts: on ? true : false,
+            })
+          }
+          options={
+            [
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
+            ] as const
+          }
+        />
+
+        <h3 className="workspaces-settings-sub">
+          {t('workspaces.navAdditional')}
+        </h3>
+        <p className="muted small">{t('workspaces.navAdditionalHint')}</p>
+        {(
+          [
+            {
+              key: 'nav_pipeline' as const,
+              label: t('workspaces.nav.pipeline'),
+              disabled: false,
+            },
+            {
+              key: 'nav_time' as const,
+              label: t('workspaces.nav.time'),
+              disabled: !settings.show_time_tracking,
+            },
+            {
+              key: 'nav_learn' as const,
+              label: t('workspaces.nav.learn'),
+              disabled: false,
+            },
+            {
+              key: 'nav_accounts' as const,
+              label: t('workspaces.nav.accounts'),
+              disabled: !settings.accounts_enabled,
+            },
+            {
+              key: 'nav_calendar' as const,
+              label: t('workspaces.nav.calendar'),
+              disabled: false,
+            },
+          ] as const
+        ).map((row) => (
+          <div key={row.key} className="workspaces-nav-toggle-row">
+            <span className="workspaces-nav-toggle-label">{row.label}</span>
+            <SettingsChipGroup
+              label={row.label}
+              value={row.disabled ? false : Boolean(settings[row.key])}
+              disabled={busy || row.disabled}
+              onChange={(on) => onChange({ [row.key]: on })}
+              options={
+                [
+                  { value: true, label: t('common.on') },
+                  { value: false, label: t('common.off') },
+                ] as const
+              }
+            />
+          </div>
+        ))}
+      </section>
+    </div>
+  )
+}

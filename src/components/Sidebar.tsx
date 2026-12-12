@@ -44,6 +44,7 @@ import {
   IconTreeExpanded,
   IconUpdateAvailable,
   IconWorkspace,
+  IconWorkspaceSettings,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { useI18n } from '../hooks/useI18n'
@@ -85,8 +86,12 @@ type Props = {
   workspaces?: WorkspaceMeta[]
   activeWorkspaceId?: string
   onSwitchWorkspace?: (id: string) => void
+  /** Multi picklist “+ New workspace”. */
+  onCreateWorkspace?: () => void
   workspaceBusy?: boolean
 }
+
+const WORKSPACE_PICK_NEW = '__new__'
 
 type DragPayload =
   | { kind: 'tema'; id: string }
@@ -433,6 +438,7 @@ export function Sidebar({
   workspaces = [],
   activeWorkspaceId,
   onSwitchWorkspace,
+  onCreateWorkspace,
   workspaceBusy = false,
 }: Props) {
   const { t } = useI18n()
@@ -443,7 +449,9 @@ export function Sidebar({
   const showTimeNav = workspaceShowsTimeNav(workspaceSettings)
   const showAccountsNav = workspaceShowsAccountsNav(workspaceSettings)
   const showMultiPick =
-    workspaceMode === 'multi' && workspaces.length > 0 && onSwitchWorkspace
+    workspaceMode === 'multi' &&
+    workspaces.length > 0 &&
+    Boolean(onSwitchWorkspace || onCreateWorkspace)
 
   const allProjects = useMemo(
     () => [...tree.flatMap((account) => account.projects), ...unassignedProjects],
@@ -548,6 +556,7 @@ export function Sidebar({
       kind === 'calendar' ||
       kind === 'timeline' ||
       kind === 'settings' ||
+      kind === 'workspace-settings' ||
       kind === 'workspaces' ||
       kind === 'notes' ||
       kind === 'lessons' ||
@@ -622,6 +631,12 @@ export function Sidebar({
               title={t('nav.workspacePick')}
               onChange={(e) => {
                 const id = e.target.value
+                if (id === WORKSPACE_PICK_NEW) {
+                  onCreateWorkspace?.()
+                  e.target.value =
+                    activeWorkspaceId ?? workspaces[0]?.id ?? ''
+                  return
+                }
                 if (id) onSwitchWorkspace?.(id)
               }}
             >
@@ -630,6 +645,11 @@ export function Sidebar({
                   {w.name}
                 </option>
               ))}
+              {onCreateWorkspace ? (
+                <option value={WORKSPACE_PICK_NEW}>
+                  {t('nav.workspaceAdd')}
+                </option>
+              ) : null}
             </select>
           ) : null}
         </div>
@@ -655,6 +675,17 @@ export function Sidebar({
               <IconUpdateAvailable />
             </button>
           ) : null}
+          <button
+            type="button"
+            className={`nav-icon-btn ${
+              selection.kind === 'workspace-settings' ? 'active' : ''
+            }`}
+            onClick={() => onSelect({ kind: 'workspace-settings' })}
+            title={t('nav.workspaceSettings')}
+            aria-label={t('nav.workspaceSettings')}
+          >
+            <IconWorkspaceSettings />
+          </button>
           <button
             type="button"
             className={`nav-icon-btn ${selection.kind === 'settings' ? 'active' : ''}`}

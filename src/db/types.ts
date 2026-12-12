@@ -273,6 +273,8 @@ export type NavSelection =
   | { kind: 'calendar' }
   | { kind: 'timeline' }
   | { kind: 'settings' }
+  /** Settings for the active workspace vault (not app Settings). */
+  | { kind: 'workspace-settings' }
   | { kind: 'workspaces' }
   | { kind: 'notes' }
   | { kind: 'note'; id: string }

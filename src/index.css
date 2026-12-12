@@ -255,7 +255,7 @@ a {
 .brand-workspace-select {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 7.5rem;
+  max-width: 8.75rem;
   height: 1.55rem;
   padding: 0 0.3rem;
   border: 1px solid var(--line);

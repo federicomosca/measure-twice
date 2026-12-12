@@ -41,6 +41,7 @@ import { SettingsView } from './components/SettingsView'
 import { HomeView } from './components/HomeView'
 import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
+import { WorkspaceSettingsView } from './components/WorkspaceSettingsView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemListSortControls } from './components/ItemListSortControls'
@@ -459,11 +460,13 @@ export default function App() {
           setUnlockError(null)
           return
         }
-        // Stay on Workspaces when switching from that page.
+        // Stay on Workspaces / workspace settings when switching from those pages.
         const stayOnWorkspaces =
           selectionRef.current.kind === 'workspaces'
             ? ({ kind: 'workspaces' } as const)
-            : undefined
+            : selectionRef.current.kind === 'workspace-settings'
+              ? ({ kind: 'workspace-settings' } as const)
+              : undefined
         reloadWorkspaceUi(id, stayOnWorkspaces)
         setLocked(false)
         setReady(true)
@@ -565,7 +568,9 @@ const handleRenameWorkspace = useCallback(
         const stayOnWorkspaces =
           selectionRef.current.kind === 'workspaces'
             ? ({ kind: 'workspaces' } as const)
-            : undefined
+            : selectionRef.current.kind === 'workspace-settings'
+              ? ({ kind: 'workspace-settings' } as const)
+              : undefined
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
           // Switch away before wiping the active vault.
@@ -1176,6 +1181,11 @@ const handleRenameWorkspace = useCallback(
         onSwitchWorkspace={(id) => {
           void handleSwitchWorkspace(id)
         }}
+        onCreateWorkspace={
+          workspaceMode === 'multi'
+            ? () => setWorkspaceDialogOpen(true)
+            : undefined
+        }
         workspaceBusy={workspaceBusy}
       />
 
@@ -1363,6 +1373,19 @@ const handleRenameWorkspace = useCallback(
           />
         )}
 
+        {selection.kind === 'workspace-settings' && (
+          <WorkspaceSettingsView
+            key={activeWorkspaceId}
+            workspaceName={getActiveWorkspace().name}
+            settings={workspaceSettings}
+            projectTemplates={listProjectTemplates()}
+            busy={workspaceBusy}
+            onChange={applyWorkspaceSettingsPatch}
+            backLabel={historyBackLabel ?? tr('nav.home')}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+          />
+        )}
+
         {selection.kind === 'workspaces' && (
           <WorkspacesView
             key={activeWorkspaceId}
@@ -1370,9 +1393,6 @@ const handleRenameWorkspace = useCallback(
             activeId={activeWorkspaceId}
             busy={workspaceBusy}
             workspaceMode={workspaceMode}
-            workspaceSettings={workspaceSettings}
-            projectTemplates={listProjectTemplates()}
-            onWorkspaceSettingsChange={applyWorkspaceSettingsPatch}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onSwitch={(id) => {
