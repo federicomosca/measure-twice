@@ -57,6 +57,8 @@ export function navTitle(sel: NavSelection): string {
       return t('nav.accounts', lang)
     case 'account':
       return getAccount(sel.id)?.name || t('nav.account', lang)
+    case 'projects':
+      return t('nav.projects', lang)
     case 'archive':
       return t('nav.archive', lang)
     case 'new-project':

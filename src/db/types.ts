@@ -282,6 +282,8 @@ export type NavSelection =
   | { kind: 'sal'; id: string }
   | { kind: 'accounts' }
   | { kind: 'account'; id: string }
+  /** Browse-all Projects list (core nav; always available). */
+  | { kind: 'projects' }
   | { kind: 'archive' }
   /** Dedicated create-project page; optional Account prefill. */
   | { kind: 'new-project'; accountId?: string }

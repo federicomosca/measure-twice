@@ -34,6 +34,7 @@ import { NewProjectView } from './components/NewProjectView'
 import { ProjectView } from './components/ProjectView'
 import { AccountsListView } from './components/AccountsView'
 import { ArchiveView } from './components/ArchiveView'
+import { ProjectsListView } from './components/ProjectsView'
 import { QuickSwitcher } from './components/QuickSwitcher'
 import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
@@ -1056,6 +1057,49 @@ const handleRenameWorkspace = useCallback(
     () => (ready ? listArchivedProjects() : []),
     [ready, tick],
   )
+  /** Flattened active projects for the Projects browse page (core nav). */
+  const projectsBrowseList = useMemo(() => {
+    const rows: Array<{
+      id: string
+      name: string
+      hot: boolean
+      accountName: string | null
+      accountColor: string | null
+      hot_sort_order: number
+    }> = []
+    for (const account of tree) {
+      for (const project of account.projects) {
+        rows.push({
+          id: project.id,
+          name: project.name,
+          hot: project.hot,
+          accountName: account.name,
+          accountColor: account.color,
+          hot_sort_order: project.hot_sort_order,
+        })
+      }
+    }
+    for (const project of unassignedProjects) {
+      rows.push({
+        id: project.id,
+        name: project.name,
+        hot: project.hot,
+        accountName: null,
+        accountColor: null,
+        hot_sort_order: project.hot_sort_order,
+      })
+    }
+    rows.sort((a, b) => {
+      if (a.hot !== b.hot) return a.hot ? -1 : 1
+      if (a.hot && b.hot) {
+        if (a.hot_sort_order !== b.hot_sort_order) {
+          return a.hot_sort_order - b.hot_sort_order
+        }
+      }
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+    })
+    return rows
+  }, [tree, unassignedProjects])
   const lessons = useMemo(() => (ready ? listLessons() : []), [ready, tick])
 
   function handleCreateConfirm(value: string, accountId?: string) {
@@ -1532,6 +1576,18 @@ const handleRenameWorkspace = useCallback(
           />
         )}
 
+        {selection.kind === 'projects' && (
+          <ProjectsListView
+            projects={projectsBrowseList}
+            onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
+            backLabel={historyBackLabel ?? tr('nav.pickup')}
+            onOpen={(id) => navigate({ kind: 'project', id })}
+            onCreate={() => navigate({ kind: 'new-project' })}
+            showAccounts={accountsEnabled}
+            showTimeTrackingUi={showTimeTrackingUi}
+          />
+        )}
+
         {selection.kind === 'archive' && (
           <ArchiveView
             projects={archivedProjects}
@@ -1556,8 +1612,8 @@ const handleRenameWorkspace = useCallback(
             initialAccountId={
               accountsEnabled ? selection.accountId ?? '' : ''
             }
-            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
-            backLabel={historyBackLabel ?? tr('nav.home')}
+            onBack={() => goBack(() => replaceNav({ kind: 'projects' }))}
+            backLabel={historyBackLabel ?? tr('nav.projects')}
             onCreate={({ name, accountId, projectType }) => {
               const prj = createProject({
                 account_id: accountsEnabled ? accountId : null,
@@ -1568,7 +1624,7 @@ const handleRenameWorkspace = useCallback(
               if (loadOpenOnCreatePref()) {
                 replaceNav({ kind: 'project', id: prj.id })
               } else {
-                goBack(() => replaceNav({ kind: 'project', id: prj.id }))
+                goBack(() => replaceNav({ kind: 'projects' }))
               }
             }}
           />
@@ -1713,14 +1769,14 @@ const handleRenameWorkspace = useCallback(
                 replaceNav(
                   accountsEnabled && projectBundle.account
                     ? { kind: 'account', id: projectBundle.account.id }
-                    : { kind: 'schematic' },
+                    : { kind: 'projects' },
                 ),
               )
             }
             backLabel={
               historyBackLabel ??
               (accountsEnabled ? projectBundle.account?.name : undefined) ??
-              undefined
+              tr('nav.projects')
             }
             accountsEnabled={accountsEnabled}
             onOpenAccount={
@@ -1753,7 +1809,7 @@ const handleRenameWorkspace = useCallback(
                 message: `This permanently removes the project and ${plural(c.temi, 'tema', 'temi')} and ${plural(c.items, 'item', 'items')}.`,
                 after: projectBundle.account
                   ? { kind: 'account', id: projectBundle.account.id }
-                  : { kind: 'schematic' },
+                  : { kind: 'projects' },
               })
             }}
             onExport={() => {
