@@ -16,6 +16,7 @@ import {
   markSessionRunning,
   type TimerSession,
 } from '../lib/timerSession'
+import { signalTimerActivity } from '../lib/idleTrackingNudge'
 import { syncTimerTaskbarOverlay } from '../lib/timerOverlay'
 
 type Props = {
@@ -125,6 +126,8 @@ export function ActiveTimerBar({ onOpenItem, onOpenTema, onChanged }: Props) {
     stopTimer(active.running.id)
     markSessionPaused(active.subject, active.session.accumulatedMs + segmentMs)
     reload()
+    syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notify()
   }
 
@@ -144,6 +147,7 @@ export function ActiveTimerBar({ onOpenItem, onOpenTema, onChanged }: Props) {
     })
     setNow(Date.now())
     syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notify()
   }
 
@@ -152,6 +156,7 @@ export function ActiveTimerBar({ onOpenItem, onOpenTema, onChanged }: Props) {
     clearTimerSession()
     setActive(null)
     syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notify()
   }
 

@@ -351,6 +351,62 @@ fn set_timer_taskbar_overlay(app: AppHandle, state: String) -> Result<(), String
     }
 }
 
+/// Flash the Windows taskbar button a fixed number of times (default 5).
+/// Taskbar only (`FLASHW_TRAY`) — no OS notification toast. Other platforms: no-op.
+#[tauri::command]
+fn flash_taskbar_icon(app: AppHandle, times: Option<u32>) -> Result<(), String> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    let count = times.unwrap_or(5).clamp(1, 20);
+    #[cfg(windows)]
+    {
+        flash_taskbar_tray(&window, count)?;
+        return Ok(());
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (window, count);
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn flash_taskbar_tray(window: &tauri::WebviewWindow, count: u32) -> Result<(), String> {
+    use std::mem::size_of;
+
+    /// Matches `FLASHWINFO` from winuser.h (Win64: HWND is pointer-sized).
+    #[repr(C)]
+    struct Flashwinfo {
+        cb_size: u32,
+        hwnd: isize,
+        dw_flags: u32,
+        u_count: u32,
+        dw_timeout: u32,
+    }
+
+    const FLASHW_TRAY: u32 = 0x0000_0002;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn FlashWindowEx(pfwi: *const Flashwinfo) -> i32;
+    }
+
+    let hwnd = window.hwnd().map_err(|e| format!("hwnd: {e}"))?;
+    let info = Flashwinfo {
+        cb_size: size_of::<Flashwinfo>() as u32,
+        hwnd: hwnd.0 as isize,
+        dw_flags: FLASHW_TRAY,
+        u_count: count,
+        dw_timeout: 0,
+    };
+    // Return value is prior flash state, not success/failure.
+    unsafe {
+        let _ = FlashWindowEx(&info);
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
@@ -365,7 +421,8 @@ pub fn run() {
             get_app_version,
             save_export_file,
             reveal_path,
-            set_timer_taskbar_overlay
+            set_timer_taskbar_overlay,
+            flash_taskbar_icon
         ])
         .setup(|app| {
             #[cfg(desktop)]
