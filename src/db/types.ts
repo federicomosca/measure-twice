@@ -170,6 +170,8 @@ export type SalEntry = {
   sal_id: string
   project_id: string
   hot: boolean
+  /** Think stage (before DEV). */
+  think: boolean
   developments: boolean
   uat: boolean
   in_production: boolean

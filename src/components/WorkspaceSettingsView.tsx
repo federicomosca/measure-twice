@@ -24,6 +24,7 @@ type Props = {
     id: string,
     patch: Partial<Pick<ProjectTemplate, 'name' | 'project_type' | 'config_json'>>,
   ) => void
+  onDeleteTemplate: (id: string) => void
   onBack: () => void
   backLabel?: string
   onExport?: () => void
@@ -44,6 +45,7 @@ export function WorkspaceSettingsView({
   onChange,
   onCreateTemplate,
   onUpdateTemplate,
+  onDeleteTemplate,
   onBack,
   backLabel = 'Home',
   onExport,
@@ -127,6 +129,7 @@ export function WorkspaceSettingsView({
           }
           onCreateTemplate={onCreateTemplate}
           onUpdateTemplate={onUpdateTemplate}
+          onDeleteTemplate={onDeleteTemplate}
         />
 
         <h3 className="workspaces-settings-sub">
@@ -140,7 +143,7 @@ export function WorkspaceSettingsView({
           onChange={(on) =>
             onChange({
               show_time_tracking: on,
-              nav_time: on ? true : false,
+              nav_time: on,
             })
           }
           options={
@@ -160,7 +163,7 @@ export function WorkspaceSettingsView({
           onChange={(on) =>
             onChange({
               accounts_enabled: on,
-              nav_accounts: on ? true : false,
+              nav_accounts: on,
             })
           }
           options={
@@ -180,27 +183,14 @@ export function WorkspaceSettingsView({
             {
               key: 'nav_pipeline' as const,
               label: t('workspaces.nav.pipeline'),
-              disabled: false,
-            },
-            {
-              key: 'nav_time' as const,
-              label: t('workspaces.nav.time'),
-              disabled: !settings.show_time_tracking,
             },
             {
               key: 'nav_learn' as const,
               label: t('workspaces.nav.learn'),
-              disabled: false,
-            },
-            {
-              key: 'nav_accounts' as const,
-              label: t('workspaces.nav.accounts'),
-              disabled: !settings.accounts_enabled,
             },
             {
               key: 'nav_calendar' as const,
               label: t('workspaces.nav.calendar'),
-              disabled: false,
             },
           ] as const
         ).map((row) => (
@@ -208,8 +198,8 @@ export function WorkspaceSettingsView({
             <span className="workspaces-nav-toggle-label">{row.label}</span>
             <SettingsChipGroup
               label={row.label}
-              value={row.disabled ? false : Boolean(settings[row.key])}
-              disabled={busy || row.disabled}
+              value={Boolean(settings[row.key])}
+              disabled={busy}
               onChange={(on) => onChange({ [row.key]: on })}
               options={
                 [

@@ -43,12 +43,19 @@ export function IconAccount(props: IconProps) {
 }
 
 
-/** Project — folder */
+/** Project — box / package (not folder). Hot projects use IconHotFlame instead. */
 export function IconProject(props: IconProps) {
   return (
     <Svg {...props}>
       <path
-        d="M2.5 5.25V12a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6.25a1 1 0 0 0-1-1H8.2L7 4H3.5a1 1 0 0 0-1 1.25Z"
+        d="M2.75 5.4 8 2.6l5.25 2.8v6.2L8 14.4 2.75 11.6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M2.75 5.4 8 8.2l5.25-2.8M8 8.2v6.2"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.25"

@@ -9,7 +9,7 @@ import {
   type ProjectDimensions,
 } from '../lib/projectConfig'
 import { projectTypeLabel, type ProjectTypeDef } from '../lib/projectTypes'
-import { IconPlus } from './KindIcons'
+import { IconPlus, IconTrash } from './KindIcons'
 import { TEMPLATE_PICK_NEW } from './ProjectConfigPanel'
 
 type Props = {
@@ -25,6 +25,8 @@ type Props = {
     id: string,
     patch: Partial<Pick<ProjectTemplate, 'name' | 'project_type' | 'config_json'>>,
   ) => void
+  /** Delete a custom (non-builtin) template. */
+  onDeleteTemplate: (id: string) => void
 }
 
 const DIM_KEYS: { key: keyof ProjectDimensions; label: string }[] = [
@@ -136,6 +138,7 @@ export function TemplateEditorPanel({
   onCreatedTemplate,
   onCreateTemplate,
   onUpdateTemplate,
+  onDeleteTemplate,
 }: Props) {
   const [open, setOpen] = useState(false)
   /** undefined = follow workspace default selection. */
@@ -231,6 +234,22 @@ export function TemplateEditorPanel({
             ))}
           </select>
         </label>
+        {editing && !editing.builtin ? (
+          <button
+            type="button"
+            className="ghost danger icon-action"
+            title={`Delete template “${editing.name}”`}
+            aria-label={`Delete template ${editing.name}`}
+            disabled={busy}
+            onClick={() => {
+              const id = editing.id
+              onDeleteTemplate(id)
+              setPickedId(null)
+            }}
+          >
+            <IconTrash className="kind-icon" />
+          </button>
+        ) : null}
       </div>
 
       {open && editing && config ? (

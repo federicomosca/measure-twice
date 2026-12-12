@@ -7,7 +7,7 @@ import {
   type ProjectDimensions,
 } from '../lib/projectConfig'
 import { projectTypeLabel, type ProjectTypeDef } from '../lib/projectTypes'
-import { IconPlus } from './KindIcons'
+import { IconPlus, IconTrash } from './KindIcons'
 
 /** Sentinel for “New template” in the apply/picklist. */
 export const TEMPLATE_PICK_NEW = '__new_template__'
@@ -27,6 +27,8 @@ type Props = {
   onApplyTemplate: (templateId: string) => void
   /** Create a blank/new template from this project and open the editor. */
   onNewTemplate: () => void
+  /** Delete a custom (non-builtin) template. */
+  onDeleteTemplate: (id: string) => void
 }
 
 const DIM_KEYS: { key: keyof ProjectDimensions; label: string }[] = [
@@ -131,6 +133,7 @@ export function ProjectConfigPanel({
   onSaveAsTemplate,
   onApplyTemplate,
   onNewTemplate,
+  onDeleteTemplate,
 }: Props) {
   /** Collapsed by default; open via “Customize stages & types”. */
   const [open, setOpen] = useState(false)
@@ -139,6 +142,28 @@ export function ProjectConfigPanel({
   const typeDef = useMemo(
     () => typeDefs.find((t) => t.id === project.project_type),
     [typeDefs, project.project_type],
+  )
+
+  /** Type IS the template — one picklist. Prefer exact config match, else builtin type. */
+  const selectedTemplateId = useMemo(() => {
+    const exact = templates.find(
+      (t) =>
+        t.project_type === project.project_type &&
+        t.config_json === project.config_json,
+    )
+    if (exact) return exact.id
+    const builtin = templates.find(
+      (t) => t.project_type === project.project_type && t.builtin,
+    )
+    if (builtin) return builtin.id
+    return (
+      templates.find((t) => t.project_type === project.project_type)?.id ?? ''
+    )
+  }, [templates, project.project_type, project.config_json])
+
+  const selectedTemplate = useMemo(
+    () => templates.find((t) => t.id === selectedTemplateId) ?? null,
+    [templates, selectedTemplateId],
   )
 
   const patchConfig = (partial: Partial<ProjectConfig>) => {
@@ -163,7 +188,7 @@ export function ProjectConfigPanel({
   return (
     <section className="project-config-panel" aria-label="Project type and template">
       <div className="section-head project-config-head">
-        <h2>Template &amp; config</h2>
+        <h2>Type &amp; config</h2>
         <div className="project-config-head-actions">
           <button
             type="button"
@@ -188,29 +213,10 @@ export function ProjectConfigPanel({
         <label className="inline-field">
           <span>Type</span>
           <select
-            value={project.project_type}
-            aria-label="Project type"
-            onChange={(e) => onTypeChange(e.target.value)}
+            value={selectedTemplateId}
+            aria-label="Project type (template)"
+            onChange={(e) => onTemplatePick(e.target.value)}
           >
-            {typeDefs.map((t) => (
-              <option key={t.id} value={t.id}>
-                {projectTypeLabel(t, t.id)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="inline-field">
-          <span>Template</span>
-          <select
-            aria-label="Apply template"
-            defaultValue=""
-            onChange={(e) => {
-              const id = e.target.value
-              e.target.value = ''
-              onTemplatePick(id)
-            }}
-          >
-            <option value="">—</option>
             <option value={TEMPLATE_PICK_NEW}>New template</option>
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
@@ -220,25 +226,43 @@ export function ProjectConfigPanel({
             ))}
           </select>
         </label>
+        {selectedTemplate && !selectedTemplate.builtin ? (
+          <button
+            type="button"
+            className="ghost danger icon-action"
+            title={`Delete template “${selectedTemplate.name}”`}
+            aria-label={`Delete template ${selectedTemplate.name}`}
+            onClick={() => {
+              const id = selectedTemplate.id
+              const fallback =
+                templates.find(
+                  (t) =>
+                    t.id !== id &&
+                    t.builtin &&
+                    t.project_type === project.project_type,
+                ) ??
+                templates.find((t) => t.id !== id && t.builtin) ??
+                null
+              onDeleteTemplate(id)
+              if (fallback) onApplyTemplate(fallback.id)
+              else onTypeChange(project.project_type)
+            }}
+          >
+            <IconTrash className="kind-icon" />
+          </button>
+        ) : null}
       </div>
 
       {labelsOpen ? (
         <div className="project-type-labels">
           <p className="muted small">
-            Customize picklist labels (ids stay stable).
+            Customize picklist labels (ids stay stable). English UI uses the EN
+            label.
           </p>
           <ul className="project-config-options">
             {typeDefs.map((t) => (
               <li key={t.id}>
                 <code className="project-config-id">{t.id}</code>
-                <input
-                  value={t.label_it}
-                  aria-label={`${t.id} Italian label`}
-                  placeholder="IT label"
-                  onChange={(e) =>
-                    onTypeLabelChange(t.id, { label_it: e.target.value })
-                  }
-                />
                 <input
                   value={t.label_en}
                   aria-label={`${t.id} English label`}

@@ -82,9 +82,10 @@ export function SalListView({
 }
 
 const PHASE_FLAGS: Array<{
-  key: 'developments' | 'uat' | 'in_production'
+  key: 'think' | 'developments' | 'uat' | 'in_production'
   label: string
 }> = [
+  { key: 'think', label: 'Think' },
   { key: 'developments', label: 'DEV' },
   { key: 'uat', label: 'UAT' },
   { key: 'in_production', label: 'PROD' },
@@ -204,6 +205,7 @@ export function SalEditorView({
                   checked={entry[f.key]}
                   onChange={() => {
                     updateSalEntry(entry.id, {
+                      think: f.key === 'think',
                       developments: f.key === 'developments',
                       uat: f.key === 'uat',
                       in_production: f.key === 'in_production',
@@ -215,6 +217,7 @@ export function SalEditorView({
                     if (entry[f.key]) {
                       e.preventDefault()
                       updateSalEntry(entry.id, {
+                        think: false,
                         developments: false,
                         uat: false,
                         in_production: false,

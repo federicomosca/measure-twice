@@ -467,15 +467,36 @@ a {
   margin-top: 0.7rem;
 }
 
+.workspaces-nav-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: 28rem;
+}
+
 .workspaces-nav-toggle-label {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink);
 }
 
+.workspaces-nav-toggle-hint {
+  line-height: 1.35;
+}
+
 .workspaces-encrypt-section {
   margin-top: 1.25rem;
   max-width: 40rem;
+}
+
+.workspace-encrypted-badge {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .pane-header-actions {
@@ -625,10 +646,11 @@ a {
   height: 0.92rem;
 }
 
+/* Core + additional nav icons: 2× prior size (was 0.88rem). */
 .sidebar-nav-core .side-icon-btn .kind-icon,
 .sidebar-nav-extra .side-icon-btn .kind-icon {
-  width: 0.88rem;
-  height: 0.88rem;
+  width: 1.76rem;
+  height: 1.76rem;
 }
 
 .side-icon-btn:hover {
@@ -705,28 +727,15 @@ a {
   margin-top: 0.5rem;
 }
 
-.settings-two-col {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0 1.75rem;
-  align-items: start;
+.settings-one-col {
+  display: block;
+  max-width: 40rem;
 }
 
-@media (min-width: 720px) {
-  .settings-two-col {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .settings-two-col > .moc-section {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .settings-two-col > .moc-section + .moc-section {
-    border-left: 1px solid var(--line);
-    padding-left: 1.75rem;
-  }
+.settings-one-col > .moc-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .settings-block {

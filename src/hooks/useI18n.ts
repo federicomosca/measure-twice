@@ -8,14 +8,14 @@ import {
 } from '../lib/i18n'
 import type { AppLanguage } from '../lib/languagePref'
 
-/** Reactive UI language + `t()` helper. Default language is Italian. */
+/** Reactive UI language + `t()` helper. English only. */
 export function useI18n(): {
   lang: AppLanguage
   setLang: (lang: AppLanguage) => void
   t: (key: MessageKey) => string
 } {
   const [lang, setLangState] = useState<AppLanguage>(() =>
-    typeof window === 'undefined' ? 'it' : getLanguage(),
+    typeof window === 'undefined' ? 'en' : getLanguage(),
   )
 
   useEffect(() => {

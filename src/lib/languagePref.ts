@@ -1,24 +1,27 @@
-export type AppLanguage = 'en' | 'it'
+/** UI language. English only (Italian removed 2026-12-12). */
+export type AppLanguage = 'en'
 
 const KEY = 'mtco.language.v1'
 
 /**
- * UI language. Default Italian when unset (first run / missing pref).
- * Entity/code ids stay English; user-visible strings go through i18n.
+ * UI language. Always English — legacy `it` prefs are coerced to `en`.
  */
 export function loadLanguagePref(): AppLanguage {
   try {
+    // Clear legacy Italian preference so Settings / html lang stay EN.
     const raw = localStorage.getItem(KEY)
-    if (raw === 'en' || raw === 'it') return raw
+    if (raw === 'it' || raw === 'en') {
+      localStorage.setItem(KEY, 'en')
+    }
   } catch {
     /* ignore */
   }
-  return 'it'
+  return 'en'
 }
 
-export function saveLanguagePref(lang: AppLanguage): void {
+export function saveLanguagePref(_lang: AppLanguage): void {
   try {
-    localStorage.setItem(KEY, lang)
+    localStorage.setItem(KEY, 'en')
   } catch {
     /* ignore */
   }

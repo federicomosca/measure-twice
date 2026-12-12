@@ -19,6 +19,7 @@ import { ImportExportDialog } from './components/ImportExportDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
   IconAccount,
+  IconHotFlame,
   IconPlus,
   IconProject,
   IconTema,
@@ -141,6 +142,7 @@ import {
   getOrCreateTodaySal,
   applyProjectTemplate,
   createProjectTemplate,
+  deleteProjectTemplate,
   getProject,
   getProjectConfig,
   getSal,
@@ -494,12 +496,11 @@ export default function App() {
 
   const applyNewWorkspaceNav = useCallback(
     (nav: NewWorkspaceNavChoices) => {
+      // Time / Account: one toggle = feature + nav (no separate split).
       applyWorkspaceSettingsPatch({
         ...nav,
-        // Keep feature flags on so toggles can be enabled later from settings;
-        // additional nav itself starts from the dialog choices (default off).
-        show_time_tracking: true,
-        accounts_enabled: true,
+        show_time_tracking: nav.nav_time,
+        accounts_enabled: nav.nav_accounts,
       })
     },
     [applyWorkspaceSettingsPatch],
@@ -919,8 +920,8 @@ const handleRenameWorkspace = useCallback(
       if (pendingNav) {
         applyWorkspaceSettingsPatch({
           ...pendingNav,
-          show_time_tracking: true,
-          accounts_enabled: true,
+          show_time_tracking: pendingNav.nav_time,
+          accounts_enabled: pendingNav.nav_accounts,
         })
         pendingCreateNavRef.current = null
       }
@@ -1489,6 +1490,17 @@ const handleRenameWorkspace = useCallback(
                 )
               }
             }}
+            onDeleteTemplate={(id) => {
+              try {
+                deleteProjectTemplate(id)
+                refresh()
+                showFlash('Template deleted')
+              } catch (err) {
+                showFlash(
+                  err instanceof Error ? err.message : 'Could not delete template',
+                )
+              }
+            }}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onExport={() => {
@@ -1832,7 +1844,14 @@ const handleRenameWorkspace = useCallback(
                           className="project-list-btn"
                           onClick={() => navigate({ kind: 'project', id: p.id })}
                         >
-                          <IconProject className="kind-icon" />
+                          {p.hot ? (
+                            <IconHotFlame
+                              className="kind-icon"
+                              title="Hot"
+                            />
+                          ) : (
+                            <IconProject className="kind-icon" />
+                          )}
                           <span>{p.name}</span>
                           {showTimeTrackingUi ? (
                             <span className="muted small">
@@ -1986,6 +2005,17 @@ const handleRenameWorkspace = useCallback(
               applyProjectTemplate(projectBundle.project.id, tpl.id)
               refresh()
               showFlash('New template created')
+            }}
+            onDeleteTemplate={(id) => {
+              try {
+                deleteProjectTemplate(id)
+                refresh()
+                showFlash('Template deleted')
+              } catch (err) {
+                showFlash(
+                  err instanceof Error ? err.message : 'Could not delete template',
+                )
+              }
             }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })

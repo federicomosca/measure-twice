@@ -198,6 +198,19 @@ function migrateSchema(database: Database): void {
   migrateProjectTypesAndTemplates(database)
   relaxTemplateDimensionChecks(database)
   ensureWorkspaceSettings(database)
+  ensureSalThinkColumn(database)
+}
+
+/** SAL phase Think (before DEV) — additive column on existing vaults. */
+function ensureSalThinkColumn(database: Database): void {
+  if (tableHasColumn(database, 'sal_entries', 'think')) return
+  try {
+    database.run(
+      'ALTER TABLE sal_entries ADD COLUMN think INTEGER NOT NULL DEFAULT 0',
+    )
+  } catch {
+    /* column already exists */
+  }
 }
 
 /**

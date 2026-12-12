@@ -451,6 +451,55 @@ fn reveal_path(path: String) -> Result<(), String> {
     Err("reveal not supported on this platform".into())
 }
 
+/// Open an http(s) URL in the system default browser.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let url = url.trim().to_string();
+    if url.is_empty() {
+        return Err("empty url".into());
+    }
+    let lower = url.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err("only http(s) URLs are allowed".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/C", "start", "", &url]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+        cmd.spawn()
+            .map_err(|e| format!("open url: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("open url: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("open url: {e}"))?;
+        return Ok(());
+    }
+
+    #[allow(unreachable_code)]
+    Err("open url not supported on this platform".into())
+}
+
 /// Open a path with the OS default application (shell open).
 fn open_with_default_app(path: &Path) -> Result<(), String> {
     if !path.exists() {
@@ -763,6 +812,7 @@ pub fn run() {
             get_app_version,
             save_export_file,
             reveal_path,
+            open_url,
             open_vault_document,
             set_timer_taskbar_overlay,
             flash_taskbar_icon,

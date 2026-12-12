@@ -66,6 +66,7 @@ type Props = {
   onSaveAsTemplate: (name: string) => void
   onApplyTemplate: (templateId: string) => void
   onNewTemplate: () => void
+  onDeleteTemplate: (id: string) => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -114,6 +115,7 @@ export function ProjectView({
   onSaveAsTemplate,
   onApplyTemplate,
   onNewTemplate,
+  onDeleteTemplate,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -162,7 +164,13 @@ export function ProjectView({
         <div>
           <PaneBackNav
             kind="Project"
-            kindIcon={<IconProject className="kind-icon" />}
+            kindIcon={
+              project.hot ? (
+                <IconHotFlame className="kind-icon" />
+              ) : (
+                <IconProject className="kind-icon" />
+              )
+            }
             backLabel={backLabel}
             onBack={onBack}
             crumbs={
@@ -265,6 +273,7 @@ export function ProjectView({
         onSaveAsTemplate={onSaveAsTemplate}
         onApplyTemplate={onApplyTemplate}
         onNewTemplate={onNewTemplate}
+        onDeleteTemplate={onDeleteTemplate}
       />
 
       <EntityLinksSection

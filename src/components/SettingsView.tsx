@@ -41,7 +41,6 @@ import {
   defaultPageLabel,
   DEFAULT_PAGE_OPTIONS,
 } from '../lib/i18n'
-import type { AppLanguage } from '../lib/languagePref'
 import type { DefaultPageKind } from '../lib/defaultPagePref'
 import type { WorkspaceMode } from '../lib/workspaceModePref'
 import type { WorkspaceSettings } from '../db/types'
@@ -69,7 +68,7 @@ export function SettingsView({
   onUpdateCheckResult,
   workspaceSettings,
 }: Props) {
-  const { lang, setLang, t } = useI18n()
+  const { lang, t } = useI18n()
   const { spellcheck, setSpellcheck } = useSpellcheck()
   const { openOnCreate, setOpenOnCreate } = useOpenOnCreate()
   const { closeBehavior, setCloseBehavior } = useCloseBehavior()
@@ -198,7 +197,7 @@ export function SettingsView({
         </div>
       </header>
 
-      <div className="settings-two-col">
+      <div className="settings-one-col">
         <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
           <div className="settings-block">
             <h2>{t('settings.about')}</h2>
@@ -257,22 +256,6 @@ export function SettingsView({
                 )
               })}
             </div>
-          </div>
-
-          <div className="settings-block">
-            <h2>{t('settings.language')}</h2>
-            <p className="muted small">{t('settings.languageHint')}</p>
-            <SettingsChipGroup
-              label={t('settings.language')}
-              value={lang}
-              onChange={(next) => setLang(next as AppLanguage)}
-              options={
-                [
-                  { value: 'it' as AppLanguage, label: t('settings.language.it') },
-                  { value: 'en' as AppLanguage, label: t('settings.language.en') },
-                ] as const
-              }
-            />
           </div>
 
           <div className="settings-block">
@@ -408,9 +391,7 @@ export function SettingsView({
               />
             </div>
           ) : null}
-        </section>
 
-        <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
           {desktop ? (
             <div className="settings-block">
               <h2>{t('settings.updates')}</h2>

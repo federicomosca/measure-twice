@@ -104,11 +104,11 @@ export function parseProjectTypeId(
   return v
 }
 
-/** Prefer Italian labels (app default language) until Settings i18n lands. */
+/** Prefer English labels (UI is English only). */
 export function projectTypeLabel(
   def: Pick<ProjectTypeDef, 'label_en' | 'label_it'> | null | undefined,
   id?: string,
 ): string {
   if (!def) return id ?? ''
-  return def.label_it || def.label_en || id || ''
+  return def.label_en || def.label_it || id || ''
 }

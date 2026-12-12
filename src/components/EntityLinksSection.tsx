@@ -6,7 +6,11 @@ import {
   updateEntityLink,
 } from '../db/queries'
 import type { EntityLink, EntityLinkKind, EntityLinkOwnerKind } from '../db/types'
-import { isDesktopApp, revealInFolder } from '../db/desktopStore'
+import {
+  isDesktopApp,
+  openExternalUrl,
+  revealInFolder,
+} from '../db/desktopStore'
 import { IconPlus, IconTrash } from './KindIcons'
 
 type Props = {
@@ -148,14 +152,20 @@ function LinkRows({
                   onChange={(e) => onValueChange(row.id, e.target.value)}
                 />
                 {linkKind === 'url' && href ? (
-                  <a
-                    className="repo-open-link"
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    className="repo-open-link entity-url-open"
+                    title="Open URL"
+                    onClick={() => {
+                      void openExternalUrl(href).catch((err) => {
+                        const detail =
+                          err instanceof Error ? err.message : String(err)
+                        onFlash?.(detail || 'Could not open URL')
+                      })
+                    }}
                   >
                     Open
-                  </a>
+                  </button>
                 ) : null}
                 {linkKind === 'path' && row.value.trim() ? (
                   <button
