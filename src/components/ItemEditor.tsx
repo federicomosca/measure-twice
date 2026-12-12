@@ -36,6 +36,8 @@ type Props = {
   onOpenSourceItem?: (id: string) => void
   /** Called after timer start/stop/edit/delete so rollups refresh. */
   onTimeChanged?: () => void
+  /** When false, hide the Time tracker section. */
+  showTimeTrackingUi?: boolean
 }
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
@@ -61,6 +63,7 @@ export function ItemEditor({
   onMarkAsLesson,
   onOpenSourceItem,
   onTimeChanged,
+  showTimeTrackingUi = true,
 }: Props) {
   const showPriority = item.status === 'todo'
   const parentTema = item.tema_id
@@ -326,10 +329,12 @@ export function ItemEditor({
         </div>
       </section>
 
-      <TimeTracker
-        subject={{ kind: 'item', id: item.id }}
-        onTimeChanged={onTimeChanged}
-      />
+      {showTimeTrackingUi ? (
+        <TimeTracker
+          subject={{ kind: 'item', id: item.id }}
+          onTimeChanged={onTimeChanged}
+        />
+      ) : null}
 
       <label className="body-field">
         <span>Notes</span>

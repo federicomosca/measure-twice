@@ -6,6 +6,8 @@ import {
 } from '../db/client'
 import { isDesktopApp } from '../db/desktopStore'
 import type { WorkspaceMeta } from '../lib/workspaces'
+import type { WorkspaceMode } from '../lib/workspaceModePref'
+import { useI18n } from '../hooks/useI18n'
 import { IconPlus, IconRename, IconTrash, IconWorkspace } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
@@ -15,6 +17,8 @@ type Props = {
   workspaces: WorkspaceMeta[]
   activeId: string
   busy?: boolean
+  /** single (default) hides create/switch; multi shows full vault list. */
+  workspaceMode?: WorkspaceMode
   onBack: () => void
   backLabel?: string
   onSwitch: (id: string) => void
@@ -35,6 +39,7 @@ export function WorkspacesView({
   workspaces,
   activeId,
   busy = false,
+  workspaceMode = 'single',
   onBack,
   backLabel = 'Home',
   onSwitch,
@@ -44,9 +49,12 @@ export function WorkspacesView({
   onOpenImportExport,
   onEncryptionChange,
 }: Props) {
+  const { t } = useI18n()
+  const multi = workspaceMode === 'multi'
   const active =
     workspaces.find((w) => w.id === activeId) ?? workspaces[0] ?? null
-  const canDelete = workspaces.length > 1
+  const listed = multi ? workspaces : active ? [active] : []
+  const canDelete = multi && workspaces.length > 1
   const desktop = isDesktopApp()
 
   const [encrypted, setEncrypted] = useState(() => isActiveVaultEncrypted())
@@ -88,24 +96,26 @@ export function WorkspacesView({
       <header className="pane-header">
         <div>
           <PaneBackNav
-            kind="Workspaces"
+            kind={t('nav.workspaces')}
             kindIcon={<IconWorkspace className="kind-icon" />}
             backLabel={backLabel}
             onBack={onBack}
           />
-          <h1>Workspaces</h1>
+          <h1>{t('nav.workspaces')}</h1>
         </div>
-        <div className="pane-actions">
-          <button
-            type="button"
-            className="add-action"
-            disabled={busy}
-            onClick={onCreate}
-          >
-            <IconPlus className="kind-icon" />
-            Workspace
-          </button>
-        </div>
+        {multi ? (
+          <div className="pane-actions">
+            <button
+              type="button"
+              className="add-action"
+              disabled={busy}
+              onClick={onCreate}
+            >
+              <IconPlus className="kind-icon" />
+              {t('workspaces.new')}
+            </button>
+          </div>
+        ) : null}
       </header>
 
       {passwordMode ? (
@@ -125,44 +135,70 @@ export function WorkspacesView({
       ) : null}
 
       <p className="muted small workspaces-lead">
-        Each workspace is a separate local vault
-        {desktop ? ' under AppData' : ' in this browser'}. Switch below, or
-        create another for a clean vault. Delete asks you to type the name
-        {encrypted ? ' and the encryption password' : ''}. Export / Import moves
-        the active vault as a <code>.b64</code> dump
-        {onOpenImportExport ? (
+        {multi ? (
           <>
-            {' '}
-            (
-            <button
-              type="button"
-              className="linkish"
-              onClick={onOpenImportExport}
-            >
-              Import / Export
-            </button>
-            ).
+            Each workspace is a separate local vault
+            {desktop ? ' under AppData' : ' in this browser'}. Switch below, or
+            create another for a clean vault. Delete asks you to type the name
+            {encrypted ? ' and the encryption password' : ''}. Export / Import
+            moves the active vault as a <code>.b64</code> dump
+            {onOpenImportExport ? (
+              <>
+                {' '}
+                (
+                <button
+                  type="button"
+                  className="linkish"
+                  onClick={onOpenImportExport}
+                >
+                  {t('nav.importExport')}
+                </button>
+                ).
+              </>
+            ) : (
+              ' (sidebar Import / Export).'
+            )}
           </>
         ) : (
-          ' (sidebar Import / Export).'
+          <>
+            {t('workspaces.singleHint')} Export / Import moves this vault as a{' '}
+            <code>.b64</code> dump
+            {onOpenImportExport ? (
+              <>
+                {' '}
+                (
+                <button
+                  type="button"
+                  className="linkish"
+                  onClick={onOpenImportExport}
+                >
+                  {t('nav.importExport')}
+                </button>
+                ).
+              </>
+            ) : (
+              '.'
+            )}
+          </>
         )}
       </p>
 
       <p className="workspaces-active muted small">
-        Active: <strong>{active?.name ?? 'Workspace'}</strong>
+        {t('workspaces.active')}:{' '}
+        <strong>{active?.name ?? t('nav.workspace')}</strong>
       </p>
 
       <section
         className="workspaces-list-section"
         aria-labelledby="workspaces-list-title"
       >
-        <h2 id="workspaces-list-title">Vaults</h2>
+        <h2 id="workspaces-list-title">{t('workspaces.vaults')}</h2>
         <div
           className="workspaces-page-list"
           role="listbox"
-          aria-label="Workspaces"
+          aria-label={t('nav.workspaces')}
         >
-          {workspaces.map((w) => {
+          {listed.map((w) => {
             const selected = w.id === activeId
             return (
               <div
@@ -174,8 +210,9 @@ export function WorkspacesView({
                 <button
                   type="button"
                   className="workspace-switcher-item"
-                  disabled={busy}
+                  disabled={busy || (!multi && selected)}
                   onClick={() => {
+                    if (!multi) return
                     if (!selected) onSwitch(w.id)
                   }}
                 >
@@ -197,27 +234,29 @@ export function WorkspacesView({
                   >
                     <IconRename className="kind-icon" />
                   </button>
-                  <button
-                    type="button"
-                    className="ghost danger icon-action workspace-switcher-action"
-                    title={
-                      canDelete
-                        ? `Delete “${w.name}”`
-                        : 'Cannot delete the last workspace'
-                    }
-                    aria-label={
-                      canDelete
-                        ? `Delete workspace ${w.name}`
-                        : 'Cannot delete the last workspace'
-                    }
-                    disabled={busy || !canDelete}
-                    onClick={() => {
-                      if (!canDelete) return
-                      onDelete(w.id)
-                    }}
-                  >
-                    <IconTrash className="kind-icon" />
-                  </button>
+                  {multi ? (
+                    <button
+                      type="button"
+                      className="ghost danger icon-action workspace-switcher-action"
+                      title={
+                        canDelete
+                          ? `Delete “${w.name}”`
+                          : 'Cannot delete the last workspace'
+                      }
+                      aria-label={
+                        canDelete
+                          ? `Delete workspace ${w.name}`
+                          : 'Cannot delete the last workspace'
+                      }
+                      disabled={busy || !canDelete}
+                      onClick={() => {
+                        if (!canDelete) return
+                        onDelete(w.id)
+                      }}
+                    >
+                      <IconTrash className="kind-icon" />
+                    </button>
+                  ) : null}
                 </div>
               </div>
             )
@@ -229,7 +268,7 @@ export function WorkspacesView({
         className="moc-section workspaces-encrypt-section"
         aria-labelledby="workspaces-encrypt-title"
       >
-        <h2 id="workspaces-encrypt-title">Encrypt data</h2>
+        <h2 id="workspaces-encrypt-title">{t('settings.encrypt')}</h2>
         <p className="muted small">
           Encrypt the active workspace at rest with a password (PBKDF2 +
           AES-GCM). Only salt and a verifier are stored — never the password.
@@ -242,7 +281,7 @@ export function WorkspacesView({
             : 'Off — vault stored as plaintext dump.'}
         </p>
         <SettingsChipGroup
-          label="Encrypt data"
+          label={t('settings.encrypt')}
           value={encrypted}
           disabled={cryptoBusy || busy}
           onChange={(on) => {
@@ -252,8 +291,8 @@ export function WorkspacesView({
           }}
           options={
             [
-              { value: true, label: 'On' },
-              { value: false, label: 'Off' },
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
             ] as const
           }
         />

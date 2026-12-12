@@ -49,6 +49,8 @@ type Props = {
   onStartDateChange: (startDate: string) => void
   onGitlabUrlChange: (gitlabUrl: string | null) => void
   onAccountChange: (accountId: string) => void
+  /** When false, hide tracked totals (Settings → Time tracking UI). */
+  showTimeTrackingUi?: boolean
 }
 
 /** Make typed repo URLs safe for target=_blank navigation. */
@@ -90,6 +92,7 @@ export function ProjectView({
   onStartDateChange,
   onGitlabUrlChange,
   onAccountChange,
+  showTimeTrackingUi = true,
 }: Props) {
   const repoUrl = project.gitlab_url?.trim() ?? ''
   const repoHref = repoUrl ? repositoryHref(repoUrl) : ''
@@ -219,9 +222,11 @@ export function ProjectView({
           <span>CRM</span>
         </label>
         <span>{openCount} open</span>
-        <span className="tracked-total">
-          tracked {formatTrackedDuration(projectTrackedMs)}
-        </span>
+        {showTimeTrackingUi ? (
+          <span className="tracked-total">
+            tracked {formatTrackedDuration(projectTrackedMs)}
+          </span>
+        ) : null}
       </div>
 
       {project.crm ? (
@@ -314,7 +319,9 @@ export function ProjectView({
                     <span>
                       {tema.items.length}{' '}
                       {tema.items.length === 1 ? 'item' : 'items'} · {open} open
-                      · tracked {formatTrackedDuration(temaMs)}
+                      {showTimeTrackingUi
+                        ? ` · tracked ${formatTrackedDuration(temaMs)}`
+                        : ''}
                     </span>
                   </button>
                 </div>

@@ -33,6 +33,7 @@ import {
   IconWorkspace,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
+import { useI18n } from '../hooks/useI18n'
 
 type FlatProject = TreeAccount['projects'][number]
 
@@ -63,6 +64,8 @@ type Props = {
   /** When set, show a discreet update badge next to Settings. */
   updateAvailableVersion?: string | null
   onUpdateAvailableClick?: () => void
+  /** When false, hide the Time nav button. */
+  showTimeTrackingUi?: boolean
 }
 
 type DragPayload =
@@ -404,7 +407,9 @@ export function Sidebar({
   onOpenImportExport,
   updateAvailableVersion,
   onUpdateAvailableClick,
+  showTimeTrackingUi = true,
 }: Props) {
+  const { t } = useI18n()
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
@@ -551,8 +556,8 @@ export function Sidebar({
           type="button"
           className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'home' })}
-          title="Measure Twice — cut once"
-          aria-label="Home"
+          title={t('nav.brandHome')}
+          aria-label={t('nav.home')}
         >
           <img
             className="brand-logo"
@@ -569,8 +574,8 @@ export function Sidebar({
             className="nav-icon-btn"
             onClick={() => onOpenImportExport?.()}
             disabled={!onOpenImportExport}
-            title="Import / Export"
-            aria-label="Import / Export"
+            title={t('nav.importExport')}
+            aria-label={t('nav.importExport')}
           >
             <IconImportExport />
           </button>
@@ -589,8 +594,8 @@ export function Sidebar({
             type="button"
             className={`nav-icon-btn ${selection.kind === 'settings' ? 'active' : ''}`}
             onClick={() => onSelect({ kind: 'settings' })}
-            title="Settings"
-            aria-label="Settings"
+            title={t('nav.settings')}
+            aria-label={t('nav.settings')}
           >
             <IconSettings />
           </button>
@@ -606,8 +611,8 @@ export function Sidebar({
           onClick={() =>
             onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
           }
-          title="SAL"
-          aria-label="SAL"
+          title={t('nav.sal')}
+          aria-label={t('nav.sal')}
         >
           <IconSal />
         </button>
@@ -615,8 +620,8 @@ export function Sidebar({
           type="button"
           className={`side-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'pipeline' })}
-          title="Pipeline"
-          aria-label="Pipeline"
+          title={t('nav.pipeline')}
+          aria-label={t('nav.pipeline')}
         >
           <IconPipeline />
         </button>
@@ -624,20 +629,22 @@ export function Sidebar({
           type="button"
           className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'schematic' })}
-          title="Pickup"
-          aria-label="Pickup"
+          title={t('nav.pickup')}
+          aria-label={t('nav.pickup')}
         >
           <IconPickup />
         </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'timeline' })}
-          title="Time"
-          aria-label="Time"
-        >
-          <IconTimeline />
-        </button>
+        {showTimeTrackingUi ? (
+          <button
+            type="button"
+            className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'timeline' })}
+            title={t('nav.time')}
+            aria-label={t('nav.time')}
+          >
+            <IconTimeline />
+          </button>
+        ) : null}
         <button
           type="button"
           className={`side-icon-btn ${
@@ -646,8 +653,16 @@ export function Sidebar({
               : ''
           }`}
           onClick={() => onSelect({ kind: 'lessons' })}
-          title={lessonsCount ? `Learn · ${lessonsCount}` : 'Learn'}
-          aria-label={lessonsCount ? `Learn, ${lessonsCount}` : 'Learn'}
+          title={
+            lessonsCount
+              ? `${t('nav.learn')} · ${lessonsCount}`
+              : t('nav.learn')
+          }
+          aria-label={
+            lessonsCount
+              ? `${t('nav.learn')}, ${lessonsCount}`
+              : t('nav.learn')
+          }
         >
           <IconBook />
         </button>
@@ -660,8 +675,8 @@ export function Sidebar({
           }`}
           onClick={() => onOpenNotes?.()}
           disabled={!onOpenNotes}
-          title="Notes"
-          aria-label="Notes"
+          title={t('nav.notes')}
+          aria-label={t('nav.notes')}
         >
           <IconPenLine />
         </button>
@@ -669,8 +684,8 @@ export function Sidebar({
           type="button"
           className={`side-icon-btn ${isSel('workspaces') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'workspaces' })}
-          title="Workspaces"
-          aria-label="Workspaces"
+          title={t('nav.workspaces')}
+          aria-label={t('nav.workspaces')}
         >
           <IconWorkspace />
         </button>
@@ -682,8 +697,8 @@ export function Sidebar({
               : ''
           }`}
           onClick={() => onSelect({ kind: 'accounts' })}
-          title="Accounts"
-          aria-label="Accounts"
+          title={t('nav.accounts')}
+          aria-label={t('nav.accounts')}
         >
           <IconAccount />
         </button>
@@ -691,8 +706,8 @@ export function Sidebar({
           type="button"
           className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'calendar' })}
-          title="Calendar"
-          aria-label="Calendar"
+          title={t('nav.calendar')}
+          aria-label={t('nav.calendar')}
         >
           <IconCalendar />
         </button>

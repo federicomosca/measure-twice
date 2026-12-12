@@ -104,7 +104,10 @@ import {
   sumTrackedMsForTema,
 } from './db/timeAndActivity'
 import { startIdleTrackingNudge } from './lib/idleTrackingNudge'
-import { syncTimerTaskbarOverlay } from './lib/timerOverlay'
+import {
+  setTimerTaskbarOverlay,
+  syncTimerTaskbarOverlay,
+} from './lib/timerOverlay'
 import {
   countAccountChildren,
   countProjectChildren,
@@ -158,7 +161,16 @@ import {
   upsertOfficeArrival,
 } from './db/queries'
 import { defaultOfficeArrival, isWeekdayLocal } from './lib/officeArrival'
+import {
+  defaultPageSelection,
+  loadDefaultPagePref,
+} from './lib/defaultPagePref'
+import { loadTimeTrackingUiPref } from './lib/timeTrackingUiPref'
 import type { NavSelection, TemaStage, TreeAccount } from './db/types'
+import { useI18n } from './hooks/useI18n'
+import { useOfficeArrivalPrompt } from './hooks/useOfficeArrivalPrompt'
+import { useTimeTrackingUi } from './hooks/useTimeTrackingUi'
+import { useWorkspaceMode } from './hooks/useWorkspaceMode'
 import { sortItems, sortItemsByField } from './lib/itemSort'
 import {
   loadItemListSortPref,
@@ -195,6 +207,14 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
 
+function resolveStartupSelection(): NavSelection {
+  let page = loadDefaultPagePref()
+  if (page === 'timeline' && !loadTimeTrackingUiPref()) {
+    page = 'schematic'
+  }
+  return defaultPageSelection(page)
+}
+
 const TEMA_STAGES: { value: TemaStage; label: string }[] = [
   { value: 'think', label: 'Think' },
   { value: 'sviluppo', label: 'Development' },
@@ -203,6 +223,10 @@ const TEMA_STAGES: { value: TemaStage; label: string }[] = [
 ]
 
 export default function App() {
+  const { t: tr } = useI18n()
+  const { showTimeTrackingUi } = useTimeTrackingUi()
+  const { workspaceMode } = useWorkspaceMode()
+  const { officeArrivalPrompt } = useOfficeArrivalPrompt()
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
@@ -217,7 +241,9 @@ export default function App() {
     null,
   )
   const [tree, setTree] = useState<TreeAccount[]>([])
-  const [selection, setSelection] = useState<NavSelection>({ kind: 'schematic' })
+  const [selection, setSelection] = useState<NavSelection>(() =>
+    resolveStartupSelection(),
+  )
   const [dialog, setDialog] = useState<DialogState>(null)
   const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false)
   const [renameWorkspaceId, setRenameWorkspaceId] = useState<string | null>(
@@ -284,7 +310,10 @@ export default function App() {
   }, [])
 
   const reloadWorkspaceUi = useCallback(
-    (workspaceId: string, nextNav: NavSelection = { kind: 'schematic' }) => {
+    (
+      workspaceId: string,
+      nextNav: NavSelection = resolveStartupSelection(),
+    ) => {
       setActiveWorkspaceIdState(workspaceId)
       setWorkspaces(listWorkspaces())
       navHistoryRef.current = []
@@ -482,12 +511,13 @@ const handleRenameWorkspace = useCallback(
     ],
   )
 
-  /** Close What’s new without touching the Back stack; land on Pickup. */
+  /** Close What’s new without touching the Back stack; land on default page. */
   const dismissWhatsNew = useCallback((payload: WhatsNewPayload) => {
     saveLastSeenWhatsNewVersion(payload.currentVersion)
     setWhatsNew(null)
-    selectionRef.current = { kind: 'schematic' }
-    setSelection({ kind: 'schematic' })
+    const next = resolveStartupSelection()
+    selectionRef.current = next
+    setSelection(next)
   }, [])
 
   /** If What’s new is open, mark it seen and drop it (never push onto history). */
@@ -609,14 +639,37 @@ const handleRenameWorkspace = useCallback(
 
   // Hidden idle nudge: 23m without an active timer → taskbar flashes 5× (no toast).
   useEffect(() => {
-    if (!ready || locked) return
+    if (!ready || locked || !showTimeTrackingUi) return
     return startIdleTrackingNudge()
-  }, [ready, locked])
+  }, [ready, locked, showTimeTrackingUi])
+
+  // Leave Time page / clear tray overlay if time-tracking UI was turned off.
+  useEffect(() => {
+    if (showTimeTrackingUi) {
+      syncTimerTaskbarOverlay()
+      return
+    }
+    setTimerTaskbarOverlay('none')
+    if (selectionRef.current.kind !== 'timeline') return
+    const pref = loadDefaultPagePref()
+    const next = defaultPageSelection(
+      pref === 'timeline' ? 'schematic' : pref,
+    )
+    const fallback =
+      next.kind === 'timeline' ? ({ kind: 'schematic' } as const) : next
+    selectionRef.current = fallback
+    setSelection(fallback)
+  }, [showTimeTrackingUi])
 
   // First open of a local weekday: prompt for office arrival (markers only).
+  // Settings can disable the prompt entirely (not only weekends).
   useEffect(() => {
     if (!ready || locked) return
     if (officeArrivalSkippedRef.current) return
+    if (!officeArrivalPrompt) {
+      setOfficeArrivalOpen(false)
+      return
+    }
     if (!isWeekdayLocal()) {
       setOfficeArrivalOpen(false)
       return
@@ -626,7 +679,7 @@ const handleRenameWorkspace = useCallback(
       return
     }
     setOfficeArrivalOpen(true)
-  }, [ready, locked, activeWorkspaceId])
+  }, [ready, locked, activeWorkspaceId, officeArrivalPrompt])
 
   // Desktop: first close asks tray vs quit; Rust emits CustomEvent when unset.
   useEffect(() => {
@@ -876,7 +929,9 @@ const handleRenameWorkspace = useCallback(
     onLessons: () => navigate({ kind: 'lessons' }),
     onQuickNote: openNotes,
     onCalendar: () => navigate({ kind: 'calendar' }),
-    onTime: () => navigate({ kind: 'timeline' }),
+    onTime: showTimeTrackingUi
+      ? () => navigate({ kind: 'timeline' })
+      : undefined,
     onPickup: () => navigate({ kind: 'schematic' }),
     onQuickSwitcher: () => {
       if (dialog != null || deletePrompt != null || importExportOpen) {
@@ -1009,6 +1064,7 @@ const handleRenameWorkspace = useCallback(
         onOpenImportExport={() => setImportExportOpen(true)}
         updateAvailableVersion={availableUpdate?.version ?? null}
         onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
+        showTimeTrackingUi={showTimeTrackingUi}
       />
 
       <input
@@ -1057,6 +1113,7 @@ const handleRenameWorkspace = useCallback(
               setImportHint(false)
             }}
             onOpenUpdates={() => navigate({ kind: 'updates' })}
+            showTimeTrackingUi={showTimeTrackingUi}
           />
         )}
 
@@ -1150,7 +1207,7 @@ const handleRenameWorkspace = useCallback(
           />
         )}
 
-        {selection.kind === 'timeline' && (
+        {selection.kind === 'timeline' && showTimeTrackingUi && (
           <TimelineView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
@@ -1199,7 +1256,8 @@ const handleRenameWorkspace = useCallback(
             workspaces={workspaces}
             activeId={activeWorkspaceId}
             busy={workspaceBusy}
-            backLabel={historyBackLabel ?? 'Home'}
+            workspaceMode={workspaceMode}
+            backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onSwitch={(id) => {
               void handleSwitchWorkspace(id)
@@ -1336,13 +1394,14 @@ const handleRenameWorkspace = useCallback(
           <AccountsListView
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
-            backLabel={historyBackLabel ?? 'Pickup'}
+            backLabel={historyBackLabel ?? tr('nav.pickup')}
             onOpen={(id) => navigate({ kind: 'account', id })}
             onCreate={() => setDialog({ type: 'account' })}
             onColorChange={(id, color) => {
               updateAccount(id, { color })
               refresh()
             }}
+            showTimeTrackingUi={showTimeTrackingUi}
           />
         )}
 
@@ -1350,13 +1409,14 @@ const handleRenameWorkspace = useCallback(
           <ArchiveView
             projects={archivedProjects}
             onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
-            backLabel={historyBackLabel ?? 'Pickup'}
+            backLabel={historyBackLabel ?? tr('nav.pickup')}
             onOpen={(id) => navigate({ kind: 'project', id })}
             onRestore={(id) => {
               setProjectArchived(id, false)
               refresh()
               showFlash('Project restored')
             }}
+            showTimeTrackingUi={showTimeTrackingUi}
           />
         )}
 
@@ -1422,10 +1482,14 @@ const handleRenameWorkspace = useCallback(
               />
             </label>
 
-            <p className="tracked-total muted">
-              tracked{' '}
-              {formatTrackedDuration(sumTrackedMsForAccount(selectedAccount.id))}
-            </p>
+            {showTimeTrackingUi ? (
+              <p className="tracked-total muted">
+                {tr('common.tracked')}{' '}
+                {formatTrackedDuration(
+                  sumTrackedMsForAccount(selectedAccount.id),
+                )}
+              </p>
+            ) : null}
 
             <section className="moc-section">
               <div className="section-head">
@@ -1457,9 +1521,13 @@ const handleRenameWorkspace = useCallback(
                         >
                           <IconProject className="kind-icon" />
                           <span>{p.name}</span>
-                          <span className="muted small">
-                            {formatTrackedDuration(sumTrackedMsForProject(p.id))}
-                          </span>
+                          {showTimeTrackingUi ? (
+                            <span className="muted small">
+                              {formatTrackedDuration(
+                                sumTrackedMsForProject(p.id),
+                              )}
+                            </span>
+                          ) : null}
                         </button>
                       </li>
                     ))}
@@ -1574,6 +1642,7 @@ const handleRenameWorkspace = useCallback(
               refresh()
               showFlash('Account updated')
             }}
+            showTimeTrackingUi={showTimeTrackingUi}
           />
         )}
 
@@ -1652,23 +1721,35 @@ const handleRenameWorkspace = useCallback(
               </div>
             </header>
             <p className="tema-timestamps">
-              <span>created {formatDateTime(selectedTema.created_at)}</span>
-              <span>updated {formatDateTime(selectedTema.updated_at)}</span>
-            </p>
-            <div
-              className="tema-tracked-tile"
-              title="Tracked time"
-              aria-label={`Tracked ${formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}`}
-            >
-              <IconTimeline className="kind-icon tema-tracked-clock" />
-              <span className="tracked-total">
-                {formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}
+              <span>
+                {tr('common.created')}{' '}
+                {formatDateTime(selectedTema.created_at)}
               </span>
-            </div>
-            <TimeTracker
-              subject={{ kind: 'tema', id: selectedTema.id }}
-              onTimeChanged={refresh}
-            />
+              <span>
+                {tr('common.updated')}{' '}
+                {formatDateTime(selectedTema.updated_at)}
+              </span>
+            </p>
+            {showTimeTrackingUi ? (
+              <>
+                <div
+                  className="tema-tracked-tile"
+                  title={tr('timeTracker.tracked')}
+                  aria-label={`${tr('timeTracker.tracked')} ${formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}`}
+                >
+                  <IconTimeline className="kind-icon tema-tracked-clock" />
+                  <span className="tracked-total">
+                    {formatTrackedDuration(
+                      sumTrackedMsForTema(selectedTema.id),
+                    )}
+                  </span>
+                </div>
+                <TimeTracker
+                  subject={{ kind: 'tema', id: selectedTema.id }}
+                  onTimeChanged={refresh}
+                />
+              </>
+            ) : null}
             <div className="prop-row tema-due-row">
               <div className="prop-key">due</div>
               <div className="prop-val">
@@ -1950,6 +2031,7 @@ const handleRenameWorkspace = useCallback(
               refresh()
             }}
             onTimeChanged={refresh}
+            showTimeTrackingUi={showTimeTrackingUi}
           />
         )}
           </>
@@ -2060,7 +2142,7 @@ const handleRenameWorkspace = useCallback(
             officeArrivalSkippedRef.current = false
             setOfficeArrivalOpen(false)
             refresh()
-            showFlash('Office arrival saved · leave marker +9h on Calendar')
+            showFlash(tr('officeArrival.saved'))
           }}
         />
       ) : null}
