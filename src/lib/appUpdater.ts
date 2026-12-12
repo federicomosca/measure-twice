@@ -1,6 +1,5 @@
 import { isDesktopApp } from '../db/desktopStore'
 import { appendCrashLog } from './crashLog'
-import { loadGithubUpdaterToken } from './updaterPrefs'
 import { markWhatsNewPendingFrom } from './whatsNewPrefs'
 
 export type UpdateCheckResult =
@@ -29,22 +28,6 @@ function getInvoke(): TauriInternals['invoke'] | null {
   return w.__TAURI_INTERNALS__?.invoke ?? null
 }
 
-/**
- * Auth for private-repo updater fetches. Send Authorization only — do not set
- * Accept. The plugin defaults Accept to application/json for the manifest and
- * application/octet-stream for the installer. Setting Accept: application/json
- * on check() also applies to downloadAndInstall(); GitHub's releases/assets API
- * then returns asset metadata JSON instead of the binary, and minisign fails
- * with "The signature verification failed".
- */
-function authHeaders(): Record<string, string> | undefined {
-  const token = loadGithubUpdaterToken().trim()
-  if (!token) return undefined
-  return {
-    Authorization: `Bearer ${token}`,
-  }
-}
-
 async function currentAppVersion(): Promise<string> {
   const invoke = getInvoke()
   if (!invoke) return 'browser'
@@ -55,7 +38,7 @@ async function currentAppVersion(): Promise<string> {
   }
 }
 
-/** Check GitHub Releases updater endpoint (desktop only). */
+/** Check GitHub Releases updater endpoint (desktop only; public repo, no token). */
 export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   if (!isDesktopApp()) {
     return {
@@ -66,8 +49,7 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   try {
     const { check } = await import('@tauri-apps/plugin-updater')
     const currentVersion = await currentAppVersion()
-    const headers = authHeaders()
-    const update = await check(headers ? { headers } : undefined)
+    const update = await check()
     if (!update) {
       return { status: 'up-to-date', currentVersion }
     }
@@ -95,8 +77,7 @@ export async function installAppUpdate(): Promise<
   try {
     const { check } = await import('@tauri-apps/plugin-updater')
     const { relaunch } = await import('@tauri-apps/plugin-process')
-    const headers = authHeaders()
-    const update = await check(headers ? { headers } : undefined)
+    const update = await check()
     if (!update) {
       return { ok: false, message: 'No update available' }
     }
