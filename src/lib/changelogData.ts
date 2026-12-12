@@ -23,6 +23,50 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.1.14',
+    date: '2026-12-12',
+    summary:
+      'Settings i18n (IT default), workspace mode, project types/templates, Notes filters, and project links/import.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Settings language English | Italian (default Italian).',
+      },
+      {
+        kind: 'feature',
+        text: 'Workspace mode: mono (default) | multi.',
+      },
+      {
+        kind: 'feature',
+        text: 'Settings: disable office arrival prompt entirely; choose default open page on launch.',
+      },
+      {
+        kind: 'feature',
+        text: 'Settings: show/hide time-tracking UI.',
+      },
+      {
+        kind: 'feature',
+        text: 'Projects: optional Account; multiple URLs (+ Add) and local paths (open in Explorer); import documents into a project.',
+      },
+      {
+        kind: 'feature',
+        text: 'Notes filters: Knowledge, Questions, both, or neither (daily + generic only); Daily → Quick note early save.',
+      },
+      {
+        kind: 'feature',
+        text: 'Project types (ex CRM flag) with customizable labels + editable templates (status/type/artifact/priority).',
+      },
+      {
+        kind: 'fix',
+        text: 'Pipeline drag of Temi between stage columns.',
+      },
+      {
+        kind: 'improvement',
+        text: 'README cleanup for the current product.',
+      },
+    ],
+  },
+  {
     version: '0.1.13',
     date: '2026-12-12',
     summary:
