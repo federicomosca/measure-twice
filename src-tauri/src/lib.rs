@@ -322,6 +322,7 @@ fn reveal_path(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        let is_dir = path.is_dir();
         let path_str = path
             .canonicalize()
             .unwrap_or(path)
@@ -332,9 +333,14 @@ fn reveal_path(path: String) -> Result<(), String> {
             .strip_prefix(r"\\?\")
             .unwrap_or(&path_str)
             .to_string();
-        std::process::Command::new("explorer")
-            .arg(format!("/select,{path_str}"))
-            .spawn()
+        let mut cmd = std::process::Command::new("explorer");
+        if is_dir {
+            // Open the folder itself (local paths section).
+            cmd.arg(&path_str);
+        } else {
+            cmd.arg(format!("/select,{path_str}"));
+        }
+        cmd.spawn()
             .map_err(|e| format!("reveal in Explorer: {e}"))?;
         return Ok(());
     }

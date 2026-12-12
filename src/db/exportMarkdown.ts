@@ -39,7 +39,9 @@ function itemFrontmatter(item: {
 export function exportProjectAsMarkdown(projectId: string): { filename: string; content: string } {
   const project = getProject(projectId)
   if (!project) throw new Error('Project not found')
-  const account = getAccount(project.account_id)
+  const account = project.account_id
+    ? getAccount(project.account_id)
+    : null
   const temi = listTemiForProject(projectId)
   const items = listItemsForProject(projectId)
 

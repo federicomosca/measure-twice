@@ -10,6 +10,7 @@ import { CloseBehaviorDialog } from './components/CloseBehaviorDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
 import { DeleteWorkspaceDialog } from './components/DeleteWorkspaceDialog'
+import { EntityLinksSection } from './components/EntityLinksSection'
 import { ImportExportDialog } from './components/ImportExportDialog'
 import { ItemEditor } from './components/ItemEditor'
 import {
@@ -141,6 +142,7 @@ import {
   rollDailyNoteIfNeeded,
   saveTodayDailyNoteBody,
   listTree,
+  listUnassignedTreeProjects,
   markItemAsLesson,
   markNoteAsLesson,
   promoteItemToTema,
@@ -166,7 +168,12 @@ import {
   loadDefaultPagePref,
 } from './lib/defaultPagePref'
 import { loadTimeTrackingUiPref } from './lib/timeTrackingUiPref'
-import type { NavSelection, TemaStage, TreeAccount } from './db/types'
+import type {
+  NavSelection,
+  TemaStage,
+  TreeAccount,
+  TreeProject,
+} from './db/types'
 import { useI18n } from './hooks/useI18n'
 import { useOfficeArrivalPrompt } from './hooks/useOfficeArrivalPrompt'
 import { useTimeTrackingUi } from './hooks/useTimeTrackingUi'
@@ -241,6 +248,9 @@ export default function App() {
     null,
   )
   const [tree, setTree] = useState<TreeAccount[]>([])
+  const [unassignedProjects, setUnassignedProjects] = useState<TreeProject[]>(
+    [],
+  )
   const [selection, setSelection] = useState<NavSelection>(() =>
     resolveStartupSelection(),
   )
@@ -306,6 +316,7 @@ export default function App() {
 
   const refresh = useCallback(() => {
     setTree(listTree())
+    setUnassignedProjects(listUnassignedTreeProjects())
     setTick((t) => t + 1)
   }, [])
 
@@ -334,6 +345,7 @@ export default function App() {
       repairImportedAccounts()
       migrateLeftoverSalProjects()
       setTree(listTree())
+      setUnassignedProjects(listUnassignedTreeProjects())
       setTick((t) => t + 1)
     },
     [],
@@ -601,6 +613,7 @@ const handleRenameWorkspace = useCallback(
         repairImportedAccounts()
         migrateLeftoverSalProjects()
         setTree(listTree())
+        setUnassignedProjects(listUnassignedTreeProjects())
         setLocked(false)
         setReady(true)
         syncTimerTaskbarOverlay()
@@ -707,9 +720,15 @@ const handleRenameWorkspace = useCallback(
     if (!selectedProjectId) return null
     const project = getProject(selectedProjectId)
     if (!project) return null
-    const account = getAccount(project.account_id)
-    const accountNode = tree.find((a) => a.id === project.account_id)
-    const projectNode = accountNode?.projects.find((p) => p.id === project.id)
+    const account = project.account_id
+      ? getAccount(project.account_id)
+      : null
+    const accountNode = project.account_id
+      ? tree.find((a) => a.id === project.account_id)
+      : null
+    const projectNode =
+      accountNode?.projects.find((p) => p.id === project.id) ??
+      unassignedProjects.find((p) => p.id === project.id)
     const allTemi = listTemiForProject(project.id)
     // Archived projects are absent from the active tree — rebuild children.
     const temi =
@@ -735,7 +754,7 @@ const handleRenameWorkspace = useCallback(
       looseItems,
       allTemi,
     }
-  }, [selectedProjectId, tree, tick])
+  }, [selectedProjectId, tree, unassignedProjects, tick])
 
   const selectedItem = selection.kind === 'item' ? getItem(selection.id) : null
   const selectedAccount = selection.kind === 'account' ? getAccount(selection.id) : null
@@ -918,10 +937,6 @@ const handleRenameWorkspace = useCallback(
       quickSwitcherOpen ||
       importExportOpen,
     onCreate: (action) => {
-      if (action.type === 'project' && tree.length === 0) {
-        showFlash('Create an account first (Alt+A).')
-        return
-      }
       setDialog(action)
     },
     onFlash: showFlash,
@@ -965,11 +980,7 @@ const handleRenameWorkspace = useCallback(
       refresh()
       if (openCreated) navigate({ kind: 'account', id: acc.id })
     } else if (dialog.type === 'project') {
-      const aid = accountId ?? dialog.accountId
-      if (!aid) {
-        showFlash('Pick an account for the project (or create one first).')
-        return
-      }
+      const aid = accountId ?? dialog.accountId ?? null
       const prj = createProject({ account_id: aid, name: value })
       refresh()
       if (openCreated) navigate({ kind: 'project', id: prj.id })
@@ -1035,13 +1046,10 @@ const handleRenameWorkspace = useCallback(
     <div className="app-shell">
       <Sidebar
         tree={tree}
+        unassignedProjects={unassignedProjects}
         selection={selection}
         onSelect={navigate}
         onCreateProject={(accountId) => {
-          if (tree.length === 0) {
-            showFlash('Create an account first (Alt+A).')
-            return
-          }
           setDialog({ type: 'project', accountId })
         }}
         onCreateTema={(projectId) => setDialog({ type: 'tema', projectId })}
@@ -1186,6 +1194,7 @@ const handleRenameWorkspace = useCallback(
         {selection.kind === 'pipeline' && (
           <PipelineView
             tree={tree}
+            unassignedProjects={unassignedProjects}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
             onMoveTemaStage={(temaId, stage) => {
@@ -1200,6 +1209,7 @@ const handleRenameWorkspace = useCallback(
         {selection.kind === 'calendar' && (
           <CalendarView
             tree={tree}
+            unassignedProjects={unassignedProjects}
             tick={tick}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
@@ -1210,6 +1220,7 @@ const handleRenameWorkspace = useCallback(
         {selection.kind === 'timeline' && showTimeTrackingUi && (
           <TimelineView
             tree={tree}
+            unassignedProjects={unassignedProjects}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
             onOpenItem={(id) => navigate({ kind: 'item', id })}
@@ -1633,16 +1644,15 @@ const handleRenameWorkspace = useCallback(
               })
               refresh()
             }}
-            onGitlabUrlChange={(gitlab_url) => {
-              updateProject(projectBundle.project.id, { gitlab_url })
-              refresh()
-            }}
             onAccountChange={(accountId) => {
               moveProject(projectBundle.project.id, accountId)
               refresh()
-              showFlash('Account updated')
+              showFlash(accountId ? 'Account updated' : 'Account cleared')
             }}
             showTimeTrackingUi={showTimeTrackingUi}
+            linksTick={tick}
+            onLinksChanged={refresh}
+            onFlash={showFlash}
           />
         )}
 
@@ -1837,6 +1847,14 @@ const handleRenameWorkspace = useCallback(
                 ))}
               </div>
             </div>
+            <EntityLinksSection
+              ownerKind="tema"
+              ownerId={selectedTema.id}
+              tick={tick}
+              onChanged={refresh}
+              onFlash={showFlash}
+            />
+
             <div className="body-field tema-notes-field">
               <button
                 type="button"
@@ -2019,6 +2037,9 @@ const handleRenameWorkspace = useCallback(
                 navigate({ kind: 'lesson', id: lesson.id })
               }
             }}
+            linksTick={tick}
+            onLinksChanged={refresh}
+            onFlash={showFlash}
             onChange={(patch) => {
               if (patch.status && patch.status !== selectedItem.status) {
                 logActivity(
@@ -2199,12 +2220,12 @@ const handleRenameWorkspace = useCallback(
           }
           allowEmptyUseInitial={dialog.type === 'note'}
           accountOptions={
-            dialog.type === 'project' && !dialog.accountId
+            dialog.type === 'project'
               ? tree.map((a) => ({ id: a.id, name: a.name }))
               : undefined
           }
           initialAccountId={
-            dialog.type === 'project' ? dialog.accountId : undefined
+            dialog.type === 'project' ? dialog.accountId ?? '' : undefined
           }
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}
@@ -2260,6 +2281,7 @@ const handleRenameWorkspace = useCallback(
       {quickSwitcherOpen && (
         <QuickSwitcher
           tree={tree}
+          unassignedProjects={unassignedProjects}
           tick={tick}
           onOpen={navigate}
           onClose={() => setQuickSwitcherOpen(false)}

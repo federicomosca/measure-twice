@@ -6,7 +6,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { listLessons, listPastDailyNotes, listSals } from '../db/queries'
-import type { Item, NavSelection, TemaStage, TreeAccount } from '../db/types'
+import type {
+  Item,
+  NavSelection,
+  TemaStage,
+  TreeAccount,
+  TreeProject,
+} from '../db/types'
 import { compareItems } from '../lib/itemSort'
 import {
   IconAccount,
@@ -30,6 +36,7 @@ export type SwitcherHit = {
 
 type Props = {
   tree: TreeAccount[]
+  unassignedProjects?: TreeProject[]
   tick: number
   onOpen: (selection: NavSelection) => void
   onClose: () => void
@@ -76,7 +83,55 @@ function scoreMatch(query: string, title: string, subtitle: string): number {
   return 0
 }
 
-function buildHits(tree: TreeAccount[]): SwitcherHit[] {
+function pushProjectHits(
+  hits: SwitcherHit[],
+  project: TreeProject,
+  accountLabel: string,
+) {
+  hits.push({
+    id: `project:${project.id}`,
+    kind: 'project',
+    title: project.name,
+    subtitle: accountLabel || 'No account',
+    selection: { kind: 'project', id: project.id },
+  })
+  for (const tema of project.temi) {
+    hits.push({
+      id: `tema:${tema.id}`,
+      kind: 'tema',
+      title: tema.title,
+      subtitle: accountLabel
+        ? `${accountLabel} · ${project.name}`
+        : project.name,
+      selection: { kind: 'tema', id: tema.id },
+    })
+    for (const item of tema.items) {
+      hits.push({
+        id: `item:${item.id}`,
+        kind: 'item',
+        title: item.title,
+        subtitle: `${project.name} · ${tema.title}`,
+        selection: { kind: 'item', id: item.id },
+        itemSort: { item, stage: tema.stage },
+      })
+    }
+  }
+  for (const item of project.looseItems) {
+    hits.push({
+      id: `item:${item.id}`,
+      kind: 'item',
+      title: item.title,
+      subtitle: `${project.name} · Quick Items`,
+      selection: { kind: 'item', id: item.id },
+      itemSort: { item, stage: null },
+    })
+  }
+}
+
+function buildHits(
+  tree: TreeAccount[],
+  unassigned: TreeProject[] = [],
+): SwitcherHit[] {
   const hits: SwitcherHit[] = []
   for (const account of tree) {
     hits.push({
@@ -87,43 +142,11 @@ function buildHits(tree: TreeAccount[]): SwitcherHit[] {
       selection: { kind: 'account', id: account.id },
     })
     for (const project of account.projects) {
-      hits.push({
-        id: `project:${project.id}`,
-        kind: 'project',
-        title: project.name,
-        subtitle: account.name,
-        selection: { kind: 'project', id: project.id },
-      })
-      for (const tema of project.temi) {
-        hits.push({
-          id: `tema:${tema.id}`,
-          kind: 'tema',
-          title: tema.title,
-          subtitle: `${account.name} · ${project.name}`,
-          selection: { kind: 'tema', id: tema.id },
-        })
-        for (const item of tema.items) {
-          hits.push({
-            id: `item:${item.id}`,
-            kind: 'item',
-            title: item.title,
-            subtitle: `${project.name} · ${tema.title}`,
-            selection: { kind: 'item', id: item.id },
-            itemSort: { item, stage: tema.stage },
-          })
-        }
-      }
-      for (const item of project.looseItems) {
-        hits.push({
-          id: `item:${item.id}`,
-          kind: 'item',
-          title: item.title,
-          subtitle: `${project.name} · Quick Items`,
-          selection: { kind: 'item', id: item.id },
-          itemSort: { item, stage: null },
-        })
-      }
+      pushProjectHits(hits, project, account.name)
     }
+  }
+  for (const project of unassigned) {
+    pushProjectHits(hits, project, '')
   }
 
   for (const note of listPastDailyNotes()) {
@@ -184,13 +207,22 @@ function KindIcon({ kind }: { kind: SwitcherHit['kind'] }) {
   }
 }
 
-export function QuickSwitcher({ tree, tick, onOpen, onClose }: Props) {
+export function QuickSwitcher({
+  tree,
+  unassignedProjects = [],
+  tick,
+  onOpen,
+  onClose,
+}: Props) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const catalog = useMemo(() => buildHits(tree), [tree, tick])
+  const catalog = useMemo(
+    () => buildHits(tree, unassignedProjects),
+    [tree, unassignedProjects, tick],
+  )
 
   const results = useMemo(() => {
     const scored = catalog

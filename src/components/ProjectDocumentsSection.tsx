@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  deleteProjectDocument,
+  importProjectDocument,
+  listProjectDocuments,
+  MAX_PROJECT_DOCUMENT_BYTES,
+} from '../db/queries'
+import type { ProjectDocument } from '../db/types'
+import { IconPlus, IconTrash } from './KindIcons'
+
+type Props = {
+  projectId: string
+  tick?: number
+  onChanged?: () => void
+  onFlash?: (message: string) => void
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+function downloadDocument(doc: ProjectDocument): void {
+  const bytes = base64ToBytes(doc.content_b64)
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  const blob = new Blob([copy], {
+    type: doc.mime || 'application/octet-stream',
+  })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = doc.name || 'document'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Import local files into a project — content stays in the vault (no cloud). */
+export function ProjectDocumentsSection({
+  projectId,
+  tick,
+  onChanged,
+  onFlash,
+}: Props) {
+  const [docs, setDocs] = useState<ProjectDocument[]>([])
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const reload = () => {
+    setDocs(listProjectDocuments(projectId))
+  }
+
+  useEffect(() => {
+    reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, tick])
+
+  const bump = () => {
+    reload()
+    onChanged?.()
+  }
+
+  const onPickFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    let imported = 0
+    for (const file of Array.from(files)) {
+      if (file.size > MAX_PROJECT_DOCUMENT_BYTES) {
+        onFlash?.(
+          `“${file.name}” is too large (max ${Math.round(MAX_PROJECT_DOCUMENT_BYTES / (1024 * 1024))} MB)`,
+        )
+        continue
+      }
+      try {
+        const buffer = await file.arrayBuffer()
+        const content_b64 = bytesToBase64(new Uint8Array(buffer))
+        importProjectDocument({
+          project_id: projectId,
+          name: file.name,
+          mime: file.type || 'application/octet-stream',
+          content_b64,
+          size_bytes: file.size,
+        })
+        imported += 1
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err)
+        onFlash?.(detail || `Could not import “${file.name}”`)
+      }
+    }
+    if (inputRef.current) inputRef.current.value = ''
+    if (imported > 0) {
+      bump()
+      onFlash?.(
+        imported === 1
+          ? 'Document imported (local)'
+          : `${imported} documents imported (local)`,
+      )
+    }
+  }
+
+  return (
+    <section className="moc-section project-docs-section" aria-label="Documents">
+      <div className="section-head">
+        <h2>Documents</h2>
+        <button
+          type="button"
+          className="add-action"
+          onClick={() => inputRef.current?.click()}
+        >
+          <IconPlus className="kind-icon" />
+          Import
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => void onPickFiles(e.target.files)}
+        />
+      </div>
+      <p className="empty-hint project-docs-hint">
+        Local files only — stored in this workspace vault, never uploaded.
+      </p>
+      {docs.length === 0 ? (
+        <p className="empty-hint">No documents imported yet.</p>
+      ) : (
+        <ul className="project-docs-list">
+          {docs.map((doc) => (
+            <li key={doc.id} className="project-doc-row">
+              <button
+                type="button"
+                className="project-doc-open"
+                onClick={() => downloadDocument(doc)}
+                title="Open / download"
+              >
+                <strong>{doc.name}</strong>
+                <span className="muted small">{formatSize(doc.size_bytes)}</span>
+              </button>
+              <button
+                type="button"
+                className="ghost danger icon-action"
+                title="Delete"
+                aria-label={`Delete ${doc.name}`}
+                onClick={() => {
+                  deleteProjectDocument(doc.id)
+                  bump()
+                }}
+              >
+                <IconTrash className="kind-icon" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

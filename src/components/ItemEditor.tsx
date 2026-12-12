@@ -7,6 +7,7 @@ import {
   priorityLabel,
 } from '../lib/itemPriority'
 import { ITEM_TYPES } from '../lib/itemType'
+import { EntityLinksSection } from './EntityLinksSection'
 import { IconItem, IconTrash } from './KindIcons'
 import { ItemTypeIcon } from './ItemTypeTag'
 import { NotesEditor } from './NotesEditor'
@@ -38,6 +39,9 @@ type Props = {
   onTimeChanged?: () => void
   /** When false, hide the Time tracker section. */
   showTimeTrackingUi?: boolean
+  linksTick?: number
+  onLinksChanged?: () => void
+  onFlash?: (message: string) => void
 }
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
@@ -64,6 +68,9 @@ export function ItemEditor({
   onOpenSourceItem,
   onTimeChanged,
   showTimeTrackingUi = true,
+  linksTick,
+  onLinksChanged,
+  onFlash,
 }: Props) {
   const showPriority = item.status === 'todo'
   const parentTema = item.tema_id
@@ -335,6 +342,14 @@ export function ItemEditor({
           onTimeChanged={onTimeChanged}
         />
       ) : null}
+
+      <EntityLinksSection
+        ownerKind="item"
+        ownerId={item.id}
+        tick={linksTick}
+        onChanged={onLinksChanged}
+        onFlash={onFlash}
+      />
 
       <label className="body-field">
         <span>Notes</span>

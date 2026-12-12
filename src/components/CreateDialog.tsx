@@ -11,7 +11,7 @@ type Props = {
   initialValue?: string
   /** When true, empty input still submits initialValue/placeholder default. */
   allowEmptyUseInitial?: boolean
-  /** Optional account picker (new project from sidebar). */
+  /** Optional account picker (new project). Account is optional — empty = none. */
   accountOptions?: AccountOption[]
   initialAccountId?: string
   onConfirm: (value: string, accountId?: string) => void
@@ -31,11 +31,9 @@ export function CreateDialog({
   onCancel,
 }: Props) {
   const [value, setValue] = useState(initialValue)
-  const [accountId, setAccountId] = useState(
-    initialAccountId || accountOptions?.[0]?.id || '',
-  )
+  const [accountId, setAccountId] = useState(initialAccountId)
   const inputRef = useRef<HTMLInputElement>(null)
-  const needsAccount = Boolean(accountOptions && accountOptions.length > 0)
+  const showAccount = accountOptions != null
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -45,8 +43,7 @@ export function CreateDialog({
   const nameOk =
     Boolean(value.trim()) ||
     (allowEmptyUseInitial && Boolean(initialValue.trim()))
-  const accountOk = !needsAccount || Boolean(accountId)
-  const canSubmit = nameOk && accountOk
+  const canSubmit = nameOk
 
   const submit = () => {
     if (!canSubmit) return
@@ -55,7 +52,7 @@ export function CreateDialog({
       trimmed ||
       (allowEmptyUseInitial ? initialValue.trim() : '')
     if (!name) return
-    onConfirm(name, needsAccount ? accountId : undefined)
+    onConfirm(name, showAccount ? accountId || undefined : undefined)
   }
 
   return (
@@ -72,13 +69,14 @@ export function CreateDialog({
         }}
       >
         <h2 id="create-dialog-title">{title}</h2>
-        {needsAccount ? (
+        {showAccount ? (
           <label>
-            <span>Account</span>
+            <span>Account (optional)</span>
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
+              <option value="">— None —</option>
               {accountOptions!.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}

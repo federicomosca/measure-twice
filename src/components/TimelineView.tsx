@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import type { TreeAccount } from '../db/types'
+import type { TreeAccount, TreeProject } from '../db/types'
 import {
   formatTrackedDuration,
   listTimeEntriesInRange,
@@ -19,6 +19,7 @@ import { ActiveTimerBar } from './ActiveTimerBar'
 
 type Props = {
   tree: TreeAccount[]
+  unassignedProjects?: TreeProject[]
   onOpenProject: (projectId: string) => void
   onOpenItem?: (itemId: string) => void
   onOpenTema?: (temaId: string) => void
@@ -169,7 +170,59 @@ function formatPeriodHeading(period: TimePeriod, start: Date, end: Date): string
   return String(start.getFullYear())
 }
 
-function buildEntryIndexes(tree: TreeAccount[]): {
+function indexProjectEntries(
+  byItem: Map<string, EntryLoc>,
+  byTema: Map<string, EntryLoc>,
+  project: TreeProject,
+  accountId: string,
+  accountName: string,
+  accountColor: string,
+) {
+  for (const tema of project.temi) {
+    byTema.set(tema.id, {
+      title: tema.title,
+      projectId: project.id,
+      projectName: project.name,
+      accountId,
+      accountName,
+      accountColor,
+      temaId: tema.id,
+      temaTitle: tema.title,
+      open: { kind: 'tema', id: tema.id },
+    })
+    for (const item of tema.items) {
+      byItem.set(item.id, {
+        title: item.title,
+        projectId: project.id,
+        projectName: project.name,
+        accountId,
+        accountName,
+        accountColor,
+        temaId: tema.id,
+        temaTitle: tema.title,
+        open: { kind: 'item', id: item.id },
+      })
+    }
+  }
+  for (const item of project.looseItems) {
+    byItem.set(item.id, {
+      title: item.title,
+      projectId: project.id,
+      projectName: project.name,
+      accountId,
+      accountName,
+      accountColor,
+      temaId: null,
+      temaTitle: 'Quick Items',
+      open: { kind: 'item', id: item.id },
+    })
+  }
+}
+
+function buildEntryIndexes(
+  tree: TreeAccount[],
+  unassigned: TreeProject[] = [],
+): {
   byItem: Map<string, EntryLoc>
   byTema: Map<string, EntryLoc>
 } {
@@ -177,46 +230,18 @@ function buildEntryIndexes(tree: TreeAccount[]): {
   const byTema = new Map<string, EntryLoc>()
   for (const account of tree) {
     for (const project of account.projects) {
-      for (const tema of project.temi) {
-        byTema.set(tema.id, {
-          title: tema.title,
-          projectId: project.id,
-          projectName: project.name,
-          accountId: account.id,
-          accountName: account.name,
-          accountColor: account.color,
-          temaId: tema.id,
-          temaTitle: tema.title,
-          open: { kind: 'tema', id: tema.id },
-        })
-        for (const item of tema.items) {
-          byItem.set(item.id, {
-            title: item.title,
-            projectId: project.id,
-            projectName: project.name,
-            accountId: account.id,
-            accountName: account.name,
-            accountColor: account.color,
-            temaId: tema.id,
-            temaTitle: tema.title,
-            open: { kind: 'item', id: item.id },
-          })
-        }
-      }
-      for (const item of project.looseItems) {
-        byItem.set(item.id, {
-          title: item.title,
-          projectId: project.id,
-          projectName: project.name,
-          accountId: account.id,
-          accountName: account.name,
-          accountColor: account.color,
-          temaId: null,
-          temaTitle: 'Quick Items',
-          open: { kind: 'item', id: item.id },
-        })
-      }
+      indexProjectEntries(
+        byItem,
+        byTema,
+        project,
+        account.id,
+        account.name,
+        account.color,
+      )
     }
+  }
+  for (const project of unassigned) {
+    indexProjectEntries(byItem, byTema, project, '', '', '#5c6b7a')
   }
   return { byItem, byTema }
 }
@@ -543,6 +568,7 @@ function CellFill({ segments, maxMs }: { segments: AccountSeg[]; maxMs: number }
 
 export function TimelineView({
   tree,
+  unassignedProjects = [],
   onOpenProject,
   onOpenItem,
   onOpenTema,
@@ -589,7 +615,10 @@ export function TimelineView({
     setDrill(null)
   }
 
-  const indexes = useMemo(() => buildEntryIndexes(tree), [tree])
+  const indexes = useMemo(
+    () => buildEntryIndexes(tree, unassignedProjects),
+    [tree, unassignedProjects],
+  )
   const bounds = useMemo(
     () => periodBounds(pref.period, pref.anchor),
     [pref.period, pref.anchor],
@@ -620,9 +649,9 @@ export function TimelineView({
   const projects = useMemo(() => {
     const list = pref.accountId
       ? tree.find((a) => a.id === pref.accountId)?.projects ?? []
-      : tree.flatMap((a) => a.projects)
+      : [...tree.flatMap((a) => a.projects), ...unassignedProjects]
     return [...list].sort((a, b) => a.name.localeCompare(b.name))
-  }, [tree, pref.accountId])
+  }, [tree, unassignedProjects, pref.accountId])
 
   const temi = useMemo(() => {
     if (!pref.projectId) {

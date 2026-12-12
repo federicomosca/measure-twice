@@ -112,14 +112,15 @@ export async function saveExportFile(
   }
 }
 
-/** Reveal a file in Explorer / Finder / containing folder. No-op in browser. */
+/** Reveal a file or folder in Explorer / Finder. No-op in browser. Throws on failure. */
 export async function revealInFolder(path: string): Promise<void> {
   if (!isDesktopApp() || !path.trim()) return
   try {
     await invokeDesktop('reveal_path', { path })
   } catch (err) {
-    console.error('MTCO: failed to reveal export path', err)
+    console.error('MTCO: failed to reveal path', err)
     void logDesktopError('reveal_path', err)
+    throw err instanceof Error ? err : new Error('Failed to open path')
   }
 }
 

@@ -43,11 +43,16 @@ export type Account = {
 
 export type Project = {
   id: string
-  account_id: string
+  /** null = no Account (optional). */
+  account_id: string | null
   name: string
   summary: string
   start_date: string | null
   end_date: string | null
+  /**
+   * Legacy single repo URL — kept in sync with the first project URL link
+   * for Markdown export / older dumps.
+   */
   gitlab_url: string | null
   /** Federico “Hot” flag for schematic focus / sidebar Hot group. */
   hot: boolean
@@ -62,6 +67,33 @@ export type Project = {
    * false = non-CRM (e.g. ISO): SAL keeps Hot, online, notes only.
    */
   crm: boolean
+  created_at: string
+}
+
+/** Owner of a URL or local path entry. */
+export type EntityLinkOwnerKind = 'project' | 'tema' | 'item'
+
+/** URL (open in browser) or local filesystem path (open in Explorer). */
+export type EntityLinkKind = 'url' | 'path'
+
+export type EntityLink = {
+  id: string
+  owner_kind: EntityLinkOwnerKind
+  owner_id: string
+  link_kind: EntityLinkKind
+  value: string
+  sort_order: number
+  created_at: string
+}
+
+/** File imported into a project — content stays in the local vault. */
+export type ProjectDocument = {
+  id: string
+  project_id: string
+  name: string
+  mime: string
+  content_b64: string
+  size_bytes: number
   created_at: string
 }
 
@@ -208,11 +240,12 @@ export type NavSelection =
   | { kind: 'tema'; id: string }
   | { kind: 'item'; id: string }
 
+/** Nested project node in the sidebar / Pipeline tree. */
+export type TreeProject = Project & {
+  temi: Array<Tema & { items: Item[] }>
+  looseItems: Item[]
+}
+
 export type TreeAccount = Account & {
-  projects: Array<
-    Project & {
-      temi: Array<Tema & { items: Item[] }>
-      looseItems: Item[]
-    }
-  >
+  projects: TreeProject[]
 }
