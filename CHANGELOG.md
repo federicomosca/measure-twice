@@ -6,10 +6,20 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
-## Unreleased
+## 0.1.13 — 2026-12-12
 
+Notes question / knowledge→lesson, Think stage + Pipeline drag, tray close, idle nudge, and UX polish.
+
+- **New** Notes can be marked as **question** (list filter); knowledge and question are mutually exclusive.
+- **New** Knowledge notes: **Mark as lesson** copies into Learn and leaves Notes.
+- **New** Tema stage **Think** (default for new Temi); Pipeline shows Think | DEV | UAT and drag between columns updates stage.
+- **New** Close to system tray / background (first close asks; preference in Settings).
+- **New** Idle tracking nudge: after 23 minutes with no timer, taskbar icon flashes 5 times (no toast).
+- **New** Dedicated **Updates** page from Home; SAL history entries can be deleted.
+- **Improved** Settings preference toggles are compact chips (not tiles).
 - **Improved** Office arrival prompt only on weekdays (Mon–Fri); Calendar can still set weekends.
 - **Improved** Sidebar Hot group: projects with open todos stay on top; Hot with zero todos sinks to the bottom.
+- **Improved** Timer pause and tracking icons (orange paused / red recording).
 
 ## 0.1.12 — 2026-12-11
 
