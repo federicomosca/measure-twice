@@ -8,9 +8,17 @@ import {
   type ProjectConfig,
 } from './projectConfig'
 
+/** Default Backend / Frontend artifact category labels. */
+export function defaultArtifactCategories(): LabeledOption[] {
+  return [
+    { id: 'backend', label_en: 'Backend', label_it: 'Backend' },
+    { id: 'frontend', label_en: 'Frontend', label_it: 'Frontend' },
+  ]
+}
+
 /**
  * Workspace-scoped entity config (replaces per-project Templates).
- * Stages/types live on Tema; statuses on Item; Project has no Type section.
+ * Stages/types live on Tema; statuses on Item; Project has section toggles.
  */
 export type WorkspaceEntityConfig = {
   stages: LabeledOption[]
@@ -18,11 +26,19 @@ export type WorkspaceEntityConfig = {
   item_types: LabeledOption[]
   statuses: LabeledOption[]
   priorities: PriorityOption[]
+  /** Artifact category ids/labels (e.g. Backend, Frontend). */
+  artifact_categories: LabeledOption[]
   artifacts: LabeledOption[]
   /** Show Tema due-date field + Calendar markers. */
   tema_due_dates: boolean
   /** Show Tema priority; new items inherit it (still editable). */
   tema_priority: boolean
+  /** Project page: URLs section. */
+  project_urls: boolean
+  /** Project page: Local paths section. */
+  project_local_paths: boolean
+  /** Project page: Documents section. */
+  project_documents: boolean
   dimensions: ProjectConfig['dimensions']
   sal_phases: boolean
   show_repository: boolean
@@ -35,9 +51,13 @@ export function defaultWorkspaceEntityConfig(): WorkspaceEntityConfig {
     item_types: base.item_types,
     statuses: base.statuses,
     priorities: base.priorities,
+    artifact_categories: defaultArtifactCategories(),
     artifacts: base.artifacts,
     tema_due_dates: true,
     tema_priority: true,
+    project_urls: true,
+    project_local_paths: true,
+    project_documents: true,
     dimensions: {
       ...base.dimensions,
       type: true,
@@ -76,16 +96,62 @@ export function parseWorkspaceEntityConfig(
     return fallback
   }
 
-  // Reuse project-config parser for lists/dims, then layer Tema flags.
+  // Reuse project-config parser for lists/dims, then layer Tema / Project flags.
   const asProject = parseProjectConfig(obj, 'software_dev')
+  const catsRaw = obj.artifact_categories
+  let artifact_categories = fallback.artifact_categories
+  if (Array.isArray(catsRaw)) {
+    const parsed: LabeledOption[] = []
+    for (const row of catsRaw) {
+      if (!row || typeof row !== 'object') continue
+      const r = row as Record<string, unknown>
+      const id = String(r.id ?? '').trim()
+      if (!id) continue
+      parsed.push({
+        id,
+        label_en: String(r.label_en ?? r.label ?? id),
+        label_it: String(r.label_it ?? r.label_en ?? r.label ?? id),
+      })
+    }
+    if (parsed.length) artifact_categories = parsed
+  } else {
+    // Derive categories from artifact.group when not stored yet.
+    const seen = new Set<string>()
+    const derived: LabeledOption[] = []
+    for (const a of asProject.artifacts) {
+      const gid = (a.group || '').trim()
+      if (!gid || seen.has(gid)) continue
+      seen.add(gid)
+      const known = fallback.artifact_categories.find((c) => c.id === gid)
+      derived.push(
+        known ?? {
+          id: gid,
+          label_en: gid.charAt(0).toUpperCase() + gid.slice(1),
+          label_it: gid.charAt(0).toUpperCase() + gid.slice(1),
+        },
+      )
+    }
+    if (derived.length) artifact_categories = derived
+  }
+
   return {
     stages: asProject.stages,
     item_types: asProject.item_types.filter((t) => t.id !== 'mixed'),
     statuses: asProject.statuses,
     priorities: asProject.priorities,
+    artifact_categories,
     artifacts: asProject.artifacts,
     tema_due_dates: asBool(obj.tema_due_dates, fallback.tema_due_dates),
     tema_priority: asBool(obj.tema_priority, fallback.tema_priority),
+    project_urls: asBool(obj.project_urls, fallback.project_urls),
+    project_local_paths: asBool(
+      obj.project_local_paths,
+      fallback.project_local_paths,
+    ),
+    project_documents: asBool(
+      obj.project_documents,
+      fallback.project_documents,
+    ),
     dimensions: {
       ...asProject.dimensions,
       type: true,
@@ -125,16 +191,37 @@ export function entityConfigFromLegacyProjectConfig(
 ): WorkspaceEntityConfig {
   const parsed = parseProjectConfig(raw, typeId)
   const fallback = defaultWorkspaceEntityConfig()
+  const seen = new Set<string>()
+  const derived: LabeledOption[] = []
+  for (const a of parsed.artifacts) {
+    const gid = (a.group || '').trim()
+    if (!gid || seen.has(gid)) continue
+    seen.add(gid)
+    const known = fallback.artifact_categories.find((c) => c.id === gid)
+    derived.push(
+      known ?? {
+        id: gid,
+        label_en: gid.charAt(0).toUpperCase() + gid.slice(1),
+        label_it: gid.charAt(0).toUpperCase() + gid.slice(1),
+      },
+    )
+  }
   return {
     stages: parsed.stages,
     item_types: parsed.item_types.filter((t) => t.id !== 'mixed'),
     statuses: parsed.statuses,
     priorities: parsed.priorities,
+    artifact_categories: derived.length
+      ? derived
+      : fallback.artifact_categories,
     artifacts: parsed.artifacts.length
       ? parsed.artifacts
       : fallback.artifacts,
     tema_due_dates: true,
     tema_priority: parsed.dimensions.priority,
+    project_urls: true,
+    project_local_paths: true,
+    project_documents: true,
     dimensions: {
       ...parsed.dimensions,
       type: true,

@@ -61,6 +61,12 @@ type Props = {
   showTimeTrackingUi?: boolean
   /** When false, hide Account field (solo workspace). */
   accountsEnabled?: boolean
+  /** Vault settings: show URLs on the project page. */
+  showUrls?: boolean
+  /** Vault settings: show local paths on the project page. */
+  showLocalPaths?: boolean
+  /** Vault settings: show documents on the project page. */
+  showDocuments?: boolean
   linksTick?: number
   onLinksChanged?: () => void
   onFlash?: (message: string) => void
@@ -98,6 +104,9 @@ export function ProjectView({
   onAccountChange,
   showTimeTrackingUi = true,
   accountsEnabled = true,
+  showUrls = true,
+  showLocalPaths = true,
+  showDocuments = true,
   linksTick,
   onLinksChanged,
   onFlash,
@@ -244,6 +253,8 @@ export function ProjectView({
         tick={linksTick}
         onChanged={onLinksChanged}
         onFlash={onFlash}
+        showUrls={showUrls}
+        showLocalPaths={showLocalPaths}
       />
 
       <label className="summary-field">
@@ -257,12 +268,14 @@ export function ProjectView({
         />
       </label>
 
-      <ProjectDocumentsSection
-        projectId={project.id}
-        tick={linksTick}
-        onChanged={onLinksChanged}
-        onFlash={onFlash}
-      />
+      {showDocuments ? (
+        <ProjectDocumentsSection
+          projectId={project.id}
+          tick={linksTick}
+          onChanged={onLinksChanged}
+          onFlash={onFlash}
+        />
+      ) : null}
 
       <div className="item-list-sort-bar">
         <ItemListSortControls value={itemSort} onChange={onItemSortChange} />

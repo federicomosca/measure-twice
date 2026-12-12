@@ -21,6 +21,10 @@ type Props = {
   onChanged?: () => void
   /** Optional toast for open-path failures. */
   onFlash?: (message: string) => void
+  /** When false, hide the URLs block (default true). */
+  showUrls?: boolean
+  /** When false, hide the Local paths block (default true). */
+  showLocalPaths?: boolean
 }
 
 /** Make typed URLs safe for target=_blank navigation. */
@@ -154,7 +158,7 @@ function LinkRows({
                 {linkKind === 'url' && href ? (
                   <button
                     type="button"
-                    className="repo-open-link entity-url-open"
+                    className="repo-open-link entity-link-open"
                     title="Open URL"
                     onClick={() => {
                       void openExternalUrl(href).catch((err) => {
@@ -170,7 +174,7 @@ function LinkRows({
                 {linkKind === 'path' && row.value.trim() ? (
                   <button
                     type="button"
-                    className="repo-open-link entity-path-open"
+                    className="repo-open-link entity-link-open"
                     title="Open in File Explorer"
                     onClick={() => void openLocalPath(row.value, onFlash)}
                   >
@@ -202,29 +206,36 @@ export function EntityLinksSection({
   tick,
   onChanged,
   onFlash,
+  showUrls = true,
+  showLocalPaths = true,
 }: Props) {
+  if (!showUrls && !showLocalPaths) return null
   return (
     <div className="entity-links-section">
-      <LinkRows
-        ownerKind={ownerKind}
-        ownerId={ownerId}
-        linkKind="url"
-        label="URLs"
-        placeholder="https://…"
-        tick={tick}
-        onChanged={onChanged}
-        onFlash={onFlash}
-      />
-      <LinkRows
-        ownerKind={ownerKind}
-        ownerId={ownerId}
-        linkKind="path"
-        label="Local paths"
-        placeholder="C:\\Users\\…\\folder"
-        tick={tick}
-        onChanged={onChanged}
-        onFlash={onFlash}
-      />
+      {showUrls ? (
+        <LinkRows
+          ownerKind={ownerKind}
+          ownerId={ownerId}
+          linkKind="url"
+          label="URLs"
+          placeholder="https://…"
+          tick={tick}
+          onChanged={onChanged}
+          onFlash={onFlash}
+        />
+      ) : null}
+      {showLocalPaths ? (
+        <LinkRows
+          ownerKind={ownerKind}
+          ownerId={ownerId}
+          linkKind="path"
+          label="Local paths"
+          placeholder="C:\\Users\\…\\folder"
+          tick={tick}
+          onChanged={onChanged}
+          onFlash={onFlash}
+        />
+      ) : null}
     </div>
   )
 }

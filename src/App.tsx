@@ -1966,6 +1966,16 @@ const handleRenameWorkspace = useCallback(
               showFlash(accountId ? 'Account updated' : 'Account cleared')
             }}
             showTimeTrackingUi={showTimeTrackingUi}
+            {...(() => {
+              const entity = parseWorkspaceEntityConfig(
+                workspaceSettings.entity_config_json,
+              )
+              return {
+                showUrls: entity.project_urls,
+                showLocalPaths: entity.project_local_paths,
+                showDocuments: entity.project_documents,
+              }
+            })()}
             linksTick={tick}
             onLinksChanged={refresh}
             onFlash={showFlash}

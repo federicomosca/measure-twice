@@ -6,6 +6,18 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.0.6 — 2026-12-12
+
+Batch Dec 12-h: Vault settings polish, artifact categories, project section toggles.
+
+- **Improved** Vault settings button uses Federico’s vault icon (`currentColor`).
+- **Improved** Tema due-dates and priority toggles show labels beside the chips.
+- **New** Vault settings **Project** section: toggles for URLs, Local paths, Documents.
+- **Improved** Feature toggle order: Time tracking → Pipeline → Learn → Accounts → Calendar.
+- **New** Artifact **categories** CRUD (Frontend/Backend etc.) with editable labels; artifacts assignable to a category.
+- **Improved** Sidebar **+ Project** is icon-only Plus (no Project label).
+- **Improved** Project page URL **Open** control matches Local paths Open.
+
 ## 1.0.5 — 2026-12-12
 
 Batch Dec 12-g: Vault rename, 3×3 core/additional Home grid, Vault settings polish.

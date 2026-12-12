@@ -23,6 +23,42 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.6',
+    date: '2026-12-12',
+    summary:
+      'Batch Dec 12-h: Vault settings polish, artifact categories, project section toggles.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Vault settings button uses Federico’s vault icon (currentColor).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema due-dates and priority toggles show labels beside the chips.',
+      },
+      {
+        kind: 'feature',
+        text: 'Vault settings Project section: toggles for URLs, Local paths, and Documents.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Feature toggle order: Time tracking → Pipeline → Learn → Accounts → Calendar.',
+      },
+      {
+        kind: 'feature',
+        text: 'Artifact categories CRUD (Frontend/Backend etc.) with editable labels; artifacts assignable to a category.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Sidebar + Project is icon-only Plus (no Project label).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Project page URL Open control matches Local paths Open.',
+      },
+    ],
+  },
+  {
     version: '1.0.5',
     date: '2026-12-12',
     summary:
