@@ -165,6 +165,7 @@ const EN = {
   'workspaces.defaultTemplateHint':
     'Applied when you create a new project (unless you choose another type later).',
   'workspaces.defaultTemplate.none': '— Type default (software development) —',
+  'workspaces.defaultTemplate.new': 'New template',
   'workspaces.timeTracking': 'Time tracking',
   'workspaces.timeTrackingHint':
     'Show or hide the Time page, timer chrome, and tracked-time badges. Entries stay in the vault when hidden.',
@@ -341,6 +342,7 @@ const IT: Record<MessageKey, string> = {
   'workspaces.defaultTemplateHint':
     'Applicato quando crei un nuovo progetto (finché non cambi tipo dopo).',
   'workspaces.defaultTemplate.none': '— Default del tipo (sviluppo software) —',
+  'workspaces.defaultTemplate.new': 'Nuovo template',
   'workspaces.timeTracking': 'Time tracking',
   'workspaces.timeTrackingHint':
     'Mostra o nasconde la pagina Tempo, il timer e i badge delle ore. Le registrazioni restano nel vault.',

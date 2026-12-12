@@ -9,6 +9,9 @@ import {
 import { projectTypeLabel, type ProjectTypeDef } from '../lib/projectTypes'
 import { IconPlus } from './KindIcons'
 
+/** Sentinel for “New template” in the apply/picklist. */
+export const TEMPLATE_PICK_NEW = '__new_template__'
+
 type Props = {
   project: Project
   config: ProjectConfig
@@ -22,6 +25,8 @@ type Props = {
   ) => void
   onSaveAsTemplate: (name: string) => void
   onApplyTemplate: (templateId: string) => void
+  /** Create a blank/new template from this project and open the editor. */
+  onNewTemplate: () => void
 }
 
 const DIM_KEYS: { key: keyof ProjectDimensions; label: string }[] = [
@@ -52,7 +57,7 @@ function OptionListEditor({
         <strong>{title}</strong>
         <button
           type="button"
-          className="ghost tiny add-action"
+          className="ghost add-action"
           onClick={() =>
             onChange([
               ...options,
@@ -100,7 +105,7 @@ function OptionListEditor({
             />
             <button
               type="button"
-              className="ghost tiny danger"
+              className="ghost danger"
               aria-label={`Remove ${optionLabel(opt)}`}
               onClick={() =>
                 onChange(options.filter((_, i) => i !== index))
@@ -125,6 +130,7 @@ export function ProjectConfigPanel({
   onTypeLabelChange,
   onSaveAsTemplate,
   onApplyTemplate,
+  onNewTemplate,
 }: Props) {
   /** Collapsed by default; open via “Customize stages & types”. */
   const [open, setOpen] = useState(false)
@@ -145,6 +151,15 @@ export function ProjectConfigPanel({
     })
   }
 
+  const onTemplatePick = (value: string) => {
+    if (value === TEMPLATE_PICK_NEW) {
+      setOpen(true)
+      onNewTemplate()
+      return
+    }
+    if (value) onApplyTemplate(value)
+  }
+
   return (
     <section className="project-config-panel" aria-label="Project type and template">
       <div className="section-head project-config-head">
@@ -152,7 +167,7 @@ export function ProjectConfigPanel({
         <div className="project-config-head-actions">
           <button
             type="button"
-            className="ghost tiny"
+            className="ghost"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
@@ -160,7 +175,7 @@ export function ProjectConfigPanel({
           </button>
           <button
             type="button"
-            className="ghost tiny"
+            className="ghost"
             aria-expanded={labelsOpen}
             onClick={() => setLabelsOpen((v) => !v)}
           >
@@ -180,6 +195,27 @@ export function ProjectConfigPanel({
             {typeDefs.map((t) => (
               <option key={t.id} value={t.id}>
                 {projectTypeLabel(t, t.id)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline-field">
+          <span>Template</span>
+          <select
+            aria-label="Apply template"
+            defaultValue=""
+            onChange={(e) => {
+              const id = e.target.value
+              e.target.value = ''
+              onTemplatePick(id)
+            }}
+          >
+            <option value="">—</option>
+            <option value={TEMPLATE_PICK_NEW}>New template</option>
+            {templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+                {t.builtin ? ' (builtin)' : ''}
               </option>
             ))}
           </select>
@@ -290,26 +326,6 @@ export function ProjectConfigPanel({
           ) : null}
 
           <div className="project-config-templates">
-            <label className="inline-field">
-              <span>Apply template</span>
-              <select
-                aria-label="Apply template"
-                defaultValue=""
-                onChange={(e) => {
-                  const id = e.target.value
-                  e.target.value = ''
-                  if (id) onApplyTemplate(id)
-                }}
-              >
-                <option value="">—</option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                    {t.builtin ? ' (builtin)' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
             <div className="project-config-save-as">
               <input
                 value={templateName}

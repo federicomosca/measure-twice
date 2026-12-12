@@ -884,35 +884,53 @@ export function getProjectTemplate(id: string): ProjectTemplate | null {
   return row ? mapProjectTemplate(row) : null
 }
 
-/** Persist current project config as a new (non-builtin) template. */
-export function saveProjectAsTemplate(
-  project: Project,
-  name: string,
-): ProjectTemplate {
+/** Create a new (non-builtin) project template from defaults or provided config. */
+export function createProjectTemplate(input?: {
+  name?: string
+  project_type?: string
+  config_json?: string
+}): ProjectTemplate {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
-  const trimmed = name.trim() || `${projectTypeLabel(
-    listProjectTypeDefs().find((t) => t.id === project.project_type),
-    project.project_type,
-  )} · ${project.name}`
+  const project_type = (input?.project_type ?? 'software_dev').trim() || 'software_dev'
+  const name = input?.name?.trim() || 'New template'
+  const config_json =
+    input?.config_json?.trim() ||
+    serializeProjectConfig(defaultConfigForType(project_type))
   db.run(
     `INSERT INTO project_templates
       (id, name, project_type, builtin, config_json, created_at, updated_at)
      VALUES (:id, :name, :project_type, 0, :config_json, :created_at, :updated_at)`,
     {
       ':id': id,
-      ':name': trimmed,
-      ':project_type': project.project_type,
-      ':config_json':
-        project.config_json ||
-        serializeProjectConfig(defaultConfigForType(project.project_type)),
+      ':name': name,
+      ':project_type': project_type,
+      ':config_json': config_json,
       ':created_at': created_at,
       ':updated_at': created_at,
     },
   )
   persistDatabase()
   return getProjectTemplate(id)!
+}
+
+/** Persist current project config as a new (non-builtin) template. */
+export function saveProjectAsTemplate(
+  project: Project,
+  name: string,
+): ProjectTemplate {
+  const trimmed = name.trim() || `${projectTypeLabel(
+    listProjectTypeDefs().find((t) => t.id === project.project_type),
+    project.project_type,
+  )} · ${project.name}`
+  return createProjectTemplate({
+    name: trimmed,
+    project_type: project.project_type,
+    config_json:
+      project.config_json ||
+      serializeProjectConfig(defaultConfigForType(project.project_type)),
+  })
 }
 
 /** Apply a saved template's config onto a project (keeps project_type from template). */

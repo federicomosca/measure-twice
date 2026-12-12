@@ -65,6 +65,7 @@ type Props = {
   ) => void
   onSaveAsTemplate: (name: string) => void
   onApplyTemplate: (templateId: string) => void
+  onNewTemplate: () => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -112,6 +113,7 @@ export function ProjectView({
   onTypeLabelChange,
   onSaveAsTemplate,
   onApplyTemplate,
+  onNewTemplate,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -262,6 +264,7 @@ export function ProjectView({
         onTypeLabelChange={onTypeLabelChange}
         onSaveAsTemplate={onSaveAsTemplate}
         onApplyTemplate={onApplyTemplate}
+        onNewTemplate={onNewTemplate}
       />
 
       <EntityLinksSection
