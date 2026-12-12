@@ -3,6 +3,9 @@ import type { Note } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
 import {
   loadNotesListFilterPref,
+  notesFilterFromKindBits,
+  notesFilterShowsKnowledge,
+  notesFilterShowsQuestion,
   saveNotesListFilterPref,
   type NotesListFilter,
 } from '../lib/notesListFilterPref'
@@ -10,6 +13,7 @@ import {
   IconBook,
   IconDailyNote,
   IconKnowledge,
+  IconPage,
   IconPenLine,
   IconPlus,
   IconQuestion,
@@ -25,7 +29,45 @@ type DailyProps = {
   onChangeBody: (body: string) => void
   onOpenPast: (id: string) => void
   onCreateNote: () => void
+  /** Save today’s Daily Note into the list early as a Quick Note. */
+  onSaveAsQuickNote: () => void
   onBack: () => void
+}
+
+function applyListFilter(notes: Note[], filter: NotesListFilter): Note[] {
+  if (filter === 'knowledge') {
+    return notes.filter((n) => n.kind === 'knowledge')
+  }
+  if (filter === 'question') {
+    return notes.filter((n) => n.kind === 'question')
+  }
+  if (filter === 'both') {
+    return notes.filter(
+      (n) => n.kind === 'knowledge' || n.kind === 'question',
+    )
+  }
+  if (filter === 'neither') {
+    return notes.filter(
+      (n) => n.kind !== 'knowledge' && n.kind !== 'question',
+    )
+  }
+  return notes
+}
+
+function emptyHintForFilter(filter: NotesListFilter): string {
+  if (filter === 'knowledge') {
+    return 'No knowledge notes yet. Mark a note as knowledge from its editor.'
+  }
+  if (filter === 'question') {
+    return 'No question notes yet. Mark a note as question from its editor.'
+  }
+  if (filter === 'both') {
+    return 'No knowledge or question notes yet.'
+  }
+  if (filter === 'neither') {
+    return 'No daily or generic notes yet.'
+  }
+  return 'No other Notes yet.'
 }
 
 /** Notes page: today’s Daily Note textarea + note list (incl. knowledge/question). */
@@ -35,28 +77,45 @@ export function DailyNotesView({
   onChangeBody,
   onOpenPast,
   onCreateNote,
+  onSaveAsQuickNote,
   onBack,
 }: DailyProps) {
   const [listFilter, setListFilter] = useState<NotesListFilter>(
     loadNotesListFilterPref,
   )
-  const listed = useMemo(() => {
-    if (listFilter === 'knowledge') {
-      return pastDailyNotes.filter((n) => n.kind === 'knowledge')
-    }
-    if (listFilter === 'question') {
-      return pastDailyNotes.filter((n) => n.kind === 'question')
-    }
-    return pastDailyNotes
-  }, [pastDailyNotes, listFilter])
+  const listed = useMemo(
+    () => applyListFilter(pastDailyNotes, listFilter),
+    [pastDailyNotes, listFilter],
+  )
 
   const setFilter = (next: NotesListFilter) => {
     setListFilter(next)
     saveNotesListFilterPref(next)
   }
 
-  const toggleFilter = (kind: 'knowledge' | 'question') => {
-    setFilter(listFilter === kind ? 'all' : kind)
+  const knowledgeOn = notesFilterShowsKnowledge(listFilter)
+  const questionOn = notesFilterShowsQuestion(listFilter)
+  const neitherOn = listFilter === 'neither'
+  const canSaveAsQuick = Boolean(note.body.trim())
+
+  const toggleKnowledge = () => {
+    if (neitherOn) {
+      setFilter('knowledge')
+      return
+    }
+    setFilter(notesFilterFromKindBits(!knowledgeOn, questionOn))
+  }
+
+  const toggleQuestion = () => {
+    if (neitherOn) {
+      setFilter('question')
+      return
+    }
+    setFilter(notesFilterFromKindBits(knowledgeOn, !questionOn))
+  }
+
+  const toggleNeither = () => {
+    setFilter(neitherOn ? 'all' : 'neither')
   }
 
   return (
@@ -84,6 +143,24 @@ export function DailyNotesView({
         />
       </div>
 
+      <div className="daily-note-actions">
+        <button
+          type="button"
+          className="ghost add-action notes-save-quick-btn"
+          disabled={!canSaveAsQuick}
+          title={
+            canSaveAsQuick
+              ? 'Save today’s Daily Note as a Quick Note now and start a fresh Daily Note'
+              : 'Write something in today’s Daily Note first'
+          }
+          aria-label="Save as Quick Note"
+          onClick={onSaveAsQuickNote}
+        >
+          <IconDailyNote className="kind-icon" />
+          Save as Quick Note
+        </button>
+      </div>
+
       <div className="notes-list-top">
         <div className="notes-list-toolbar">
           <button
@@ -98,22 +175,24 @@ export function DailyNotesView({
             <button
               type="button"
               className={
-                listFilter === 'knowledge'
+                knowledgeOn
                   ? 'ghost notes-kind-filter active'
                   : 'ghost notes-kind-filter'
               }
               title={
-                listFilter === 'knowledge'
-                  ? 'Showing knowledge notes only — click to show all'
-                  : 'Show knowledge notes only'
+                knowledgeOn
+                  ? questionOn
+                    ? 'Knowledge included — click to hide knowledge notes'
+                    : 'Showing knowledge notes only — click to show all'
+                  : 'Show knowledge notes'
               }
-              aria-pressed={listFilter === 'knowledge'}
+              aria-pressed={knowledgeOn}
               aria-label={
-                listFilter === 'knowledge'
+                knowledgeOn
                   ? 'Knowledge filter on'
                   : 'Filter to knowledge notes'
               }
-              onClick={() => toggleFilter('knowledge')}
+              onClick={toggleKnowledge}
             >
               <IconKnowledge className="kind-icon" />
               <span>Knowledge</span>
@@ -121,38 +200,57 @@ export function DailyNotesView({
             <button
               type="button"
               className={
-                listFilter === 'question'
+                questionOn
                   ? 'ghost notes-kind-filter notes-question-filter active'
                   : 'ghost notes-kind-filter notes-question-filter'
               }
               title={
-                listFilter === 'question'
-                  ? 'Showing question notes only — click to show all'
-                  : 'Show question notes only'
+                questionOn
+                  ? knowledgeOn
+                    ? 'Questions included — click to hide question notes'
+                    : 'Showing question notes only — click to show all'
+                  : 'Show question notes'
               }
-              aria-pressed={listFilter === 'question'}
+              aria-pressed={questionOn}
               aria-label={
-                listFilter === 'question'
+                questionOn
                   ? 'Question filter on'
                   : 'Filter to question notes'
               }
-              onClick={() => toggleFilter('question')}
+              onClick={toggleQuestion}
             >
               <IconQuestion className="kind-icon" />
               <span>Question</span>
+            </button>
+            <button
+              type="button"
+              className={
+                neitherOn
+                  ? 'ghost notes-kind-filter notes-neither-filter active'
+                  : 'ghost notes-kind-filter notes-neither-filter'
+              }
+              title={
+                neitherOn
+                  ? 'Showing only daily and generic notes — click to show all'
+                  : 'Hide knowledge and question notes (daily + generic only)'
+              }
+              aria-pressed={neitherOn}
+              aria-label={
+                neitherOn
+                  ? 'Neither filter on'
+                  : 'Filter to daily and generic notes only'
+              }
+              onClick={toggleNeither}
+            >
+              <IconPage className="kind-icon" />
+              <span>Neither</span>
             </button>
           </div>
         </div>
       </div>
 
       {listed.length === 0 ? (
-        <p className="empty-hint">
-          {listFilter === 'knowledge'
-            ? 'No knowledge notes yet. Mark a note as knowledge from its editor.'
-            : listFilter === 'question'
-              ? 'No question notes yet. Mark a note as question from its editor.'
-              : 'No other Notes yet.'}
-        </p>
+        <p className="empty-hint">{emptyHintForFilter(listFilter)}</p>
       ) : (
         <ol className="notes-numbered-list" start={1}>
           {listed.map((n, index) => {

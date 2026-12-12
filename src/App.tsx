@@ -140,6 +140,7 @@ import {
   listPastDailyNotes,
   listTemiForProject,
   rollDailyNoteIfNeeded,
+  saveTodayDailyAsQuickNote,
   saveTodayDailyNoteBody,
   listTree,
   listUnassignedTreeProjects,
@@ -1308,6 +1309,15 @@ const handleRenameWorkspace = useCallback(
               navigate({ kind: 'note', id })
             }}
             onCreateNote={() => setDialog({ type: 'note', noteKind: 'daily' })}
+            onSaveAsQuickNote={() => {
+              const { quickNote, reason } = saveTodayDailyAsQuickNote()
+              refresh()
+              if (reason === 'empty' || !quickNote) {
+                showFlash('Write something in today’s Daily Note first')
+                return
+              }
+              showFlash('Saved as Quick Note — fresh Daily Note ready')
+            }}
           />
         )}
 

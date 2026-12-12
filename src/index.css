@@ -3267,6 +3267,19 @@ textarea {
   padding-left: 0;
 }
 
+.daily-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.15rem 0 0.55rem;
+}
+
+.notes-save-quick-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .notes-list-top {
   display: flex;
   flex-direction: column;
@@ -3338,6 +3351,16 @@ textarea {
   color: #8eabc4;
   border-color: color-mix(in srgb, #8eabc4 42%, var(--line));
   background: color-mix(in srgb, #8eabc4 12%, var(--paper-2));
+}
+
+.notes-neither-filter:hover {
+  border-color: color-mix(in srgb, var(--muted) 35%, var(--line));
+}
+
+.notes-neither-filter.active {
+  color: var(--ink-soft);
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
+  background: color-mix(in srgb, var(--muted) 10%, var(--paper-2));
 }
 
 .notes-daily-btn {

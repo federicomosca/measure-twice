@@ -13,6 +13,7 @@ import {
   parseItemType,
   parseTemaType,
 } from '../lib/itemType'
+import { formatNoteTitleNow } from '../lib/formatDate'
 import {
   dayOfLocalDateTime,
   normalizeOfficeArrivalInput,
@@ -1958,6 +1959,33 @@ export function saveTodayDailyNoteBody(body: string): {
   deleted: boolean
 } {
   return saveCalendarDailyNoteBody(todayLocalDay(), body)
+}
+
+/**
+ * Persist today’s Daily Note early as a Quick Note in the list, then open a
+ * fresh Daily Note shell for the rest of the day (before end-of-day roll).
+ * Empty dailies are not saved — returns reason `'empty'`.
+ */
+export function saveTodayDailyAsQuickNote(): {
+  quickNote: Note | null
+  daily: Note
+  reason?: 'empty'
+} {
+  const day = todayLocalDay()
+  const existing = findDailyNoteForDay(day)
+  if (!existing || calendarDailyBodyEmpty(existing.body)) {
+    return {
+      quickNote: null,
+      daily: makeEphemeralDailyNote(day),
+      reason: 'empty',
+    }
+  }
+  // Leave the calendar shell titles free for a new Daily Note today.
+  const quickNote = updateNote(existing.id, {
+    title: formatNoteTitleNow(),
+    kind: 'daily',
+  })
+  return { quickNote, daily: makeEphemeralDailyNote(day) }
 }
 
 /**
