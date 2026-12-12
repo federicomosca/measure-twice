@@ -527,6 +527,31 @@ export function IconKnowledge(props: IconProps) {
   )
 }
 
+/** Question flag on a note — circle with ? (outline). */
+export function IconQuestion(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle
+        cx="8"
+        cy="8"
+        r="6.15"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M6.15 6.05c0.15-1.15 1.05-1.85 2.05-1.85 1.15 0 2.05 0.75 2.05 1.9 0 0.85-0.45 1.35-1.2 1.8-0.55 0.35-0.85 0.65-0.85 1.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="11.55" r="0.7" fill="currentColor" />
+    </Svg>
+  )
+}
+
 /** Daily Note — Federico’s dog-ear page (quicknote-icon-user.png) */
 export function IconPenLine(props: IconProps) {
   return (

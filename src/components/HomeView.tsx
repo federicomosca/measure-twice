@@ -30,7 +30,7 @@ const FEATURES: Array<{ title: string; body: string }> = [
   },
   {
     title: 'Notes, Learn & Calendar',
-    body: 'Daily and free notes (with knowledge flag), editable Learn copies from items, and Tema due dates.',
+    body: 'Daily and free notes (knowledge / question flags), Learn copies from knowledge notes or items, and Tema due dates.',
   },
   {
     title: 'Workspaces & vault',

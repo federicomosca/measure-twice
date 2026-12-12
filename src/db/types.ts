@@ -161,9 +161,10 @@ export type Item = {
 
 /**
  * daily = ordinary Notes (incl. calendar Daily Notes when they have content);
- * knowledge = note flagged as knowledge (still listed on Notes, highlighted).
+ * knowledge = note flagged as knowledge (still listed on Notes, highlighted);
+ * question = note flagged as question (XOR with knowledge).
  */
-export type NoteKind = 'daily' | 'knowledge'
+export type NoteKind = 'daily' | 'knowledge' | 'question'
 
 export type Note = {
   id: string
