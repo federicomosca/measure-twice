@@ -20,6 +20,8 @@ export function navTitle(sel: NavSelection): string {
   switch (sel.kind) {
     case 'home':
       return 'Home'
+    case 'updates':
+      return 'Updates'
     case 'schematic':
       return 'Pickup'
     case 'pipeline':

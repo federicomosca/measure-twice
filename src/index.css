@@ -1331,6 +1331,41 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   color: var(--ink);
 }
 
+.sal-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.sal-history-list {
+  padding-left: 0;
+}
+
+.sal-history-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.sal-history-row .sal-history-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.sal-history-row .sal-history-delete {
+  flex: 0 0 auto;
+  width: auto;
+  opacity: 0.55;
+}
+
+.sal-history-row .sal-history-delete:hover {
+  opacity: 1;
+}
+
 .account-list-card {
   --account-color: var(--accent);
   display: flex;
@@ -2593,7 +2628,7 @@ h2 {
   color: var(--ink-soft);
 }
 
-/* Home updates log — plain chronological list (same CHANGELOG as What’s new) */
+/* Home updates teaser + dedicated Updates page list */
 .home-updates {
   max-width: 40rem;
   margin: 0 0 1.15rem;
@@ -2606,6 +2641,28 @@ h2 {
   letter-spacing: 0.04em;
   color: var(--muted);
   font-weight: 600;
+}
+
+.home-updates-teaser {
+  margin: 0 0 0.55rem;
+  line-height: 1.4;
+}
+
+.home-updates-open {
+  margin: 0;
+}
+
+.updates-pane .updates-page-list {
+  max-width: 40rem;
+  margin-top: 0.35rem;
+}
+
+.updates-version-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .home-updates-list {

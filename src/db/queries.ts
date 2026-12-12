@@ -1458,6 +1458,13 @@ export function updateSal(
   return getSal(id)!
 }
 
+/** Delete a SAL day row (cascades sal_entries). */
+export function deleteSal(id: string): void {
+  if (!getSal(id)) throw new Error('SAL not found')
+  getDatabase().run(`DELETE FROM sals WHERE id = :id`, { ':id': id })
+  persistDatabase()
+}
+
 function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
   const phase = salPhaseFlags(
     resolveSalPhase({
