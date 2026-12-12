@@ -114,7 +114,7 @@ const EN = {
     'Open to-do items across projects, grouped by Tema — Hot projects first when flagged.',
   'home.feature.pipeline.title': 'Pipeline',
   'home.feature.pipeline.body':
-    'Board of Temi in Think, DEV, and UAT — drag between columns to change stage.',
+    'Board of Temi in Think, DEV, and UAT — change stage on the Tema page.',
   'home.feature.sal.title': 'SAL',
   'home.feature.sal.body':
     'Daily status for projects: Hot, online/offline, phase (when the project type enables it), and notes for the day.',
@@ -247,7 +247,7 @@ const IT: Record<MessageKey, string> = {
     'Item to-do aperti tra i progetti, raggruppati per Tema — progetti Hot in cima se segnalati.',
   'home.feature.pipeline.title': 'Pipeline',
   'home.feature.pipeline.body':
-    'Board dei Temi in Think, DEV e UAT — trascina tra le colonne per cambiare stage.',
+    'Board dei Temi in Think, DEV e UAT — cambia stage dalla pagina Tema.',
   'home.feature.sal.title': 'SAL',
   'home.feature.sal.body':
     'Stato giornaliero dei progetti: Hot, online/offline, fase (se il tipo di progetto la abilita) e note del giorno.',

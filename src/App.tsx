@@ -1202,12 +1202,6 @@ const handleRenameWorkspace = useCallback(
             unassignedProjects={unassignedProjects}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
-            onMoveTemaStage={(temaId, stage) => {
-              const tema = getTema(temaId)
-              if (!tema || tema.stage === stage) return
-              updateTema(temaId, { stage })
-              refresh()
-            }}
           />
         )}
 
