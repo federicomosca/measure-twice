@@ -17,6 +17,15 @@ export function defaultOfficeArrival(date = new Date()): string {
 }
 
 /**
+ * Local Monday–Friday (office days). Weekend = Saturday/Sunday.
+ * Used to gate the first-open arrival prompt (Calendar can still set weekends).
+ */
+export function isWeekdayLocal(date = new Date()): boolean {
+  const dow = date.getDay() // 0 = Sunday … 6 = Saturday
+  return dow >= 1 && dow <= 5
+}
+
+/**
  * Parse office / wall-clock local datetime (no TZ conversion).
  * Date-only values use local midnight.
  */

@@ -6,6 +6,11 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## Unreleased
+
+- **Improved** Office arrival prompt only on weekdays (Mon–Fri); Calendar can still set weekends.
+- **Improved** Sidebar Hot group: projects with open todos stay on top; Hot with zero todos sinks to the bottom.
+
 ## 0.1.12 — 2026-12-11
 
 GitHub repo rename to `measure-twice`; updater endpoints and release URLs follow.

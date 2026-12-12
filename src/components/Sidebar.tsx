@@ -122,6 +122,25 @@ function collectProjectTreeIds(projects: FlatProject[]): string[] {
   return ids
 }
 
+/** Open todos under Temi or Quick Items — drives Hot group ordering. */
+function projectHasOpenTodos(project: FlatProject): boolean {
+  if (project.looseItems.some((item) => item.status === 'todo')) return true
+  return project.temi.some((tema) =>
+    tema.items.some((item) => item.status === 'todo'),
+  )
+}
+
+/**
+ * Hot sidebar order: projects with ≥1 todo first (manual hot_sort_order),
+ * then Hot with zero todos at the bottom of the Hot group.
+ */
+function compareHotSidebarProjects(a: FlatProject, b: FlatProject): number {
+  const aOpen = projectHasOpenTodos(a)
+  const bOpen = projectHasOpenTodos(b)
+  if (aOpen !== bOpen) return aOpen ? -1 : 1
+  return compareHotProjects(a, b)
+}
+
 function readPayload(e: DragEvent): DragPayload | null {
   try {
     const raw =
@@ -399,7 +418,7 @@ export function Sidebar({
     () =>
       allProjects
         .filter((project) => project.hot)
-        .sort(compareHotProjects),
+        .sort(compareHotSidebarProjects),
     [allProjects],
   )
   /** Hot projects live only under Hot (one row each), not again under Account. */
