@@ -23,6 +23,34 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.4',
+    date: '2026-12-12',
+    summary:
+      'Batch Dec 12-f: 3×3 Home grid, workspace entity config, no Templates / Mixed.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Workspace settings Project / Tema / Item entity config (stages, types, statuses, due dates, Tema priority).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Restore 3×3 Home shortcuts grid; disabled tiles stay visible (grey); icon size pre-2×.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Logo → Home; brand chrome: workspace picklist | workspace settings | app Settings.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Projects list Hot badge red; project tiles transparent like Account.',
+      },
+      {
+        kind: 'fix',
+        text: 'Removed Templates page and project Type model; no Mixed Tema type.',
+      },
+    ],
+  },
+  {
     version: '1.0.3',
     date: '2026-12-12',
     summary:

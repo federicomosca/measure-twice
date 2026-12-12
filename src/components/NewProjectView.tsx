@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../db/types'
 import { useI18n } from '../hooks/useI18n'
-import {
-  projectTypeLabel,
-  type ProjectTypeDef,
-} from '../lib/projectTypes'
 import { IconPlus, IconProject } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 
 type Props = {
   accounts: Account[]
-  typeDefs: ProjectTypeDef[]
   /** Prefill when opened from an Account page. */
   initialAccountId?: string
   /** When false, hide Account picker (workspace accounts off). */
@@ -20,17 +15,15 @@ type Props = {
   onCreate: (input: {
     name: string
     accountId: string | null
-    projectType: string
   }) => void
 }
 
 /**
- * Dedicated create-project page — name, optional Account, type, Create.
- * Account is optional (solo / no-accounts workspaces).
+ * Dedicated create-project page — name, optional Account, Create.
+ * No Type / Templates (workspace entity config owns stages/types/statuses).
  */
 export function NewProjectView({
   accounts,
-  typeDefs,
   initialAccountId = '',
   accountsEnabled = true,
   onBack,
@@ -41,9 +34,6 @@ export function NewProjectView({
   const [name, setName] = useState('')
   const [accountId, setAccountId] = useState(
     accountsEnabled ? initialAccountId : '',
-  )
-  const [projectType, setProjectType] = useState(
-    () => typeDefs[0]?.id ?? 'software_dev',
   )
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -59,7 +49,6 @@ export function NewProjectView({
       name: name.trim(),
       accountId:
         accountsEnabled && accountId.trim() ? accountId.trim() : null,
-      projectType,
     })
   }
 
@@ -118,21 +107,6 @@ export function NewProjectView({
               if (e.key === 'Escape') onBack()
             }}
           />
-        </label>
-
-        <label className="summary-field">
-          <span>{t('project.type')}</span>
-          <select
-            value={projectType}
-            aria-label={t('project.type')}
-            onChange={(e) => setProjectType(e.target.value)}
-          >
-            {typeDefs.map((def) => (
-              <option key={def.id} value={def.id}>
-                {projectTypeLabel(def, def.id)}
-              </option>
-            ))}
-          </select>
         </label>
 
         <div className="new-project-actions">

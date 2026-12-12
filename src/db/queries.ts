@@ -21,6 +21,13 @@ import {
   type ProjectConfig,
 } from '../lib/projectConfig'
 import {
+  defaultWorkspaceEntityConfig,
+  parseWorkspaceEntityConfig,
+  projectConfigFromEntity,
+  serializeWorkspaceEntityConfig,
+  type WorkspaceEntityConfig,
+} from '../lib/workspaceEntityConfig'
+import {
   DEFAULT_PROJECT_TYPES,
   parseProjectTypeId,
   projectTypeLabel,
@@ -117,9 +124,44 @@ function mapProject(r: Record<string, SqlValue>): Project {
   }
 }
 
-/** Resolved editable config for a project (template snapshot). */
+/**
+ * Resolved config for a project — workspace entity config wins
+ * (Templates model removed). Falls back to the project snapshot.
+ */
 export function getProjectConfig(project: Project): ProjectConfig {
+  const entity = getWorkspaceEntityConfig()
+  if (entity) return projectConfigFromEntity(entity)
   return parseProjectConfig(project.config_json, project.project_type)
+}
+
+/** Workspace-scoped Project / Tema / Item entity config. */
+export function getWorkspaceEntityConfig(): WorkspaceEntityConfig {
+  const settings = getWorkspaceSettings()
+  return parseWorkspaceEntityConfig(settings.entity_config_json)
+}
+
+/** Patch workspace entity config and persist. */
+export function updateWorkspaceEntityConfig(
+  patch: Partial<WorkspaceEntityConfig>,
+): WorkspaceEntityConfig {
+  const current = getWorkspaceEntityConfig()
+  const next: WorkspaceEntityConfig = {
+    ...current,
+    ...patch,
+    dimensions: {
+      ...current.dimensions,
+      ...(patch.dimensions ?? {}),
+      type: true,
+      status: true,
+    },
+    item_types: (patch.item_types ?? current.item_types).filter(
+      (t) => t.id !== 'mixed',
+    ),
+  }
+  updateWorkspaceSettings({
+    entity_config_json: serializeWorkspaceEntityConfig(next),
+  })
+  return next
 }
 
 function mapEntityLink(r: Record<string, SqlValue>): EntityLink {
@@ -212,6 +254,7 @@ function mapTema(r: Record<string, SqlValue>): Tema {
     notes: String(r.notes ?? ''),
     stage: mapStage(r.stage),
     tema_type: parseTemaType(r.tema_type),
+    priority: intToPriority(Number(r.priority ?? 2)),
     due_at: mapDueDay(r.due_at),
     created_at,
     updated_at: updated,
@@ -464,20 +507,16 @@ export function createProject(input: {
   if (accountId && !getAccount(accountId)) {
     throw new Error('Account not found')
   }
-  // Workspace default template when caller did not pin type/config.
-  let fromTemplate: ProjectTemplate | null = null
-  if (!input.project_type?.trim() && !input.config_json?.trim()) {
-    const tplId = getWorkspaceSettings().default_project_template_id
-    if (tplId) fromTemplate = getProjectTemplate(tplId)
-  }
   const project_type = parseProjectTypeId(
-    input.project_type || fromTemplate?.project_type,
+    input.project_type,
     'software_dev',
   )
+  // Snapshot workspace entity config onto the project row for dump compat.
   const config_json =
     input.config_json?.trim() ||
-    fromTemplate?.config_json?.trim() ||
-    serializeProjectConfig(defaultConfigForType(project_type))
+    serializeProjectConfig(
+      projectConfigFromEntity(getWorkspaceEntityConfig()),
+    )
   db.run(
     `INSERT INTO projects (
       id, account_id, name, summary, start_date, end_date, gitlab_url,
@@ -509,20 +548,22 @@ export function createTema(
   stage: TemaStage | null = 'think',
   due_at: string | null = null,
   tema_type: TemaType | null = null,
+  priority: ItemPriority = 2,
 ): Tema {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, due_at, created_at, updated_at)
-     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :due_at, :created_at, :updated_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, priority, due_at, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :priority, :due_at, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
       ':title': title.trim(),
       ':notes': notes,
       ':stage': stage,
-      ':tema_type': tema_type,
+      ':tema_type': tema_type === 'mixed' ? null : tema_type,
+      ':priority': priorityToInt(priority),
       ':due_at': due_at,
       ':created_at': created_at,
       ':updated_at': created_at,
@@ -534,11 +575,14 @@ export function createTema(
 
 export function updateTema(
   id: string,
-  patch: Partial<Pick<Tema, 'title' | 'notes' | 'stage' | 'tema_type' | 'due_at'>>,
+  patch: Partial<
+    Pick<Tema, 'title' | 'notes' | 'stage' | 'tema_type' | 'due_at' | 'priority'>
+  >,
 ): Tema {
   const current = getTema(id)
   if (!current) throw new Error('Tema not found')
   const next = { ...current, ...patch, updated_at: nowIso() }
+  if (next.tema_type === 'mixed') next.tema_type = null
   const due =
     next.due_at && /^\d{4}-\d{2}-\d{2}/.test(next.due_at)
       ? next.due_at.slice(0, 10)
@@ -546,50 +590,20 @@ export function updateTema(
   next.due_at = due
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, priority = :priority, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
       ':notes': next.notes,
       ':stage': next.stage,
       ':tema_type': next.tema_type,
+      ':priority': priorityToInt(next.priority),
       ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },
   )
   persistDatabase()
-  // Setting a concrete type while children already diverge → Mixed.
-  if (patch.tema_type != null && patch.tema_type !== 'mixed') {
-    markTemaMixedIfItemsDiverge(id)
-  }
   return getTema(id)!
-}
-
-/**
- * If Tema has a non-Mixed type and any child item type differs, set Tema → Mixed.
- * Unset item types do not count as divergence.
- */
-function markTemaMixedIfItemsDiverge(temaId: string): void {
-  const tema = getTema(temaId)
-  if (!tema?.tema_type || tema.tema_type === 'mixed') return
-  const rows = allRows(
-    `SELECT item_type FROM items
-     WHERE tema_id = :id AND item_type IS NOT NULL AND item_type != ''`,
-    { ':id': temaId },
-  )
-  for (const r of rows) {
-    const t = parseItemType(r.item_type)
-    if (t && t !== tema.tema_type) {
-      const db = getDatabase()
-      const updated_at = nowIso()
-      db.run(
-        `UPDATE temi SET tema_type = 'mixed', updated_at = :updated_at WHERE id = :id`,
-        { ':id': temaId, ':updated_at': updated_at },
-      )
-      persistDatabase()
-      return
-    }
-  }
 }
 
 /** Delete tema and its items (time entries cascade). */
@@ -622,20 +636,28 @@ export function createItem(input: {
   status?: ItemStatus
   item_type?: ItemType | null
   crm_artifact?: CrmArtifact | null
+  priority?: ItemPriority
   source_item_id?: string | null
 }): Item {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
   const temaId = input.tema_id ?? null
+  const tema = temaId ? getTema(temaId) : null
+  const entity = getWorkspaceEntityConfig()
   let itemType: ItemType | null
   if (input.item_type !== undefined) {
     itemType = input.item_type
-  } else if (temaId) {
-    const tema = getTema(temaId)
-    itemType = defaultItemTypeForTema(tema?.tema_type)
+  } else if (tema) {
+    itemType = defaultItemTypeForTema(tema.tema_type)
   } else {
     itemType = null
+  }
+  let priority: ItemPriority = 2
+  if (input.priority !== undefined) {
+    priority = input.priority
+  } else if (tema && entity.tema_priority) {
+    priority = tema.priority
   }
   db.run(
     `INSERT INTO items (
@@ -643,7 +665,7 @@ export function createItem(input: {
       item_type, crm_artifact, priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, :crm_artifact, 2, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :item_type, :crm_artifact, :priority, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -654,6 +676,7 @@ export function createItem(input: {
       ':status': input.status ?? 'todo',
       ':item_type': itemType,
       ':crm_artifact': input.crm_artifact ?? null,
+      ':priority': priorityToInt(priority),
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
       ':created_at': created_at,
@@ -661,7 +684,6 @@ export function createItem(input: {
     },
   )
   persistDatabase()
-  if (temaId) markTemaMixedIfItemsDiverge(temaId)
   return getItem(id)!
 }
 
@@ -702,7 +724,6 @@ export function updateItem(
     next.end_at = null
   }
 
-  const prevTemaId = current.tema_id
   const db = getDatabase()
   db.run(
     `UPDATE items SET
@@ -732,15 +753,6 @@ export function updateItem(
     },
   )
   persistDatabase()
-  if (
-    patch.item_type !== undefined ||
-    patch.tema_id !== undefined
-  ) {
-    if (next.tema_id) markTemaMixedIfItemsDiverge(next.tema_id)
-    if (prevTemaId && prevTemaId !== next.tema_id) {
-      markTemaMixedIfItemsDiverge(prevTemaId)
-    }
-  }
   return getItem(id)!
 }
 
@@ -970,6 +982,9 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   nav_learn: true,
   nav_accounts: true,
   nav_calendar: true,
+  entity_config_json: serializeWorkspaceEntityConfig(
+    defaultWorkspaceEntityConfig(),
+  ),
 }
 
 function mapWorkspaceSettings(
@@ -977,6 +992,7 @@ function mapWorkspaceSettings(
 ): WorkspaceSettings {
   if (!r) return { ...DEFAULT_WORKSPACE_SETTINGS }
   const tplRaw = r.default_project_template_id
+  const entityRaw = String(r.entity_config_json ?? '').trim()
   return {
     show_time_tracking: bool(Number(r.show_time_tracking ?? 1)),
     accounts_enabled: bool(Number(r.accounts_enabled ?? 1)),
@@ -989,6 +1005,8 @@ function mapWorkspaceSettings(
     nav_learn: bool(Number(r.nav_learn ?? 1)),
     nav_accounts: bool(Number(r.nav_accounts ?? 1)),
     nav_calendar: bool(Number(r.nav_calendar ?? 1)),
+    entity_config_json:
+      entityRaw || DEFAULT_WORKSPACE_SETTINGS.entity_config_json,
   }
 }
 
@@ -997,13 +1015,25 @@ export function getWorkspaceSettings(): WorkspaceSettings {
   try {
     const row = oneRow(
       `SELECT show_time_tracking, accounts_enabled, default_project_template_id,
-              nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar
+              nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar,
+              entity_config_json
        FROM workspace_settings WHERE id = 1`,
       {},
     )
     if (row) return mapWorkspaceSettings(row)
   } catch {
-    /* table missing — fall through */
+    /* table missing or column missing — try without entity_config_json */
+    try {
+      const row = oneRow(
+        `SELECT show_time_tracking, accounts_enabled, default_project_template_id,
+                nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar
+         FROM workspace_settings WHERE id = 1`,
+        {},
+      )
+      if (row) return mapWorkspaceSettings(row)
+    } catch {
+      /* fall through */
+    }
   }
   return { ...DEFAULT_WORKSPACE_SETTINGS }
 }
@@ -1024,14 +1054,21 @@ export function updateWorkspaceSettings(
     }
     next.default_project_template_id = id
   }
+  if (patch.entity_config_json !== undefined) {
+    next.entity_config_json =
+      patch.entity_config_json.trim() ||
+      DEFAULT_WORKSPACE_SETTINGS.entity_config_json
+  }
   const db = getDatabase()
   db.run(
     `INSERT INTO workspace_settings (
       id, show_time_tracking, accounts_enabled, default_project_template_id,
-      nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar
+      nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar,
+      entity_config_json
     ) VALUES (
       1, :show_time_tracking, :accounts_enabled, :default_project_template_id,
-      :nav_pipeline, :nav_time, :nav_learn, :nav_accounts, :nav_calendar
+      :nav_pipeline, :nav_time, :nav_learn, :nav_accounts, :nav_calendar,
+      :entity_config_json
     )
     ON CONFLICT(id) DO UPDATE SET
       show_time_tracking = excluded.show_time_tracking,
@@ -1041,7 +1078,8 @@ export function updateWorkspaceSettings(
       nav_time = excluded.nav_time,
       nav_learn = excluded.nav_learn,
       nav_accounts = excluded.nav_accounts,
-      nav_calendar = excluded.nav_calendar`,
+      nav_calendar = excluded.nav_calendar,
+      entity_config_json = excluded.entity_config_json`,
     {
       ':show_time_tracking': next.show_time_tracking ? 1 : 0,
       ':accounts_enabled': next.accounts_enabled ? 1 : 0,
@@ -1051,6 +1089,7 @@ export function updateWorkspaceSettings(
       ':nav_learn': next.nav_learn ? 1 : 0,
       ':nav_accounts': next.nav_accounts ? 1 : 0,
       ':nav_calendar': next.nav_calendar ? 1 : 0,
+      ':entity_config_json': next.entity_config_json,
     },
   )
   persistDatabase()
@@ -1303,7 +1342,6 @@ export function moveItem(
     }
   }
   if (item.project_id === projectId && item.tema_id === temaId) return item
-  const prevTemaId = item.tema_id
   const db = getDatabase()
   db.run(
     `UPDATE items SET project_id = :project_id, tema_id = :tema_id, updated_at = :updated_at WHERE id = :id`,
@@ -1315,10 +1353,6 @@ export function moveItem(
     },
   )
   persistDatabase()
-  if (temaId) markTemaMixedIfItemsDiverge(temaId)
-  if (prevTemaId && prevTemaId !== temaId) {
-    markTemaMixedIfItemsDiverge(prevTemaId)
-  }
   return getItem(itemId)!
 }
 

@@ -6,6 +6,16 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.0.4 — 2026-12-12
+
+Batch Dec 12-f: 3×3 Home grid, workspace entity config, no Templates / Mixed.
+
+- **New** Workspace settings **Project / Tema / Item** entity config (stages, types, statuses, due dates, Tema priority).
+- **Improved** Restore **3×3** Home shortcuts grid; disabled tiles stay visible (grey, non-clickable); icon size pre-2×.
+- **Improved** Logo → Home; brand chrome: workspace picklist | workspace settings | app Settings.
+- **Removed** Templates page and project Type/Templates model; no Mixed Tema type.
+- **Improved** Projects list Hot badge red; project tiles transparent like Account; hide Account on project when Accounts off.
+
 ## 1.0.3 — 2026-12-12
 
 Batch Dec 12-e: Templates page, vertical nav rail, SAL Think, English-only UI.

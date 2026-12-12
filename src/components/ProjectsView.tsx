@@ -86,10 +86,12 @@ export function ProjectsListView({
                 onClick={() => onOpen(project.id)}
               >
                 {project.hot ? (
-                  <IconHotFlame
-                    className="kind-icon projects-tile-hot-icon"
-                    title="Hot"
-                  />
+                  <span className="projects-tile-hot" title="Hot">
+                    <IconHotFlame
+                      className="kind-icon projects-tile-hot-icon"
+                      title="Hot"
+                    />
+                  </span>
                 ) : (
                   <IconProject className="kind-icon" />
                 )}

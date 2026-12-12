@@ -58,10 +58,12 @@ CREATE TABLE IF NOT EXISTS temi (
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
-  /** Stage id from project template (builtin or custom). */
+  /** Stage id from workspace entity config (builtin or custom). */
   stage TEXT,
-  /** Type id from project template, or mixed. */
+  /** Type id from workspace entity config (no Mixed in UI). */
   tema_type TEXT,
+  /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
+  priority INTEGER NOT NULL DEFAULT 2,
   /** Local calendar day YYYY-MM-DD when set. */
   due_at TEXT,
   created_at TEXT NOT NULL,
@@ -232,7 +234,7 @@ CREATE INDEX IF NOT EXISTS idx_note_documents_note
 
 /**
  * Per-vault workspace settings (single row id=1).
- * Time-track / accounts / additional nav toggles + default project template.
+ * Time-track / accounts / additional nav toggles + entity config JSON.
  */
 CREATE TABLE IF NOT EXISTS workspace_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -243,6 +245,7 @@ CREATE TABLE IF NOT EXISTS workspace_settings (
   nav_time INTEGER NOT NULL DEFAULT 1,
   nav_learn INTEGER NOT NULL DEFAULT 1,
   nav_accounts INTEGER NOT NULL DEFAULT 1,
-  nav_calendar INTEGER NOT NULL DEFAULT 1
+  nav_calendar INTEGER NOT NULL DEFAULT 1,
+  entity_config_json TEXT NOT NULL DEFAULT ''
 );
 `

@@ -39,8 +39,6 @@ export function navTitle(sel: NavSelection): string {
       return t('nav.settings', lang)
     case 'workspace-settings':
       return t('workspaces.settings', lang)
-    case 'templates':
-      return t('nav.templates', lang)
     case 'workspaces':
       return t('nav.workspaces', lang)
     case 'notes':
