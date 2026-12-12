@@ -1512,6 +1512,9 @@ const handleRenameWorkspace = useCallback(
           <NoteEditorView
             note={getNote(selection.id)!}
             focusBody={noteFocusBody}
+            tick={tick}
+            onFlash={showFlash}
+            onDocsChanged={refresh}
             onBack={() => {
               setNoteFocusBody(false)
               goBack(() => replaceNav({ kind: 'notes' }))

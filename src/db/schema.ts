@@ -214,6 +214,22 @@ CREATE INDEX IF NOT EXISTS idx_project_documents_project
   ON project_documents(project_id);
 
 /**
+ * Documents imported into a note — bytes stay in the local vault only.
+ */
+CREATE TABLE IF NOT EXISTS note_documents (
+  id TEXT PRIMARY KEY,
+  note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+  content_b64 TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_note_documents_note
+  ON note_documents(note_id);
+
+/**
  * Per-vault workspace settings (single row id=1).
  * Time-track / accounts / additional nav toggles + default project template.
  */

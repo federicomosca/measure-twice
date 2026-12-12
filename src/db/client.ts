@@ -134,6 +134,7 @@ function migrateSchema(database: Database): void {
   }
   ensureProjectAccountOptional(database)
   ensureEntityLinksAndDocuments(database)
+  ensureNoteDocuments(database)
   migrateGitlabUrlToEntityLinks(database)
   ensureProjectHotSortOrder(database)
   try {
@@ -664,6 +665,29 @@ function ensureEntityLinksAndDocuments(database: Database): void {
     database.run(`
       CREATE INDEX IF NOT EXISTS idx_project_documents_project
         ON project_documents(project_id)
+    `)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Documents imported into notes (also in SCHEMA_SQL). */
+function ensureNoteDocuments(database: Database): void {
+  try {
+    database.run(`
+      CREATE TABLE IF NOT EXISTS note_documents (
+        id TEXT PRIMARY KEY,
+        note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+        content_b64 TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    `)
+    database.run(`
+      CREATE INDEX IF NOT EXISTS idx_note_documents_note
+        ON note_documents(note_id)
     `)
   } catch {
     /* ignore */
