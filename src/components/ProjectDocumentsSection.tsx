@@ -6,6 +6,7 @@ import {
   MAX_PROJECT_DOCUMENT_BYTES,
 } from '../db/queries'
 import type { ProjectDocument } from '../db/types'
+import { isDesktopApp, openVaultDocument } from '../db/desktopStore'
 import { IconPlus, IconTrash } from './KindIcons'
 
 type Props = {
@@ -37,6 +38,7 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes
 }
 
+/** Browser fallback: download the vault blob (desktop uses shell open). */
 function downloadDocument(doc: ProjectDocument): void {
   const bytes = base64ToBytes(doc.content_b64)
   const copy = new Uint8Array(bytes.byteLength)
@@ -48,8 +50,35 @@ function downloadDocument(doc: ProjectDocument): void {
   const a = document.createElement('a')
   a.href = url
   a.download = doc.name || 'document'
+  a.rel = 'noopener'
+  document.body.appendChild(a)
   a.click()
+  a.remove()
   URL.revokeObjectURL(url)
+}
+
+async function openDocument(
+  doc: ProjectDocument,
+  onFlash?: (message: string) => void,
+): Promise<void> {
+  if (!doc.content_b64.trim()) {
+    onFlash?.('Document has no content')
+    return
+  }
+  if (!isDesktopApp()) {
+    downloadDocument(doc)
+    return
+  }
+  try {
+    await openVaultDocument({
+      filename: doc.name,
+      contentB64: doc.content_b64,
+      docId: doc.id,
+    })
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    onFlash?.(detail || 'Could not open document')
+  }
 }
 
 /** Import local files into a project — content stays in the vault (no cloud). */
@@ -145,8 +174,8 @@ export function ProjectDocumentsSection({
               <button
                 type="button"
                 className="project-doc-open"
-                onClick={() => downloadDocument(doc)}
-                title="Open / download"
+                onClick={() => void openDocument(doc, onFlash)}
+                title="Open with default app"
               >
                 <strong>{doc.name}</strong>
                 <span className="muted small">{formatSize(doc.size_bytes)}</span>

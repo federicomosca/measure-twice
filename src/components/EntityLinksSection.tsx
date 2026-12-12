@@ -43,10 +43,11 @@ async function openLocalPath(
     return
   }
   try {
+    // Desktop: open folder / reveal file in Windows File Explorer (shell).
     await revealInFolder(trimmed)
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err)
-    onFlash?.(detail || 'Could not open path')
+    onFlash?.(detail || 'Could not open path in Explorer')
   }
 }
 
@@ -160,6 +161,7 @@ function LinkRows({
                   <button
                     type="button"
                     className="ghost tiny"
+                    title="Open in File Explorer"
                     onClick={() => void openLocalPath(row.value, onFlash)}
                   >
                     Open

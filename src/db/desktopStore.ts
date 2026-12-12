@@ -112,15 +112,69 @@ export async function saveExportFile(
   }
 }
 
+/** Normalize a pasted local path before shell/Explorer open. */
+export function normalizeLocalPath(raw: string): string {
+  let s = raw.trim()
+  if (
+    (s.startsWith('"') && s.endsWith('"')) ||
+    (s.startsWith("'") && s.endsWith("'"))
+  ) {
+    s = s.slice(1, -1).trim()
+  }
+  if (s.toLowerCase().startsWith('file:')) {
+    try {
+      const url = new URL(s)
+      // URL.pathname is percent-decoded; on Windows leading /C:/ → C:/
+      s = decodeURIComponent(url.pathname)
+      if (/^\/[A-Za-z]:\//.test(s)) s = s.slice(1)
+      if (url.hostname) s = `\\\\${url.hostname}${s.replace(/\//g, '\\')}`
+    } catch {
+      // keep trimmed input
+    }
+  }
+  return s
+}
+
 /** Reveal a file or folder in Explorer / Finder. No-op in browser. Throws on failure. */
 export async function revealInFolder(path: string): Promise<void> {
-  if (!isDesktopApp() || !path.trim()) return
+  const normalized = normalizeLocalPath(path)
+  if (!isDesktopApp() || !normalized) return
   try {
-    await invokeDesktop('reveal_path', { path })
+    await invokeDesktop('reveal_path', { path: normalized })
   } catch (err) {
     console.error('MTCO: failed to reveal path', err)
     void logDesktopError('reveal_path', err)
     throw err instanceof Error ? err : new Error('Failed to open path')
+  }
+}
+
+/**
+ * Write a vault-stored document to AppData cache and open it with the OS
+ * default app. Returns the absolute path. Browser: throws.
+ */
+export async function openVaultDocument(input: {
+  filename: string
+  contentB64: string
+  docId?: string
+}): Promise<string> {
+  if (!isDesktopApp()) {
+    throw new Error('Desktop document open unavailable in browser')
+  }
+  const filename = input.filename.trim() || 'document'
+  const contentB64 = input.contentB64.trim()
+  if (!contentB64) {
+    throw new Error('Empty document content')
+  }
+  try {
+    return await invokeDesktop<string>('open_vault_document', {
+      filename,
+      contentB64,
+      docId: input.docId?.trim() || null,
+    })
+  } catch (err) {
+    console.error('MTCO: failed to open vault document', err)
+    void logDesktopError('open_vault_document', err)
+    throw err instanceof Error ? err : new Error('Failed to open document')
   }
 }
 
