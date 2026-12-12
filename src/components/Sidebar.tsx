@@ -790,48 +790,63 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-toolbar">
-        <span className="sidebar-label">{t('project.sidebarLabel')}</span>
-        <div className="toolbar-actions">
-          <button
-            type="button"
-            className="ghost tiny-icon"
-            onClick={collapseAll}
-            title="Collapse all"
-            aria-label="Collapse all"
-          >
-            <IconCollapse className="toolbar-icon" />
-          </button>
-          <button
-            type="button"
-            className="ghost tiny-icon"
-            onClick={expandAll}
-            title="Expand all"
-            aria-label="Expand all"
-          >
-            <IconExpand className="toolbar-icon" />
-          </button>
-          <button
-            type="button"
-            className={`ghost add-action sidebar-add-project${
-              selection.kind === 'new-project' ? ' active' : ''
-            }`}
-            onClick={() => onCreateProject()}
-            title={t('project.new')}
-            aria-label={t('project.new')}
-          >
-            <IconPlus className="toolbar-icon" />
-            <span>{t('project.add')}</span>
-          </button>
+        <div className="sidebar-toolbar-row">
+          <span className="sidebar-label">{t('project.sidebarLabel')}</span>
+          <div className="toolbar-actions">
+            <button
+              type="button"
+              className="ghost tiny-icon"
+              onClick={collapseAll}
+              title="Collapse all"
+              aria-label="Collapse all"
+            >
+              <IconCollapse className="toolbar-icon" />
+            </button>
+            <button
+              type="button"
+              className="ghost tiny-icon"
+              onClick={expandAll}
+              title="Expand all"
+              aria-label="Expand all"
+            >
+              <IconExpand className="toolbar-icon" />
+            </button>
+          </div>
         </div>
+        {/* Always visible — not gated by accounts / additional nav. */}
+        <button
+          type="button"
+          className={`ghost add-action sidebar-add-project${
+            selection.kind === 'new-project' ? ' active' : ''
+          }`}
+          onClick={() => onCreateProject()}
+          title={t('project.new')}
+          aria-label={t('project.new')}
+        >
+          <IconPlus className="toolbar-icon" />
+          <span>{t('project.add')}</span>
+        </button>
       </div>
 
       <nav className="tree">
         {projects.length === 0 && (
-          <p className="empty-hint">
-            {accountsEnabled
-              ? t('project.emptyHint')
-              : t('project.emptyHintNoAccount')}
-          </p>
+          <div className="sidebar-empty-projects">
+            <p className="empty-hint">
+              {accountsEnabled
+                ? t('project.emptyHint')
+                : t('project.emptyHintNoAccount')}
+            </p>
+            <button
+              type="button"
+              className="ghost add-action sidebar-add-project sidebar-add-project-empty"
+              onClick={() => onCreateProject()}
+              title={t('project.new')}
+              aria-label={t('project.new')}
+            >
+              <IconPlus className="toolbar-icon" />
+              <span>{t('project.add')}</span>
+            </button>
+          </div>
         )}
         {hotProjects.length > 0 && (
           <div className="tree-account-group tree-hot-group">

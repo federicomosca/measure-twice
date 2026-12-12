@@ -54,8 +54,8 @@ const EN = {
   'project.create': 'Create project',
   'project.add': 'Project',
   'project.sidebarLabel': 'Projects',
-  'project.emptyHint': 'No projects yet. Use + Project to create one.',
-  'project.emptyHintNoAccount': 'No projects yet. Use + Project to create one.',
+  'project.emptyHint': 'No projects yet. Create one below.',
+  'project.emptyHintNoAccount': 'No projects yet. Create one below.',
 
   // Settings
   'settings.title': 'Settings',
@@ -228,9 +228,9 @@ const IT: Record<MessageKey, string> = {
   'project.add': 'Progetto',
   'project.sidebarLabel': 'Progetti',
   'project.emptyHint':
-    'Nessun progetto. Usa + Progetto per crearne uno.',
+    'Nessun progetto. Creane uno qui sotto.',
   'project.emptyHintNoAccount':
-    'Nessun progetto. Usa + Progetto per crearne uno.',
+    'Nessun progetto. Creane uno qui sotto.',
 
   'settings.title': 'Impostazioni',
   'settings.backWorkspace': '← Workspace',
