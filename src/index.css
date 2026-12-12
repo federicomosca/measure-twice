@@ -1778,31 +1778,6 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   flex-direction: column;
 }
 
-.pipeline-col.drop-target {
-  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
-  outline-offset: -1px;
-  background: color-mix(in srgb, var(--accent) 10%, var(--paper-2));
-}
-
-.pipeline-col li.pipeline-dragging > button {
-  opacity: 0.45;
-}
-
-.pipeline-col li button[draggable='true'] {
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.pipeline-col li button[draggable='true']:active {
-  cursor: grabbing;
-}
-
-.pipeline-col li button[draggable='true'] .kind-icon,
-.pipeline-col li button[draggable='true'] .pipeline-item-text {
-  pointer-events: none;
-}
-
 .pipeline-col > header {
   display: flex;
   justify-content: space-between;
