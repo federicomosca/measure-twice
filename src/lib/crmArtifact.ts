@@ -61,7 +61,9 @@ export function crmArtifactLabel(
 }
 
 export function parseCrmArtifact(raw: unknown): CrmArtifact | null {
-  const v = String(raw ?? '')
+  const v = String(raw ?? '').trim()
+  if (!v) return null
+  // Known Dynamics set or any template-defined artifact id.
   if (VALUES.has(v as CrmArtifact)) return v as CrmArtifact
-  return null
+  return v
 }

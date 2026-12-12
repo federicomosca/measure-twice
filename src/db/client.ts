@@ -33,6 +33,11 @@ import {
   saveDesktopDbDump,
 } from './desktopStore'
 import { repairDoubleUtcShiftedOfficeArrival } from '../lib/officeArrival'
+import {
+  defaultConfigForType,
+  serializeProjectConfig,
+} from '../lib/projectConfig'
+import { DEFAULT_PROJECT_TYPES } from '../lib/projectTypes'
 import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
@@ -187,6 +192,8 @@ function migrateSchema(database: Database): void {
   ensureDistinctAccountColors(database)
   ensureTimeEntriesTemaSupport(database)
   migrateOfficeArrivalToWallClock(database)
+  migrateProjectTypesAndTemplates(database)
+  relaxTemplateDimensionChecks(database)
 }
 
 /**
@@ -731,6 +738,224 @@ function schemaFlagSet(database: Database, key: string, value: string): void {
     `INSERT OR REPLACE INTO schema_flags (key, value) VALUES (:k, :v)`,
     { ':k': key, ':v': value },
   )
+}
+
+/**
+ * Replace projects.crm with project_type + config_json; seed type defs +
+ * builtin templates. Idempotent via schema_flags + CREATE IF NOT EXISTS.
+ */
+function migrateProjectTypesAndTemplates(database: Database): void {
+  const FLAG = 'project_types_templates_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+
+    database.run(`
+      CREATE TABLE IF NOT EXISTS project_type_defs (
+        id TEXT PRIMARY KEY,
+        label_en TEXT NOT NULL,
+        label_it TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        builtin INTEGER NOT NULL DEFAULT 0
+      )
+    `)
+    database.run(`
+      CREATE TABLE IF NOT EXISTS project_templates (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        project_type TEXT NOT NULL,
+        builtin INTEGER NOT NULL DEFAULT 0,
+        config_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `)
+
+    if (!tableHasColumn(database, 'projects', 'project_type')) {
+      database.run(
+        `ALTER TABLE projects ADD COLUMN project_type TEXT NOT NULL DEFAULT 'software_dev'`,
+      )
+    }
+    if (!tableHasColumn(database, 'projects', 'config_json')) {
+      database.run(
+        `ALTER TABLE projects ADD COLUMN config_json TEXT NOT NULL DEFAULT ''`,
+      )
+    }
+
+    const now = new Date().toISOString().slice(0, 19)
+    for (const t of DEFAULT_PROJECT_TYPES) {
+      database.run(
+        `INSERT OR IGNORE INTO project_type_defs
+          (id, label_en, label_it, sort_order, builtin)
+         VALUES (:id, :label_en, :label_it, :sort_order, 1)`,
+        {
+          ':id': t.id,
+          ':label_en': t.label_en,
+          ':label_it': t.label_it,
+          ':sort_order': t.sort_order,
+        },
+      )
+      const cfg = serializeProjectConfig(defaultConfigForType(t.id))
+      database.run(
+        `INSERT OR IGNORE INTO project_templates
+          (id, name, project_type, builtin, config_json, created_at, updated_at)
+         VALUES (:id, :name, :project_type, 1, :config_json, :created_at, :updated_at)`,
+        {
+          ':id': `tpl-builtin-${t.id}`,
+          ':name': t.label_en,
+          ':project_type': t.id,
+          ':config_json': cfg,
+          ':created_at': now,
+          ':updated_at': now,
+        },
+      )
+    }
+
+    if (schemaFlagGet(database, FLAG) === '1') return
+
+    const hasCrm = tableHasColumn(database, 'projects', 'crm')
+    const rows = database.exec(
+      `SELECT id, name${hasCrm ? ', crm' : ''} , project_type, config_json FROM projects`,
+    )
+    if (rows.length > 0) {
+      for (const value of rows[0].values) {
+        const id = String(value[0] ?? '')
+        if (!id) continue
+        const name = String(value[1] ?? '')
+        let crm = 1
+        let typeIdx = 2
+        let cfgIdx = 3
+        if (hasCrm) {
+          crm = Number(value[2] ?? 1)
+          typeIdx = 3
+          cfgIdx = 4
+        }
+        const existingType = String(value[typeIdx] ?? '').trim()
+        const existingCfg = String(value[cfgIdx] ?? '').trim()
+        if (existingType && existingCfg) continue
+
+        let projectType = existingType || 'software_dev'
+        if (!existingType) {
+          if (crm === 0) {
+            projectType = 'compliance'
+          } else if (
+            id === 'prj-crm' ||
+            /crm|dynamics/i.test(name)
+          ) {
+            projectType = 'crm_delivery'
+          } else {
+            projectType = 'software_dev'
+          }
+        }
+        const configJson =
+          existingCfg ||
+          serializeProjectConfig(defaultConfigForType(projectType))
+        database.run(
+          `UPDATE projects SET project_type = :t, config_json = :c WHERE id = :id`,
+          { ':t': projectType, ':c': configJson, ':id': id },
+        )
+      }
+    }
+
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore — leave existing schema */
+  }
+}
+
+/**
+ * Allow custom stage / item_type / artifact ids from templates.
+ * Fresh schemas already omit CHECKs; older dumps may still constrain values.
+ */
+function relaxTemplateDimensionChecks(database: Database): void {
+  const FLAG = 'template_dims_free_text_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+
+    database.run(`PRAGMA foreign_keys = OFF`)
+
+    if (tableHasColumn(database, 'temi', 'stage')) {
+      database.run(`
+        CREATE TABLE temi__free_v1 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          notes TEXT NOT NULL DEFAULT '',
+          stage TEXT,
+          tema_type TEXT,
+          due_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL DEFAULT ''
+        )
+      `)
+      const hasTemaType = tableHasColumn(database, 'temi', 'tema_type')
+      const hasDueAt = tableHasColumn(database, 'temi', 'due_at')
+      database.run(`
+        INSERT INTO temi__free_v1 (
+          id, project_id, title, notes, stage, tema_type, due_at, created_at, updated_at
+        )
+        SELECT
+          id, project_id, title, notes, stage,
+          ${hasTemaType ? 'tema_type' : 'NULL'},
+          ${hasDueAt ? 'due_at' : 'NULL'},
+          created_at, updated_at
+        FROM temi
+      `)
+      database.run(`DROP TABLE temi`)
+      database.run(`ALTER TABLE temi__free_v1 RENAME TO temi`)
+      database.run(`CREATE INDEX IF NOT EXISTS idx_temi_project ON temi(project_id)`)
+      database.run(`CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)`)
+      database.run(`CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)`)
+    }
+
+    if (tableHasColumn(database, 'items', 'item_type')) {
+      database.run(`
+        CREATE TABLE items__free_v1 (
+          id TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          tema_id TEXT REFERENCES temi(id) ON DELETE SET NULL,
+          title TEXT NOT NULL,
+          body TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
+          item_type TEXT,
+          crm_artifact TEXT,
+          priority INTEGER NOT NULL DEFAULT 2,
+          source_item_id TEXT,
+          start_at TEXT,
+          end_at TEXT,
+          due_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `)
+      database.run(`
+        INSERT INTO items__free_v1 (
+          id, project_id, tema_id, title, body, status,
+          item_type, crm_artifact, priority, source_item_id,
+          start_at, end_at, due_at, created_at, updated_at
+        )
+        SELECT
+          id, project_id, tema_id, title, body, status,
+          item_type, crm_artifact, priority, source_item_id,
+          start_at, end_at, due_at, created_at, updated_at
+        FROM items
+      `)
+      database.run(`DROP TABLE items`)
+      database.run(`ALTER TABLE items__free_v1 RENAME TO items`)
+      database.run(`CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id)`)
+      database.run(`CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id)`)
+      database.run(`CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`)
+    }
+
+    database.run(`PRAGMA foreign_keys = ON`)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    try {
+      database.run(`PRAGMA foreign_keys = ON`)
+    } catch {
+      /* ignore */
+    }
+  }
 }
 
 /**

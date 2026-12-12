@@ -3,11 +3,24 @@ export type ItemStatus = 'todo' | 'done' | 'suspended'
 /** Item urgency — 1 = top, 2 = default, 3 = lowest. Diamond icons in UI. */
 export type ItemPriority = 1 | 2 | 3
 
-/** Tema lifecycle stage: think → sviluppo → collaudo → produzione (Pipeline Think/DEV/UAT). */
-export type TemaStage = 'think' | 'sviluppo' | 'collaudo' | 'produzione'
+/**
+ * Built-in software-dev Pipeline stages (Think | DEV | UAT columns).
+ * Projects may also use custom stage ids from their template config.
+ */
+export type BuiltinTemaStage =
+  | 'think'
+  | 'sviluppo'
+  | 'collaudo'
+  | 'produzione'
 
-/** Work kind — UI: Bug fix / Evo / CR / Analysis. */
-export type ItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'
+/** Tema lifecycle stage id (builtin or template-defined). */
+export type TemaStage = BuiltinTemaStage | (string & {})
+
+/** Built-in software-dev work kinds. */
+export type BuiltinItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'
+
+/** Work kind id (builtin or template-defined). */
+export type ItemType = BuiltinItemType | (string & {})
 
 /**
  * Tema work kind — same set as Item, plus Mixed when child item types diverge.
@@ -15,7 +28,7 @@ export type ItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'
  */
 export type TemaType = ItemType | 'mixed'
 
-/** Dynamics CRM solution artifact on an Item (CRM projects only). */
+/** Dynamics CRM solution artifact ids (and any template-defined artifact id). */
 export type CrmArtifact =
   | 'plugin'
   | 'custom_api_action'
@@ -30,6 +43,7 @@ export type CrmArtifact =
   | 'record_global_config'
   | 'solution_component_generic'
   | 'app_visual_studio'
+  | (string & {})
 
 export type Account = {
   id: string
@@ -63,10 +77,16 @@ export type Project = {
   /** Hidden from the active project tree; listed in Archive. */
   archived: boolean
   /**
-   * CRM / Dynamics-style project: SAL shows DEV/UAT/PROD.
-   * false = non-CRM (e.g. ISO): SAL keeps Hot, online, notes only.
+   * Project type picklist id (software_dev, crm_delivery, …).
+   * Replaces the former CRM boolean flag.
    */
-  crm: boolean
+  project_type: string
+  /**
+   * Editable JSON snapshot of template config (stages, types, statuses,
+   * artifacts, priority, dimension toggles). Copied from a type template
+   * and may diverge; user can save as a new template.
+   */
+  config_json: string
   created_at: string
 }
 
@@ -95,6 +115,17 @@ export type ProjectDocument = {
   content_b64: string
   size_bytes: number
   created_at: string
+}
+
+/** Saved (or builtin) project configuration template. */
+export type ProjectTemplate = {
+  id: string
+  name: string
+  project_type: string
+  builtin: boolean
+  config_json: string
+  created_at: string
+  updated_at: string
 }
 
 export type Sal = {
@@ -156,10 +187,10 @@ export type Tema = {
   project_id: string
   title: string
   notes: string
-  /** null = unset; drives Pipeline DEV/UAT. */
+  /** null = unset; drives Pipeline when stage is a builtin Think/DEV/UAT id. */
   stage: TemaStage | null
   /**
-   * null = unset; bug_fix | evo | cr | analysis | mixed.
+   * null = unset; item type id or mixed.
    * Non-mixed types default new child items; divergence → mixed.
    */
   tema_type: TemaType | null
@@ -176,9 +207,9 @@ export type Item = {
   title: string
   body: string
   status: ItemStatus
-  /** null = unset; bug_fix | evo | cr | analysis. */
+  /** null = unset; type id from the project template. */
   item_type: ItemType | null
-  /** null = unset; CRM artifact kind (hidden when project.crm is false). */
+  /** null = unset; artifact kind (hidden when project config disables artifacts). */
   crm_artifact: CrmArtifact | null
   /** 1 = top, 2 = default, 3 = lowest — diamond icons in UI. */
   priority: ItemPriority

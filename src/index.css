@@ -2975,6 +2975,92 @@ h2 {
   width: 100%;
 }
 
+.project-config-panel {
+  margin: 0 0 1rem;
+}
+
+.project-type-row {
+  margin-bottom: 0.55rem;
+}
+
+.project-config-body,
+.project-type-labels {
+  margin: 0.35rem 0 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--panel) 92%, var(--ink) 4%);
+}
+
+.project-config-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.85rem;
+  align-items: center;
+  margin: 0.55rem 0 0.75rem;
+  font-size: 0.82rem;
+}
+
+.project-config-list {
+  margin: 0.55rem 0 0.75rem;
+}
+
+.project-config-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.project-config-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.project-config-options li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 9rem) 1fr auto;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.project-config-options input,
+.project-config-save-as input {
+  padding: 0.15rem 0.3rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.project-config-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+.project-config-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+}
+
+.project-config-save-as {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex: 1 1 14rem;
+}
+
 .repo-open-link {
   font-size: 0.8rem;
   white-space: nowrap;

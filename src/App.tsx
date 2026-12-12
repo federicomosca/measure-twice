@@ -131,11 +131,15 @@ import {
   getLesson,
   getNote,
   getOrCreateTodaySal,
+  applyProjectTemplate,
   getProject,
+  getProjectConfig,
   getSal,
   getTema,
   getTodayOfficeDay,
   listLessons,
+  listProjectTemplates,
+  listProjectTypeDefs,
   isCalendarDailyNoteTitle,
   listPastDailyNotes,
   listTemiForProject,
@@ -153,6 +157,7 @@ import {
   moveProject,
   moveTema,
   repairImportedAccounts,
+  saveProjectAsTemplate,
   setProjectArchived,
   setProjectHot,
   updateAccount,
@@ -160,6 +165,7 @@ import {
   updateLesson,
   updateNote,
   updateProject,
+  updateProjectTypeDefLabel,
   updateTema,
   upsertOfficeArrival,
 } from './db/queries'
@@ -175,6 +181,7 @@ import type {
   TreeAccount,
   TreeProject,
 } from './db/types'
+import { optionLabel, serializeProjectConfig } from './lib/projectConfig'
 import { useI18n } from './hooks/useI18n'
 import { useOfficeArrivalPrompt } from './hooks/useOfficeArrivalPrompt'
 import { useTimeTrackingUi } from './hooks/useTimeTrackingUi'
@@ -199,8 +206,6 @@ import {
   loadTemaNotesOpenPref,
   saveTemaNotesOpenPref,
 } from './lib/temaNotesOpenPref'
-import { TEMA_TYPES } from './lib/itemType'
-
 type DialogState = ShortcutCreate | null
 
 type DeletePrompt = {
@@ -222,13 +227,6 @@ function resolveStartupSelection(): NavSelection {
   }
   return defaultPageSelection(page)
 }
-
-const TEMA_STAGES: { value: TemaStage; label: string }[] = [
-  { value: 'think', label: 'Think' },
-  { value: 'sviluppo', label: 'Development' },
-  { value: 'collaudo', label: 'UAT' },
-  { value: 'produzione', label: 'Production' },
-]
 
 export default function App() {
   const { t: tr } = useI18n()
@@ -986,7 +984,13 @@ const handleRenameWorkspace = useCallback(
       refresh()
       if (openCreated) navigate({ kind: 'project', id: prj.id })
     } else if (dialog.type === 'tema') {
-      const tema = createTema(dialog.projectId, value)
+      const host = getProject(dialog.projectId)
+      const cfg = host ? getProjectConfig(host) : null
+      const defaultStage =
+        (cfg?.stages.find((s) => s.id === 'think')?.id ??
+          cfg?.stages[0]?.id ??
+          'think') as TemaStage
+      const tema = createTema(dialog.projectId, value, '', defaultStage)
       refresh()
       if (openCreated) navigate({ kind: 'tema', id: tema.id })
     } else if (dialog.type === 'item') {
@@ -1636,9 +1640,33 @@ const handleRenameWorkspace = useCallback(
               refresh()
               showFlash(next ? 'Marked Hot' : 'Unmarked Hot')
             }}
-            onCrmChange={(crm) => {
-              updateProject(projectBundle.project.id, { crm })
+            projectConfig={getProjectConfig(projectBundle.project)}
+            typeDefs={listProjectTypeDefs()}
+            templates={listProjectTemplates()}
+            onProjectTypeChange={(project_type) => {
+              updateProject(projectBundle.project.id, { project_type })
               refresh()
+              showFlash('Project type updated')
+            }}
+            onProjectConfigChange={(config) => {
+              updateProject(projectBundle.project.id, {
+                config_json: serializeProjectConfig(config),
+              })
+              refresh()
+            }}
+            onTypeLabelChange={(id, patch) => {
+              updateProjectTypeDefLabel(id, patch)
+              refresh()
+            }}
+            onSaveAsTemplate={(name) => {
+              saveProjectAsTemplate(projectBundle.project, name)
+              refresh()
+              showFlash('Template saved')
+            }}
+            onApplyTemplate={(templateId) => {
+              applyProjectTemplate(projectBundle.project.id, templateId)
+              refresh()
+              showFlash('Template applied')
             }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })
@@ -1798,65 +1826,95 @@ const handleRenameWorkspace = useCallback(
                 ) : null}
               </div>
             </div>
-            <div
-              className="prop-row tema-stage-row"
-              role="group"
-              aria-label="Stage"
-            >
-              <div className="prop-key">stage</div>
-              <div className="prop-val">
-                {TEMA_STAGES.map((s) => (
-                  <label key={s.value} className="check">
-                    <input
-                      type="radio"
-                      name={`tema-stage-${selectedTema.id}`}
-                      checked={selectedTema.stage === s.value}
-                      onChange={() => {
-                        updateTema(selectedTema.id, { stage: s.value })
-                        refresh()
-                      }}
-                      onClick={(e) => {
-                        // Allow clearing stage by clicking the active radio again.
-                        if (selectedTema.stage === s.value) {
-                          e.preventDefault()
-                          updateTema(selectedTema.id, { stage: null })
-                          refresh()
-                        }
-                      }}
-                    />
-                    {s.label}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div
-              className="prop-row tema-type-row"
-              role="group"
-              aria-label="Type"
-            >
-              <div className="prop-key">type</div>
-              <div className="prop-val">
-                {TEMA_TYPES.map((t) => (
-                  <label key={t.value} className="check item-type-option">
-                    <input
-                      type="checkbox"
-                      checked={selectedTema.tema_type === t.value}
-                      onChange={() => {
-                        updateTema(selectedTema.id, {
-                          tema_type:
-                            selectedTema.tema_type === t.value
-                              ? null
-                              : t.value,
-                        })
-                        refresh()
-                      }}
-                    />
-                    <TemaTypeIcon type={t.value} />
-                    {t.label}
-                  </label>
-                ))}
-              </div>
-            </div>
+            {(() => {
+              const temaCfg = getProjectConfig(projectBundle.project)
+              const stageOpts = temaCfg.stages
+              const typeOpts = temaCfg.item_types
+              return (
+                <>
+                  <div
+                    className="prop-row tema-stage-row"
+                    role="group"
+                    aria-label="Stage"
+                  >
+                    <div className="prop-key">stage</div>
+                    <div className="prop-val">
+                      {stageOpts.map((s) => (
+                        <label key={s.id} className="check">
+                          <input
+                            type="radio"
+                            name={`tema-stage-${selectedTema.id}`}
+                            checked={selectedTema.stage === s.id}
+                            onChange={() => {
+                              updateTema(selectedTema.id, { stage: s.id })
+                              refresh()
+                            }}
+                            onClick={(e) => {
+                              if (selectedTema.stage === s.id) {
+                                e.preventDefault()
+                                updateTema(selectedTema.id, { stage: null })
+                                refresh()
+                              }
+                            }}
+                          />
+                          {optionLabel(s, s.id)}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  {temaCfg.dimensions.type ? (
+                    <div
+                      className="prop-row tema-type-row"
+                      role="group"
+                      aria-label="Type"
+                    >
+                      <div className="prop-key">type</div>
+                      <div className="prop-val">
+                        {typeOpts.map((t) => (
+                          <label
+                            key={t.id}
+                            className="check item-type-option"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedTema.tema_type === t.id}
+                              onChange={() => {
+                                updateTema(selectedTema.id, {
+                                  tema_type:
+                                    selectedTema.tema_type === t.id
+                                      ? null
+                                      : t.id,
+                                })
+                                refresh()
+                              }}
+                            />
+                            <TemaTypeIcon type={t.id} />
+                            {optionLabel(t, t.id)}
+                          </label>
+                        ))}
+                        <label className="check item-type-option">
+                          <input
+                            type="checkbox"
+                            checked={selectedTema.tema_type === 'mixed'}
+                            onChange={() => {
+                              updateTema(selectedTema.id, {
+                                tema_type:
+                                  selectedTema.tema_type === 'mixed'
+                                    ? null
+                                    : 'mixed',
+                              })
+                              refresh()
+                            }}
+                          />
+                          <TemaTypeIcon type="mixed" />
+                          Mixed
+                        </label>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              )
+            })()}
             <EntityLinksSection
               ownerKind="tema"
               ownerId={selectedTema.id}

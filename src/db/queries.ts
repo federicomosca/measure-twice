@@ -15,6 +15,18 @@ import {
 } from '../lib/itemType'
 import { formatNoteTitleNow } from '../lib/formatDate'
 import {
+  defaultConfigForType,
+  parseProjectConfig,
+  serializeProjectConfig,
+  type ProjectConfig,
+} from '../lib/projectConfig'
+import {
+  DEFAULT_PROJECT_TYPES,
+  parseProjectTypeId,
+  projectTypeLabel,
+  type ProjectTypeDef,
+} from '../lib/projectTypes'
+import {
   dayOfLocalDateTime,
   normalizeOfficeArrivalInput,
 } from '../lib/officeArrival'
@@ -37,6 +49,7 @@ import type {
   OfficeDay,
   Project,
   ProjectDocument,
+  ProjectTemplate,
   Sal,
   SalEntry,
   Tema,
@@ -72,6 +85,15 @@ function nextAccountColor(): string {
 
 function mapProject(r: Record<string, SqlValue>): Project {
   const rawAccount = r.account_id
+  const legacyCrm = r.crm == null ? true : bool(Number(r.crm))
+  const project_type = parseProjectTypeId(
+    r.project_type,
+    legacyCrm ? 'software_dev' : 'compliance',
+  )
+  let config_json = String(r.config_json ?? '').trim()
+  if (!config_json) {
+    config_json = serializeProjectConfig(defaultConfigForType(project_type))
+  }
   return {
     id: String(r.id),
     account_id:
@@ -85,10 +107,15 @@ function mapProject(r: Record<string, SqlValue>): Project {
     hot_sort_order: Number(r.hot_sort_order ?? 0),
     online: bool(Number(r.online ?? 0)),
     archived: bool(Number(r.archived ?? 0)),
-    // Missing column / null → CRM by default
-    crm: r.crm == null ? true : bool(Number(r.crm)),
+    project_type: String(project_type),
+    config_json,
     created_at: String(r.created_at),
   }
+}
+
+/** Resolved editable config for a project (template snapshot). */
+export function getProjectConfig(project: Project): ProjectConfig {
+  return parseProjectConfig(project.config_json, project.project_type)
 }
 
 function mapEntityLink(r: Record<string, SqlValue>): EntityLink {
@@ -148,16 +175,8 @@ export function compareHotProjects(a: Project, b: Project): number {
 
 function mapStage(v: SqlValue): TemaStage | null {
   if (v == null || v === '') return null
-  const s = String(v)
-  if (
-    s === 'think' ||
-    s === 'sviluppo' ||
-    s === 'collaudo' ||
-    s === 'produzione'
-  ) {
-    return s
-  }
-  return null
+  const s = String(v).trim()
+  return s || null
 }
 
 function mapDueDay(v: SqlValue): string | null {
@@ -419,6 +438,8 @@ export function createProject(input: {
   summary?: string
   gitlab_url?: string | null
   start_date?: string | null
+  project_type?: string
+  config_json?: string
 }): Project {
   const db = getDatabase()
   const id = uuid()
@@ -427,9 +448,21 @@ export function createProject(input: {
   if (accountId && !getAccount(accountId)) {
     throw new Error('Account not found')
   }
+  const project_type = parseProjectTypeId(
+    input.project_type,
+    'software_dev',
+  )
+  const config_json =
+    input.config_json?.trim() ||
+    serializeProjectConfig(defaultConfigForType(project_type))
   db.run(
-    `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, hot_sort_order, online, archived, crm, created_at)
-     VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, 0, 1, :created_at)`,
+    `INSERT INTO projects (
+      id, account_id, name, summary, start_date, end_date, gitlab_url,
+      hot, hot_sort_order, online, archived, crm, project_type, config_json, created_at
+    ) VALUES (
+      :id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url,
+      0, 0, 0, 0, 1, :project_type, :config_json, :created_at
+    )`,
     {
       ':id': id,
       ':account_id': accountId,
@@ -437,6 +470,8 @@ export function createProject(input: {
       ':summary': input.summary?.trim() ?? '',
       ':start_date': input.start_date ?? created_at.slice(0, 10),
       ':gitlab_url': input.gitlab_url ?? null,
+      ':project_type': String(project_type),
+      ':config_json': config_json,
       ':created_at': created_at,
     },
   )
@@ -712,13 +747,24 @@ export function updateProject(
       | 'hot_sort_order'
       | 'online'
       | 'archived'
-      | 'crm'
+      | 'project_type'
+      | 'config_json'
     >
   >,
 ): Project {
   const current = getProject(id)
   if (!current) throw new Error('Project not found')
   const next = { ...current, ...patch }
+  // Changing type without an explicit config → apply that type's standard template.
+  if (
+    patch.project_type != null &&
+    patch.project_type !== current.project_type &&
+    patch.config_json === undefined
+  ) {
+    next.config_json = serializeProjectConfig(
+      defaultConfigForType(patch.project_type),
+    )
+  }
   const db = getDatabase()
   db.run(
     `UPDATE projects SET
@@ -731,7 +777,8 @@ export function updateProject(
       hot_sort_order = :hot_sort_order,
       online = :online,
       archived = :archived,
-      crm = :crm
+      project_type = :project_type,
+      config_json = :config_json
      WHERE id = :id`,
     {
       ':id': id,
@@ -744,11 +791,173 @@ export function updateProject(
       ':hot_sort_order': next.hot_sort_order,
       ':online': next.online ? 1 : 0,
       ':archived': next.archived ? 1 : 0,
-      ':crm': next.crm ? 1 : 0,
+      ':project_type': next.project_type,
+      ':config_json': next.config_json,
     },
   )
   persistDatabase()
   return getProject(id)!
+}
+
+function mapProjectTypeDef(r: Record<string, SqlValue>): ProjectTypeDef {
+  return {
+    id: String(r.id),
+    label_en: String(r.label_en ?? ''),
+    label_it: String(r.label_it ?? ''),
+    sort_order: Number(r.sort_order ?? 0),
+    builtin: bool(Number(r.builtin ?? 0)),
+  }
+}
+
+export function listProjectTypeDefs(): ProjectTypeDef[] {
+  try {
+    const rows = allRows(
+      `SELECT id, label_en, label_it, sort_order, builtin
+       FROM project_type_defs
+       ORDER BY sort_order ASC, label_en ASC`,
+    )
+    if (rows.length) return rows.map(mapProjectTypeDef)
+  } catch {
+    /* table missing before migration */
+  }
+  return DEFAULT_PROJECT_TYPES.map((t) => ({ ...t }))
+}
+
+export function updateProjectTypeDefLabel(
+  id: string,
+  patch: Partial<Pick<ProjectTypeDef, 'label_en' | 'label_it'>>,
+): ProjectTypeDef {
+  const current = listProjectTypeDefs().find((t) => t.id === id)
+  if (!current) throw new Error('Project type not found')
+  const next = { ...current, ...patch }
+  const db = getDatabase()
+  db.run(
+    `UPDATE project_type_defs SET label_en = :label_en, label_it = :label_it WHERE id = :id`,
+    {
+      ':id': id,
+      ':label_en': next.label_en.trim() || next.id,
+      ':label_it': next.label_it.trim() || next.label_en.trim() || next.id,
+    },
+  )
+  persistDatabase()
+  return listProjectTypeDefs().find((t) => t.id === id)!
+}
+
+function mapProjectTemplate(r: Record<string, SqlValue>): ProjectTemplate {
+  return {
+    id: String(r.id),
+    name: String(r.name ?? ''),
+    project_type: String(r.project_type ?? 'software_dev'),
+    builtin: bool(Number(r.builtin ?? 0)),
+    config_json: String(r.config_json ?? ''),
+    created_at: String(r.created_at),
+    updated_at: String(r.updated_at),
+  }
+}
+
+export function listProjectTemplates(): ProjectTemplate[] {
+  try {
+    return allRows(
+      `SELECT id, name, project_type, builtin, config_json, created_at, updated_at
+       FROM project_templates
+       ORDER BY builtin DESC, name COLLATE NOCASE ASC`,
+    ).map(mapProjectTemplate)
+  } catch {
+    return []
+  }
+}
+
+export function getProjectTemplate(id: string): ProjectTemplate | null {
+  const row = oneRow(
+    `SELECT id, name, project_type, builtin, config_json, created_at, updated_at
+     FROM project_templates WHERE id = :id`,
+    { ':id': id },
+  )
+  return row ? mapProjectTemplate(row) : null
+}
+
+/** Persist current project config as a new (non-builtin) template. */
+export function saveProjectAsTemplate(
+  project: Project,
+  name: string,
+): ProjectTemplate {
+  const db = getDatabase()
+  const id = uuid()
+  const created_at = nowIso()
+  const trimmed = name.trim() || `${projectTypeLabel(
+    listProjectTypeDefs().find((t) => t.id === project.project_type),
+    project.project_type,
+  )} · ${project.name}`
+  db.run(
+    `INSERT INTO project_templates
+      (id, name, project_type, builtin, config_json, created_at, updated_at)
+     VALUES (:id, :name, :project_type, 0, :config_json, :created_at, :updated_at)`,
+    {
+      ':id': id,
+      ':name': trimmed,
+      ':project_type': project.project_type,
+      ':config_json':
+        project.config_json ||
+        serializeProjectConfig(defaultConfigForType(project.project_type)),
+      ':created_at': created_at,
+      ':updated_at': created_at,
+    },
+  )
+  persistDatabase()
+  return getProjectTemplate(id)!
+}
+
+/** Apply a saved template's config onto a project (keeps project_type from template). */
+export function applyProjectTemplate(
+  projectId: string,
+  templateId: string,
+): Project {
+  const tpl = getProjectTemplate(templateId)
+  if (!tpl) throw new Error('Template not found')
+  return updateProject(projectId, {
+    project_type: tpl.project_type,
+    config_json: tpl.config_json,
+  })
+}
+
+export function updateProjectTemplate(
+  id: string,
+  patch: Partial<Pick<ProjectTemplate, 'name' | 'config_json' | 'project_type'>>,
+): ProjectTemplate {
+  const current = getProjectTemplate(id)
+  if (!current) throw new Error('Template not found')
+  if (current.builtin && patch.config_json !== undefined) {
+    // Builtin templates stay as type defaults; users save-as instead.
+    throw new Error('Builtin templates are read-only; save as a new template')
+  }
+  const next = { ...current, ...patch, updated_at: nowIso() }
+  const db = getDatabase()
+  db.run(
+    `UPDATE project_templates SET
+      name = :name,
+      project_type = :project_type,
+      config_json = :config_json,
+      updated_at = :updated_at
+     WHERE id = :id`,
+    {
+      ':id': id,
+      ':name': next.name,
+      ':project_type': next.project_type,
+      ':config_json': next.config_json,
+      ':updated_at': next.updated_at,
+    },
+  )
+  persistDatabase()
+  return getProjectTemplate(id)!
+}
+
+export function deleteProjectTemplate(id: string): void {
+  const current = getProjectTemplate(id)
+  if (!current) return
+  if (current.builtin) throw new Error('Cannot delete a builtin template')
+  const db = getDatabase()
+  db.run(`DELETE FROM project_templates WHERE id = :id`, { ':id': id })
+  persistDatabase()
 }
 
 function nextHotSortOrder(): number {

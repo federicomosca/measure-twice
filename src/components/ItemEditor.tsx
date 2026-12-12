@@ -1,12 +1,15 @@
 import { formatDateTime } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
-import { CRM_ARTIFACT_GROUPS, parseCrmArtifact } from '../lib/crmArtifact'
+import { parseCrmArtifact } from '../lib/crmArtifact'
 import {
   ITEM_PRIORITIES,
   nextPriority,
   priorityLabel,
 } from '../lib/itemPriority'
-import { ITEM_TYPES } from '../lib/itemType'
+import {
+  optionLabel,
+  projectConfigFromProject,
+} from '../lib/projectConfig'
 import { EntityLinksSection } from './EntityLinksSection'
 import { IconItem, IconTrash } from './KindIcons'
 import { ItemTypeIcon } from './ItemTypeTag'
@@ -44,7 +47,7 @@ type Props = {
   onFlash?: (message: string) => void
 }
 
-const STATUSES: { value: ItemStatus; label: string }[] = [
+const FALLBACK_STATUSES: { value: ItemStatus; label: string }[] = [
   { value: 'todo', label: 'To do' },
   { value: 'done', label: 'Done' },
   { value: 'suspended', label: 'Suspended' },
@@ -72,7 +75,23 @@ export function ItemEditor({
   onLinksChanged,
   onFlash,
 }: Props) {
-  const showPriority = item.status === 'todo'
+  const config = project
+    ? projectConfigFromProject(project)
+    : projectConfigFromProject({ project_type: 'software_dev' })
+  const showPriorityDim = config.dimensions.priority
+  const showPriority = item.status === 'todo' && showPriorityDim
+  const showStatus = config.dimensions.status
+  const showType = config.dimensions.type
+  const showArtifact = config.dimensions.artifact
+  const statusOptions =
+    config.statuses.length > 0
+      ? config.statuses.map((s) => ({
+          value: s.id as ItemStatus,
+          label: optionLabel(s, s.id),
+        }))
+      : FALLBACK_STATUSES
+  const typeOptions = config.item_types
+  const artifactOptions = config.artifacts
   const parentTema = item.tema_id
     ? temi.find((t) => t.id === item.tema_id) ?? null
     : null
@@ -86,6 +105,23 @@ export function ItemEditor({
     if (parentTema && onBackToTema) onBackToTema(parentTema.id)
     else onBackToProject()
   }
+
+  const artifactGroups = (() => {
+    const groups = new Map<string, { id: string; label: string; items: typeof artifactOptions }>()
+    for (const a of artifactOptions) {
+      const gid = a.group || 'other'
+      const label =
+        gid === 'backend'
+          ? 'BACKEND'
+          : gid === 'frontend'
+            ? 'FRONTEND'
+            : gid.toUpperCase()
+      const g = groups.get(gid) ?? { id: gid, label, items: [] }
+      g.items.push(a)
+      groups.set(gid, g)
+    }
+    return [...groups.values()]
+  })()
 
   return (
     <div className="pane item-pane">
@@ -208,44 +244,48 @@ export function ItemEditor({
           <span>Properties</span>
         </div>
 
-        <div className="prop-row">
-          <div className="prop-key">status</div>
-          <div className="prop-val">
-            {STATUSES.map((s) => (
-              <label key={s.value} className="check">
-                <input
-                  type="checkbox"
-                  checked={item.status === s.value}
-                  onChange={() => onChange({ status: s.value })}
-                />
-                {s.label}
-              </label>
-            ))}
+        {showStatus ? (
+          <div className="prop-row">
+            <div className="prop-key">status</div>
+            <div className="prop-val">
+              {statusOptions.map((s) => (
+                <label key={s.value} className="check">
+                  <input
+                    type="checkbox"
+                    checked={item.status === s.value}
+                    onChange={() => onChange({ status: s.value })}
+                  />
+                  {s.label}
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
 
-        <div className="prop-row">
-          <div className="prop-key">type</div>
-          <div className="prop-val">
-            {ITEM_TYPES.map((t) => (
-              <label key={t.value} className="check item-type-option">
-                <input
-                  type="checkbox"
-                  checked={item.item_type === t.value}
-                  onChange={() =>
-                    onChange({
-                      item_type: item.item_type === t.value ? null : t.value,
-                    })
-                  }
-                />
-                <ItemTypeIcon type={t.value} />
-                {t.label}
-              </label>
-            ))}
+        {showType ? (
+          <div className="prop-row">
+            <div className="prop-key">type</div>
+            <div className="prop-val">
+              {typeOptions.map((t) => (
+                <label key={t.id} className="check item-type-option">
+                  <input
+                    type="checkbox"
+                    checked={item.item_type === t.id}
+                    onChange={() =>
+                      onChange({
+                        item_type: item.item_type === t.id ? null : t.id,
+                      })
+                    }
+                  />
+                  <ItemTypeIcon type={t.id} />
+                  {optionLabel(t, t.id)}
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
 
-        {project?.crm !== false ? (
+        {showArtifact ? (
           <div className="prop-row item-crm-artifact-row">
             <label className="prop-key" htmlFor={`item-crm-artifact-${item.id}`}>
               artifact
@@ -260,11 +300,11 @@ export function ItemEditor({
                 }
               >
                 <option value="">—</option>
-                {CRM_ARTIFACT_GROUPS.map((group) => (
+                {artifactGroups.map((group) => (
                   <optgroup key={group.id} label={group.label}>
-                    {group.artifacts.map((a) => (
-                      <option key={a.value} value={a.value}>
-                        {a.label}
+                    {group.items.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {optionLabel(a, a.id)}
                       </option>
                     ))}
                   </optgroup>

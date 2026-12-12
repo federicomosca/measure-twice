@@ -40,7 +40,7 @@ const STATUS_RANK: Record<ItemStatus, number> = {
   done: 2,
 }
 
-const TYPE_RANK: Record<ItemType, number> = {
+const TYPE_RANK: Record<string, number> = {
   bug_fix: 0,
   evo: 1,
   cr: 2,

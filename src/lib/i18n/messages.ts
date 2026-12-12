@@ -117,7 +117,7 @@ const EN = {
     'Board of Temi in Think, DEV, and UAT — drag between columns to change stage.',
   'home.feature.sal.title': 'SAL',
   'home.feature.sal.body':
-    'Daily status for projects: Hot, online/offline, CRM phase, and notes for the day.',
+    'Daily status for projects: Hot, online/offline, phase (when the project type enables it), and notes for the day.',
   'home.feature.time.title': 'Time',
   'home.feature.time.body':
     'Track time on items and Temi; filter by account, project, and period in grid or list.',
@@ -250,7 +250,7 @@ const IT: Record<MessageKey, string> = {
     'Board dei Temi in Think, DEV e UAT — trascina tra le colonne per cambiare stage.',
   'home.feature.sal.title': 'SAL',
   'home.feature.sal.body':
-    'Stato giornaliero dei progetti: Hot, online/offline, fase CRM e note del giorno.',
+    'Stato giornaliero dei progetti: Hot, online/offline, fase (se il tipo di progetto la abilita) e note del giorno.',
   'home.feature.time.title': 'Tempo',
   'home.feature.time.body':
     'Traccia il tempo su item e Temi; filtra per account, progetto e periodo in griglia o lista.',
