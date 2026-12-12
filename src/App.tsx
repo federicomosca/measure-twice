@@ -9,6 +9,10 @@ import {
 import { CloseBehaviorDialog } from './components/CloseBehaviorDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
+import {
+  CreateWorkspaceDialog,
+  type NewWorkspaceNavChoices,
+} from './components/CreateWorkspaceDialog'
 import { DeleteWorkspaceDialog } from './components/DeleteWorkspaceDialog'
 import { EntityLinksSection } from './components/EntityLinksSection'
 import { ImportExportDialog } from './components/ImportExportDialog'
@@ -488,15 +492,29 @@ export default function App() {
     [activeWorkspaceId, reloadWorkspaceUi, showFlash, workspaceBusy],
   )
 
+  const applyNewWorkspaceNav = useCallback(
+    (nav: NewWorkspaceNavChoices) => {
+      applyWorkspaceSettingsPatch({
+        ...nav,
+        // Keep feature flags on so toggles can be enabled later from settings;
+        // additional nav itself starts from the dialog choices (default off).
+        show_time_tracking: true,
+        accounts_enabled: true,
+      })
+    },
+    [applyWorkspaceSettingsPatch],
+  )
+
   const handleCreateWorkspace = useCallback(
-    async (name: string) => {
+    async (name: string, nav: NewWorkspaceNavChoices) => {
       if (workspaceBusy) return
       setWorkspaceDialogOpen(false)
       setWorkspaceBusy(true)
       try {
         const meta = createWorkspace(name)
         await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
-        reloadWorkspaceUi(meta.id, { kind: 'workspaces' })
+        applyNewWorkspaceNav(nav)
+        reloadWorkspaceUi(meta.id, { kind: 'workspace-settings' })
         showFlash(`Created workspace “${meta.name}”`)
       } catch (e) {
         const msg =
@@ -507,8 +525,15 @@ export default function App() {
         setWorkspaceBusy(false)
       }
     },
-    [reloadWorkspaceUi, showFlash, workspaceBusy],
+    [
+      applyNewWorkspaceNav,
+      reloadWorkspaceUi,
+      showFlash,
+      workspaceBusy,
+    ],
   )
+
+  const pendingCreateNavRef = useRef<NewWorkspaceNavChoices | null>(null)
 
 const handleRenameWorkspace = useCallback(
     (id: string, name: string) => {
@@ -890,11 +915,22 @@ const handleRenameWorkspace = useCallback(
     (fileName: string, encrypted: boolean) => {
       const fix = repairImportedAccounts()
       const sal = migrateLeftoverSalProjects()
+      const pendingNav = pendingCreateNavRef.current
+      if (pendingNav) {
+        applyWorkspaceSettingsPatch({
+          ...pendingNav,
+          show_time_tracking: true,
+          accounts_enabled: true,
+        })
+        pendingCreateNavRef.current = null
+      }
       refresh()
       navHistoryRef.current = []
       navForwardRef.current = []
       setNavHistoryLen(0)
-      replaceNav({ kind: 'schematic' })
+      replaceNav(
+        pendingNav ? { kind: 'workspace-settings' } : { kind: 'schematic' },
+      )
       if (isDesktopApp()) {
         setImportHint(false)
         localStorage.setItem('mtco.desktop.importHintDismissed', '1')
@@ -915,7 +951,7 @@ const handleRenameWorkspace = useCallback(
       }
       showFlash(bits.join(' · '))
     },
-    [refresh, replaceNav, showFlash],
+    [applyWorkspaceSettingsPatch, refresh, replaceNav, showFlash],
   )
 
   const importVaultFromText = useCallback(
@@ -968,6 +1004,40 @@ const handleRenameWorkspace = useCallback(
   const openImportPicker = useCallback(() => {
     importFileRef.current?.click()
   }, [])
+
+  const handleCreateWorkspaceImport = useCallback(
+    (name: string, nav: NewWorkspaceNavChoices) => {
+      if (workspaceBusy) return
+      pendingCreateNavRef.current = nav
+      setWorkspaceDialogOpen(false)
+      void (async () => {
+        setWorkspaceBusy(true)
+        try {
+          const meta = createWorkspace(name)
+          await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
+          applyNewWorkspaceNav(nav)
+          reloadWorkspaceUi(meta.id, { kind: 'workspace-settings' })
+          showFlash(`Created workspace “${meta.name}” — pick a dump to import`)
+          openImportPicker()
+        } catch (e) {
+          pendingCreateNavRef.current = null
+          const msg =
+            e instanceof Error ? e.message : 'Failed to create workspace'
+          showFlash(msg)
+          void appendCrashLog('ERROR', `createWorkspace import failed: ${msg}`)
+        } finally {
+          setWorkspaceBusy(false)
+        }
+      })()
+    },
+    [
+      applyNewWorkspaceNav,
+      openImportPicker,
+      reloadWorkspaceUi,
+      showFlash,
+      workspaceBusy,
+    ],
+  )
 
   const openTodaySal = useCallback(() => {
     const { sal, created, prefilled } = getOrCreateTodaySal()
@@ -1217,7 +1287,6 @@ const handleRenameWorkspace = useCallback(
         lessonsCount={lessons.length}
         onOpenNotes={openNotes}
         onOpenTodaySal={openTodaySal}
-        onOpenImportExport={() => setImportExportOpen(true)}
         updateAvailableVersion={availableUpdate?.version ?? null}
         onUpdateAvailableClick={() => setUpdatePromptOpen(true)}
         workspaceSettings={workspaceSettings}
@@ -1392,30 +1461,6 @@ const handleRenameWorkspace = useCallback(
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onUpdateCheckResult={reportFromSettings}
             workspaceSettings={workspaceSettings}
-            onDataLoaded={() => {
-              const fix = repairImportedAccounts()
-              const sal = migrateLeftoverSalProjects()
-              refresh()
-              replaceNav({ kind: 'schematic' })
-              if (isDesktopApp()) {
-                setImportHint(false)
-                localStorage.setItem('mtco.desktop.importHintDismissed', '1')
-              }
-              const bits = [
-                isDesktopApp()
-                  ? 'Vault dump loaded into AppData'
-                  : 'Vault dump loaded (this browser only)',
-              ]
-              if (fix.moved) {
-                bits.push(`moved ${fix.moved} project(s) off Imported`)
-              }
-              if (sal.salsCreated) {
-                bits.push(
-                  `migrated ${sal.salsCreated} SAL · removed ${sal.projectsRemoved} fake project(s)`,
-                )
-              }
-              showFlash(bits.join(' · '))
-            }}
           />
         )}
 
@@ -1446,6 +1491,14 @@ const handleRenameWorkspace = useCallback(
             }}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            onExport={() => {
+              exportVault()
+            }}
+            onImport={() => {
+              pendingCreateNavRef.current = null
+              openImportPicker()
+            }}
+            onOpenWorkspaces={() => navigate({ kind: 'workspaces' })}
           />
         )}
 
@@ -1477,7 +1530,10 @@ const handleRenameWorkspace = useCallback(
                 encrypted: isWorkspaceEncrypted(w.id),
               })
             }}
-            onOpenImportExport={() => setImportExportOpen(true)}
+            onOpenImportExport={() => {
+              pendingCreateNavRef.current = null
+              setImportExportOpen(true)
+            }}
           />
         )}
 
@@ -2570,14 +2626,14 @@ const handleRenameWorkspace = useCallback(
       )}
 
       {workspaceDialogOpen && (
-        <CreateDialog
-          title="New workspace"
-          label="Workspace name"
-          placeholder="e.g. Personal"
-          confirmLabel="Create"
+        <CreateWorkspaceDialog
+          busy={workspaceBusy}
           onCancel={() => setWorkspaceDialogOpen(false)}
-          onConfirm={(name) => {
-            void handleCreateWorkspace(name)
+          onCreate={(name, nav) => {
+            void handleCreateWorkspace(name, nav)
+          }}
+          onImport={(name, nav) => {
+            handleCreateWorkspaceImport(name, nav)
           }}
         />
       )}

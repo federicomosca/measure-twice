@@ -2,7 +2,11 @@ import { useMemo } from 'react'
 import type { ProjectTemplate, WorkspaceSettings } from '../db/types'
 import { useI18n } from '../hooks/useI18n'
 import type { ProjectTypeDef } from '../lib/projectTypes'
-import { IconWorkspaceSettings } from './KindIcons'
+import {
+  IconExport,
+  IconImport,
+  IconWorkspace,
+} from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { TEMPLATE_PICK_NEW } from './ProjectConfigPanel'
 import { SettingsChipGroup } from './SettingsChips'
@@ -22,12 +26,14 @@ type Props = {
   ) => void
   onBack: () => void
   backLabel?: string
+  onExport?: () => void
+  onImport?: () => void
+  onOpenWorkspaces?: () => void
 }
 
 /**
- * Settings for the active vault only (template, time track, accounts, nav).
- * Opened from the brand-nav button next to app Settings — not mixed into
- * app Settings or the Workspaces vault list.
+ * Settings for the active vault only (template, time track, accounts, nav,
+ * export/import). Opened from the brand-nav button next to app Settings.
  */
 export function WorkspaceSettingsView({
   workspaceName,
@@ -40,6 +46,9 @@ export function WorkspaceSettingsView({
   onUpdateTemplate,
   onBack,
   backLabel = 'Home',
+  onExport,
+  onImport,
+  onOpenWorkspaces,
 }: Props) {
   const { t } = useI18n()
   const templatesSorted = useMemo(
@@ -67,7 +76,7 @@ export function WorkspaceSettingsView({
         <div>
           <PaneBackNav
             kind={t('workspaces.settings')}
-            kindIcon={<IconWorkspaceSettings className="kind-icon" />}
+            kindIcon={<IconWorkspace className="kind-icon" />}
             backLabel={backLabel}
             onBack={onBack}
           />
@@ -211,6 +220,39 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
+
+        <h3 className="workspaces-settings-sub">{t('nav.importExport')}</h3>
+        <p className="muted small">{t('workspaces.importExportHint')}</p>
+        <div className="workspaces-io-actions">
+          <button
+            type="button"
+            disabled={busy || !onExport}
+            onClick={() => onExport?.()}
+          >
+            <IconExport className="kind-icon" />
+            <span>{t('workspaces.export')}</span>
+          </button>
+          <button
+            type="button"
+            disabled={busy || !onImport}
+            onClick={() => onImport?.()}
+          >
+            <IconImport className="kind-icon" />
+            <span>{t('workspaces.import')}</span>
+          </button>
+        </div>
+
+        {onOpenWorkspaces ? (
+          <>
+            <h3 className="workspaces-settings-sub">{t('nav.workspaces')}</h3>
+            <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
+            <div className="workspaces-io-actions">
+              <button type="button" disabled={busy} onClick={onOpenWorkspaces}>
+                {t('workspaces.manageVaults')}
+              </button>
+            </div>
+          </>
+        ) : null}
       </section>
     </div>
   )

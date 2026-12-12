@@ -25,7 +25,7 @@ import {
   IconAccount,
   IconBook,
   IconCalendar,
-  IconImportExport,
+  IconHome,
   IconItem,
   IconPenLine,
   IconPipeline,
@@ -45,7 +45,6 @@ import {
   IconTreeExpanded,
   IconUpdateAvailable,
   IconWorkspace,
-  IconWorkspaceSettings,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { useI18n } from '../hooks/useI18n'
@@ -76,8 +75,6 @@ type Props = {
   onOpenNotes?: () => void
   /** Opens today’s SAL directly (sidebar SAL icon). */
   onOpenTodaySal?: () => void
-  /** Opens Import / Export dialog (vault .b64). */
-  onOpenImportExport?: () => void
   /** When set, show a discreet update badge next to Settings. */
   updateAvailableVersion?: string | null
   onUpdateAvailableClick?: () => void
@@ -431,7 +428,6 @@ export function Sidebar({
   lessonsCount = 0,
   onOpenNotes,
   onOpenTodaySal,
-  onOpenImportExport,
   updateAvailableVersion,
   onUpdateAvailableClick,
   workspaceSettings = DEFAULT_WORKSPACE_SETTINGS,
@@ -608,13 +604,7 @@ export function Sidebar({
     <aside className="sidebar">
       <div className="brand">
         <div className="brand-leading">
-          <button
-            type="button"
-            className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'home' })}
-            title={t('nav.brandHome')}
-            aria-label={t('nav.home')}
-          >
+          <div className="brand-mark-wrap" title={t('nav.brandHome')}>
             <img
               className="brand-logo"
               src={mtcoLogo}
@@ -623,7 +613,7 @@ export function Sidebar({
               height={24}
               draggable={false}
             />
-          </button>
+          </div>
           {showMultiPick ? (
             <select
               className="brand-workspace-select"
@@ -656,16 +646,6 @@ export function Sidebar({
           ) : null}
         </div>
         <div className="brand-nav">
-          <button
-            type="button"
-            className="nav-icon-btn"
-            onClick={() => onOpenImportExport?.()}
-            disabled={!onOpenImportExport}
-            title={t('nav.importExport')}
-            aria-label={t('nav.importExport')}
-          >
-            <IconImportExport />
-          </button>
           {updateAvailableVersion ? (
             <button
               type="button"
@@ -686,7 +666,7 @@ export function Sidebar({
             title={t('nav.workspaceSettings')}
             aria-label={t('nav.workspaceSettings')}
           >
-            <IconWorkspaceSettings />
+            <IconWorkspace />
           </button>
           <button
             type="button"
@@ -700,141 +680,152 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
-        {/* Core — always on */}
-        <button
-          type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''
-          }`}
-          onClick={() =>
-            onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
-          }
-          title={t('nav.sal')}
-          aria-label={t('nav.sal')}
-        >
-          <IconSal />
-        </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'schematic' })}
-          title={t('nav.pickup')}
-          aria-label={t('nav.pickup')}
-        >
-          <IconPickup />
-        </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'notes' || selection.kind === 'note'
-              ? 'active'
-              : ''
-          }`}
-          onClick={() => onOpenNotes?.()}
-          disabled={!onOpenNotes}
-          title={t('nav.notes')}
-          aria-label={t('nav.notes')}
-        >
-          <IconPenLine />
-        </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'projects' ||
-            selection.kind === 'project' ||
-            selection.kind === 'new-project'
-              ? 'active'
-              : ''
-          }`}
-          onClick={() => onSelect({ kind: 'projects' })}
-          title={t('nav.projects')}
-          aria-label={t('nav.projects')}
-        >
-          <IconProjects />
-        </button>
-        {/* Additional — per-workspace toggles */}
-        {workspaceSettings.nav_pipeline ? (
+      <div className="sidebar-nav-stack" role="navigation" aria-label="Primary">
+        {/* Core — always on, upper row */}
+        <div className="sidebar-nav-row sidebar-nav-core">
           <button
             type="button"
-            className={`side-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'pipeline' })}
-            title={t('nav.pipeline')}
-            aria-label={t('nav.pipeline')}
+            className={`side-icon-btn ${isSel('home') ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'home' })}
+            title={t('nav.home')}
+            aria-label={t('nav.home')}
           >
-            <IconPipeline />
+            <IconHome />
           </button>
-        ) : null}
-        {showTimeNav ? (
-          <button
-            type="button"
-            className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'timeline' })}
-            title={t('nav.time')}
-            aria-label={t('nav.time')}
-          >
-            <IconTimeline />
-          </button>
-        ) : null}
-        {workspaceSettings.nav_learn ? (
           <button
             type="button"
             className={`side-icon-btn ${
-              selection.kind === 'lessons' || selection.kind === 'lesson'
+              selection.kind === 'projects' ||
+              selection.kind === 'project' ||
+              selection.kind === 'new-project'
                 ? 'active'
                 : ''
             }`}
-            onClick={() => onSelect({ kind: 'lessons' })}
-            title={
-              lessonsCount
-                ? `${t('nav.learn')} · ${lessonsCount}`
-                : t('nav.learn')
-            }
-            aria-label={
-              lessonsCount
-                ? `${t('nav.learn')}, ${lessonsCount}`
-                : t('nav.learn')
-            }
+            onClick={() => onSelect({ kind: 'projects' })}
+            title={t('nav.projects')}
+            aria-label={t('nav.projects')}
           >
-            <IconBook />
+            <IconProjects />
           </button>
-        ) : null}
-        {showAccountsNav ? (
           <button
             type="button"
             className={`side-icon-btn ${
-              selection.kind === 'accounts' || selection.kind === 'account'
+              selection.kind === 'sals' || selection.kind === 'sal'
                 ? 'active'
                 : ''
             }`}
-            onClick={() => onSelect({ kind: 'accounts' })}
-            title={t('nav.accounts')}
-            aria-label={t('nav.accounts')}
+            onClick={() =>
+              onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
+            }
+            title={t('nav.sal')}
+            aria-label={t('nav.sal')}
           >
-            <IconAccount />
+            <IconSal />
           </button>
-        ) : null}
-        {workspaceSettings.nav_calendar ? (
           <button
             type="button"
-            className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'calendar' })}
-            title={t('nav.calendar')}
-            aria-label={t('nav.calendar')}
+            className={`side-icon-btn ${
+              selection.kind === 'notes' || selection.kind === 'note'
+                ? 'active'
+                : ''
+            }`}
+            onClick={() => onOpenNotes?.()}
+            disabled={!onOpenNotes}
+            title={t('nav.notes')}
+            aria-label={t('nav.notes')}
           >
-            <IconCalendar />
+            <IconPenLine />
           </button>
+          <button
+            type="button"
+            className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'schematic' })}
+            title={t('nav.pickup')}
+            aria-label={t('nav.pickup')}
+          >
+            <IconPickup />
+          </button>
+        </div>
+        {/* Additional — per-workspace toggles, lower row */}
+        {workspaceSettings.nav_pipeline ||
+        showTimeNav ||
+        workspaceSettings.nav_learn ||
+        showAccountsNav ||
+        workspaceSettings.nav_calendar ? (
+          <div className="sidebar-nav-row sidebar-nav-extra">
+            {workspaceSettings.nav_pipeline ? (
+              <button
+                type="button"
+                className={`side-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
+                onClick={() => onSelect({ kind: 'pipeline' })}
+                title={t('nav.pipeline')}
+                aria-label={t('nav.pipeline')}
+              >
+                <IconPipeline />
+              </button>
+            ) : null}
+            {showTimeNav ? (
+              <button
+                type="button"
+                className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
+                onClick={() => onSelect({ kind: 'timeline' })}
+                title={t('nav.time')}
+                aria-label={t('nav.time')}
+              >
+                <IconTimeline />
+              </button>
+            ) : null}
+            {workspaceSettings.nav_learn ? (
+              <button
+                type="button"
+                className={`side-icon-btn ${
+                  selection.kind === 'lessons' || selection.kind === 'lesson'
+                    ? 'active'
+                    : ''
+                }`}
+                onClick={() => onSelect({ kind: 'lessons' })}
+                title={
+                  lessonsCount
+                    ? `${t('nav.learn')} · ${lessonsCount}`
+                    : t('nav.learn')
+                }
+                aria-label={
+                  lessonsCount
+                    ? `${t('nav.learn')}, ${lessonsCount}`
+                    : t('nav.learn')
+                }
+              >
+                <IconBook />
+              </button>
+            ) : null}
+            {showAccountsNav ? (
+              <button
+                type="button"
+                className={`side-icon-btn ${
+                  selection.kind === 'accounts' || selection.kind === 'account'
+                    ? 'active'
+                    : ''
+                }`}
+                onClick={() => onSelect({ kind: 'accounts' })}
+                title={t('nav.accounts')}
+                aria-label={t('nav.accounts')}
+              >
+                <IconAccount />
+              </button>
+            ) : null}
+            {workspaceSettings.nav_calendar ? (
+              <button
+                type="button"
+                className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
+                onClick={() => onSelect({ kind: 'calendar' })}
+                title={t('nav.calendar')}
+                aria-label={t('nav.calendar')}
+              >
+                <IconCalendar />
+              </button>
+            ) : null}
+          </div>
         ) : null}
-        {/* Workspaces page — chrome, always available */}
-        <button
-          type="button"
-          className={`side-icon-btn ${isSel('workspaces') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'workspaces' })}
-          title={t('nav.workspaces')}
-          aria-label={t('nav.workspaces')}
-        >
-          <IconWorkspace />
-        </button>
       </div>
 
       <div className="sidebar-toolbar">
