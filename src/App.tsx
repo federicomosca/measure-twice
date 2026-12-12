@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
+import { CloseBehaviorDialog } from './components/CloseBehaviorDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CreateDialog } from './components/CreateDialog'
 import { DeleteWorkspaceDialog } from './components/DeleteWorkspaceDialog'
@@ -77,7 +78,16 @@ import {
   saveLastSeenWhatsNewVersion,
   type WhatsNewPayload,
 } from './lib/whatsNewPrefs'
+import { useCloseBehavior } from './hooks/useCloseBehavior'
 import { useUpdateAvailable } from './hooks/useUpdateAvailable'
+import { loadCloseBehaviorPref } from './lib/closeBehaviorPref'
+import {
+  clearDesktopCloseAsk,
+  CLOSE_REQUESTED_EVENT,
+  hideMainToTray,
+  quitDesktopApp,
+  syncDesktopCloseBehavior,
+} from './lib/closeToTray'
 import { loadOpenOnCreatePref } from './lib/openOnCreatePref'
 import {
   downloadJsonFile,
@@ -245,6 +255,9 @@ export default function App() {
   /** First open of the day: office arrival prompt (Calendar markers only). */
   const [officeArrivalOpen, setOfficeArrivalOpen] = useState(false)
   const officeArrivalSkippedRef = useRef(false)
+  /** First window-close: ask tray vs quit (desktop). */
+  const [closePromptOpen, setClosePromptOpen] = useState(false)
+  const { setCloseBehavior } = useCloseBehavior()
   /** Length mirror so Back labels re-render; stack lives in the ref. */
   const [navHistoryLen, setNavHistoryLen] = useState(0)
   const navHistoryRef = useRef<NavSelection[]>([])
@@ -610,6 +623,21 @@ const handleRenameWorkspace = useCallback(
     }
     setOfficeArrivalOpen(true)
   }, [ready, locked, activeWorkspaceId])
+
+  // Desktop: first close asks tray vs quit; Rust emits CustomEvent when unset.
+  useEffect(() => {
+    if (!isDesktopApp()) return
+    // Sync pref early (Settings may not be mounted yet).
+    void syncDesktopCloseBehavior(loadCloseBehaviorPref())
+
+    const onCloseRequested = () => {
+      setClosePromptOpen(true)
+    }
+    window.addEventListener(CLOSE_REQUESTED_EVENT, onCloseRequested)
+    return () => {
+      window.removeEventListener(CLOSE_REQUESTED_EVENT, onCloseRequested)
+    }
+  }, [])
 
   const selectedProjectId = useMemo(() => {
     if (selection.kind === 'project') return selection.id
@@ -1980,6 +2008,25 @@ const handleRenameWorkspace = useCallback(
             setOfficeArrivalOpen(false)
             refresh()
             showFlash('Office arrival saved · leave marker +9h on Calendar')
+          }}
+        />
+      ) : null}
+
+      {closePromptOpen ? (
+        <CloseBehaviorDialog
+          onCancel={() => {
+            setClosePromptOpen(false)
+            void clearDesktopCloseAsk()
+          }}
+          onBackground={() => {
+            setCloseBehavior('background')
+            setClosePromptOpen(false)
+            void hideMainToTray()
+          }}
+          onQuit={() => {
+            setCloseBehavior('quit')
+            setClosePromptOpen(false)
+            void quitDesktopApp()
           }}
         />
       ) : null}
