@@ -646,17 +646,39 @@ a {
 
 .sidebar-toolbar {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.55rem 0.75rem 0.45rem;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.sidebar-toolbar-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.55rem 0.75rem 0.3rem;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .sidebar-add-project {
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  padding: 0.25rem 0.4rem;
-  gap: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 0.4rem 0.55rem;
+  gap: 0.35rem;
+  color: var(--sidebar-text);
+  background: var(--sidebar-hover);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.sidebar-add-project:hover {
+  background: var(--sidebar-active);
   color: var(--sidebar-text);
 }
 
@@ -666,8 +688,20 @@ a {
 }
 
 .sidebar-add-project .toolbar-icon {
-  width: 0.85rem;
-  height: 0.85rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
+.sidebar-empty-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.35rem 0.35rem 0.6rem;
+}
+
+.sidebar-add-project-empty {
+  width: 100%;
 }
 
 .new-project-lead {
