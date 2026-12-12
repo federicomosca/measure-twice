@@ -1,7 +1,14 @@
 const STARTUP_KEY = 'mtco.updater.checkOnStartup'
+/** Legacy key — cleared on load so old PATs are not left in localStorage. */
 const TOKEN_KEY = 'mtco.updater.githubToken'
 
 export function loadCheckOnStartup(): boolean {
+  try {
+    // Drop any leftover private-repo PAT from older builds.
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* ignore */
+  }
   try {
     return localStorage.getItem(STARTUP_KEY) === '1'
   } catch {
@@ -12,24 +19,6 @@ export function loadCheckOnStartup(): boolean {
 export function saveCheckOnStartup(enabled: boolean): void {
   try {
     localStorage.setItem(STARTUP_KEY, enabled ? '1' : '0')
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Optional GitHub PAT for private Releases / raw.githubusercontent.com. */
-export function loadGithubUpdaterToken(): string {
-  try {
-    return localStorage.getItem(TOKEN_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function saveGithubUpdaterToken(token: string): void {
-  try {
-    if (!token.trim()) localStorage.removeItem(TOKEN_KEY)
-    else localStorage.setItem(TOKEN_KEY, token.trim())
   } catch {
     /* ignore */
   }

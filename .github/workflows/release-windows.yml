@@ -65,13 +65,13 @@ jobs:
             **Install:** prefer NSIS `-setup.exe` (per-user).
             **Data:** `%APPDATA%\com.federicomosca.mtco\mtco.sqlite.v5.b64`
             **Crash log:** `%APPDATA%\com.federicomosca.mtco\mtco.log`
-            **Updates:** Settings → Check for updates (needs signed release + optional GitHub PAT for private repo).
+            **Updates:** Settings → Check for updates (public signed releases; no GitHub token).
           releaseDraft: false
           prerelease: false
           updaterJsonPreferNsis: true
           args: --bundles msi,nsis
 
-      - name: Publish updater/latest.json for private-repo endpoint
+      - name: Publish updater/latest.json (public download URLs)
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -96,23 +96,40 @@ jobs:
           git fetch origin main
           git checkout -B main origin/main
           mkdir -p updater
-          # Rewrite github.com download URLs → API asset URLs (private-repo friendly with PAT)
+          # Keep/normalize to public github.com/.../releases/download/... URLs (no PAT).
           export UPD_JSON="$UPD_DIR/latest.json"
           node <<'NODE'
           const fs = require('fs');
           const { execSync } = require('child_process');
           const tag = process.env.GITHUB_REF_NAME;
+          const repo = process.env.GITHUB_REPOSITORY;
           const j = JSON.parse(fs.readFileSync(process.env.UPD_JSON, 'utf8'));
           const release = JSON.parse(execSync(
-            `gh api repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`,
+            `gh api repos/${repo}/releases/tags/${tag}`,
             { encoding: 'utf8' },
           ));
           const byName = Object.fromEntries((release.assets || []).map((a) => [a.name, a]));
+          const byApiUrl = Object.fromEntries(
+            (release.assets || []).map((a) => [a.url, a]),
+          );
           for (const info of Object.values(j.platforms || {})) {
             if (!info || !info.url) continue;
-            const name = info.url.split('/').pop();
-            const asset = byName[name];
-            if (asset && asset.url) info.url = asset.url;
+            let asset = byApiUrl[info.url];
+            if (!asset) {
+              const name = decodeURIComponent(info.url.split('/').pop() || '');
+              asset = byName[name];
+            }
+            if (asset && asset.browser_download_url) {
+              info.url = asset.browser_download_url;
+            } else if (asset && asset.name) {
+              info.url = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(asset.name).replace(/%2F/g, '/')}`;
+            }
+          }
+          if (typeof j.notes === 'string') {
+            j.notes = j.notes.replace(
+              /needs signed release \+ optional GitHub PAT for private repo\.?/gi,
+              'signed public release; no GitHub token required.',
+            );
           }
           fs.writeFileSync('updater/latest.json', JSON.stringify(j, null, 2) + '\n');
           NODE

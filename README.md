@@ -42,6 +42,8 @@ Signed installers are attached to [GitHub Releases](https://github.com/federicom
 
 ## Updates
 
-- Desktop auto-updater reads `updater/latest.json` on `main` (see `updater/README.md`).
+- Desktop auto-updater reads public `updater/latest.json` on `main` (see `updater/README.md`) — **no GitHub token**.
+- Installers are signed; Check for updates verifies signatures (minisign / Tauri pubkey).
 - After an update (or first launch of a new version), the app shows **What’s new**.
 - Changelog: [`CHANGELOG.md`](./CHANGELOG.md) (keep in sync with `src/lib/changelogData.ts` when cutting a release).
+- GitHub Pages download button (optional): point at the public NSIS asset under [Releases](https://github.com/federicomosca/measure-twice/releases/latest).

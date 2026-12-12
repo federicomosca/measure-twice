@@ -26,9 +26,7 @@ import { getCrashLogPath } from '../lib/crashLog'
 import { looksLikeEncryptedVault } from '../lib/vaultCrypto'
 import {
   loadCheckOnStartup,
-  loadGithubUpdaterToken,
   saveCheckOnStartup,
-  saveGithubUpdaterToken,
 } from '../lib/updaterPrefs'
 import { useCloseBehavior } from '../hooks/useCloseBehavior'
 import { useDefaultPage } from '../hooks/useDefaultPage'
@@ -87,7 +85,6 @@ export function SettingsView({
   const [logPath, setLogPath] = useState<string | null>(null)
   const [appVersion, setAppVersion] = useState('…')
   const [checkOnStartup, setCheckOnStartup] = useState(() => loadCheckOnStartup())
-  const [ghToken, setGhToken] = useState(() => loadGithubUpdaterToken())
   const [updateBusy, setUpdateBusy] = useState(false)
   const [updateMsg, setUpdateMsg] = useState<string | null>(null)
   const [pendingUpdate, setPendingUpdate] = useState<UpdateCheckResult | null>(
@@ -127,7 +124,7 @@ export function SettingsView({
       )
     } else if (result.status === 'error') {
       setUpdateMsg(
-        `Check failed: ${result.message}. Private repo needs a GitHub token below, or open Releases manually.`,
+        `Check failed: ${result.message}. Open Releases manually if needed.`,
       )
     }
     setUpdateBusy(false)
@@ -431,9 +428,9 @@ export function SettingsView({
         <section className="moc-section">
           <h2>{t('settings.updates')}</h2>
           <p className="muted small">
-            App version <code>v{appVersion}</code>. Checks GitHub Releases
-            (signed). Private repo: paste a fine-grained PAT with Contents read
-            access, or open Releases in the browser.
+            App version <code>v{appVersion}</code>. Checks public GitHub Releases
+            (signed installers; no token required). Or open Releases in the
+            browser.
           </p>
           <div className="settings-data-actions">
             <button
@@ -473,20 +470,6 @@ export function SettingsView({
                 { value: false, label: t('common.off') },
               ] as const
             }
-          />
-          <p className="muted small" style={{ marginTop: '0.75rem' }}>
-            GitHub token (optional, stored in this browser/webview only — not
-            uploaded):
-          </p>
-          <input
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="ghp_… or github_pat_…"
-            value={ghToken}
-            onChange={(e) => setGhToken(e.target.value)}
-            onBlur={() => saveGithubUpdaterToken(ghToken)}
-            style={{ width: 'min(100%, 28rem)' }}
           />
         </section>
       ) : null}
