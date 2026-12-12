@@ -212,4 +212,20 @@ CREATE TABLE IF NOT EXISTS project_documents (
 
 CREATE INDEX IF NOT EXISTS idx_project_documents_project
   ON project_documents(project_id);
+
+/**
+ * Per-vault workspace settings (single row id=1).
+ * Time-track / accounts / additional nav toggles + default project template.
+ */
+CREATE TABLE IF NOT EXISTS workspace_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  show_time_tracking INTEGER NOT NULL DEFAULT 1,
+  accounts_enabled INTEGER NOT NULL DEFAULT 1,
+  default_project_template_id TEXT REFERENCES project_templates(id) ON DELETE SET NULL,
+  nav_pipeline INTEGER NOT NULL DEFAULT 1,
+  nav_time INTEGER NOT NULL DEFAULT 1,
+  nav_learn INTEGER NOT NULL DEFAULT 1,
+  nav_accounts INTEGER NOT NULL DEFAULT 1,
+  nav_calendar INTEGER NOT NULL DEFAULT 1
+);
 `

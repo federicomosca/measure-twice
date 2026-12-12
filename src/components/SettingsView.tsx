@@ -36,7 +36,6 @@ import { useI18n } from '../hooks/useI18n'
 import { useOfficeArrivalPrompt } from '../hooks/useOfficeArrivalPrompt'
 import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
 import { useSpellcheck } from '../hooks/useSpellcheck'
-import { useTimeTrackingUi } from '../hooks/useTimeTrackingUi'
 import { useWorkspaceMode } from '../hooks/useWorkspaceMode'
 import type { ThemeMode } from '../hooks/useTheme'
 import type { CloseBehavior } from '../lib/closeBehaviorPref'
@@ -47,6 +46,11 @@ import {
 import type { AppLanguage } from '../lib/languagePref'
 import type { DefaultPageKind } from '../lib/defaultPagePref'
 import type { WorkspaceMode } from '../lib/workspaceModePref'
+import type { WorkspaceSettings } from '../db/types'
+import {
+  workspaceShowsAccountsNav,
+  workspaceShowsTimeNav,
+} from '../db/queries'
 import { IconMoon, IconSun } from './KindIcons'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
 import { SettingsChipGroup } from './SettingsChips'
@@ -58,6 +62,8 @@ type Props = {
   onDataLoaded?: () => void
   /** Notify the shell badge when a manual check finds (or clears) an update. */
   onUpdateCheckResult?: (result: UpdateCheckResult) => void
+  /** Active vault settings — filters default-page options. */
+  workspaceSettings?: WorkspaceSettings
 }
 
 export function SettingsView({
@@ -66,6 +72,7 @@ export function SettingsView({
   onThemeChange,
   onDataLoaded,
   onUpdateCheckResult,
+  workspaceSettings,
 }: Props) {
   const { lang, setLang, t } = useI18n()
   const { spellcheck, setSpellcheck } = useSpellcheck()
@@ -75,7 +82,6 @@ export function SettingsView({
     useOfficeArrivalPrompt()
   const { defaultPage, setDefaultPage } = useDefaultPage()
   const { workspaceMode, setWorkspaceMode } = useWorkspaceMode()
-  const { showTimeTrackingUi, setShowTimeTrackingUi } = useTimeTrackingUi()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
@@ -192,9 +198,15 @@ export function SettingsView({
     }
   }
 
-  const pageOptions = DEFAULT_PAGE_OPTIONS.filter(
-    (p) => showTimeTrackingUi || p !== 'timeline',
-  )
+  const pageOptions = DEFAULT_PAGE_OPTIONS.filter((p) => {
+    if (!workspaceSettings) return true
+    if (p === 'timeline') return workspaceShowsTimeNav(workspaceSettings)
+    if (p === 'pipeline') return workspaceSettings.nav_pipeline
+    if (p === 'lessons') return workspaceSettings.nav_learn
+    if (p === 'accounts') return workspaceShowsAccountsNav(workspaceSettings)
+    if (p === 'calendar') return workspaceSettings.nav_calendar
+    return true
+  })
 
   return (
     <div className="pane settings-pane">
@@ -336,25 +348,6 @@ export function SettingsView({
           label={t('settings.officeArrival')}
           value={officeArrivalPrompt}
           onChange={setOfficeArrivalPrompt}
-          options={
-            [
-              { value: true, label: t('common.on') },
-              { value: false, label: t('common.off') },
-            ] as const
-          }
-        />
-
-        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.timeTracking')}</h2>
-        <p className="muted small">{t('settings.timeTrackingHint')}</p>
-        <SettingsChipGroup
-          label={t('settings.timeTracking')}
-          value={showTimeTrackingUi}
-          onChange={(on) => {
-            setShowTimeTrackingUi(on)
-            if (!on && defaultPage === 'timeline') {
-              setDefaultPage('schematic')
-            }
-          }}
           options={
             [
               { value: true, label: t('common.on') },

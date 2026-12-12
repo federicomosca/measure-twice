@@ -55,6 +55,7 @@ import type {
   Tema,
   TreeAccount,
   TreeProject,
+  WorkspaceSettings,
 } from './types'
 import { ACCOUNT_COLORS, SAL_TILE_COLORS } from './types'
 
@@ -448,12 +449,19 @@ export function createProject(input: {
   if (accountId && !getAccount(accountId)) {
     throw new Error('Account not found')
   }
+  // Workspace default template when caller did not pin type/config.
+  let fromTemplate: ProjectTemplate | null = null
+  if (!input.project_type?.trim() && !input.config_json?.trim()) {
+    const tplId = getWorkspaceSettings().default_project_template_id
+    if (tplId) fromTemplate = getProjectTemplate(tplId)
+  }
   const project_type = parseProjectTypeId(
-    input.project_type,
+    input.project_type || fromTemplate?.project_type,
     'software_dev',
   )
   const config_json =
     input.config_json?.trim() ||
+    fromTemplate?.config_json?.trim() ||
     serializeProjectConfig(defaultConfigForType(project_type))
   db.run(
     `INSERT INTO projects (
@@ -918,6 +926,112 @@ export function applyProjectTemplate(
     project_type: tpl.project_type,
     config_json: tpl.config_json,
   })
+}
+
+export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
+  show_time_tracking: true,
+  accounts_enabled: true,
+  default_project_template_id: null,
+  nav_pipeline: true,
+  nav_time: true,
+  nav_learn: true,
+  nav_accounts: true,
+  nav_calendar: true,
+}
+
+function mapWorkspaceSettings(
+  r: Record<string, SqlValue> | null | undefined,
+): WorkspaceSettings {
+  if (!r) return { ...DEFAULT_WORKSPACE_SETTINGS }
+  const tplRaw = r.default_project_template_id
+  return {
+    show_time_tracking: bool(Number(r.show_time_tracking ?? 1)),
+    accounts_enabled: bool(Number(r.accounts_enabled ?? 1)),
+    default_project_template_id:
+      tplRaw == null || String(tplRaw).trim() === ''
+        ? null
+        : String(tplRaw),
+    nav_pipeline: bool(Number(r.nav_pipeline ?? 1)),
+    nav_time: bool(Number(r.nav_time ?? 1)),
+    nav_learn: bool(Number(r.nav_learn ?? 1)),
+    nav_accounts: bool(Number(r.nav_accounts ?? 1)),
+    nav_calendar: bool(Number(r.nav_calendar ?? 1)),
+  }
+}
+
+/** Load the single-row workspace settings (creates defaults if missing). */
+export function getWorkspaceSettings(): WorkspaceSettings {
+  try {
+    const row = oneRow(
+      `SELECT show_time_tracking, accounts_enabled, default_project_template_id,
+              nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar
+       FROM workspace_settings WHERE id = 1`,
+      {},
+    )
+    if (row) return mapWorkspaceSettings(row)
+  } catch {
+    /* table missing — fall through */
+  }
+  return { ...DEFAULT_WORKSPACE_SETTINGS }
+}
+
+/** Patch workspace settings and persist. Returns the full row. */
+export function updateWorkspaceSettings(
+  patch: Partial<WorkspaceSettings>,
+): WorkspaceSettings {
+  const current = getWorkspaceSettings()
+  const next: WorkspaceSettings = {
+    ...current,
+    ...patch,
+  }
+  if (patch.default_project_template_id !== undefined) {
+    const id = patch.default_project_template_id?.trim() || null
+    if (id && !getProjectTemplate(id)) {
+      throw new Error('Template not found')
+    }
+    next.default_project_template_id = id
+  }
+  const db = getDatabase()
+  db.run(
+    `INSERT INTO workspace_settings (
+      id, show_time_tracking, accounts_enabled, default_project_template_id,
+      nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar
+    ) VALUES (
+      1, :show_time_tracking, :accounts_enabled, :default_project_template_id,
+      :nav_pipeline, :nav_time, :nav_learn, :nav_accounts, :nav_calendar
+    )
+    ON CONFLICT(id) DO UPDATE SET
+      show_time_tracking = excluded.show_time_tracking,
+      accounts_enabled = excluded.accounts_enabled,
+      default_project_template_id = excluded.default_project_template_id,
+      nav_pipeline = excluded.nav_pipeline,
+      nav_time = excluded.nav_time,
+      nav_learn = excluded.nav_learn,
+      nav_accounts = excluded.nav_accounts,
+      nav_calendar = excluded.nav_calendar`,
+    {
+      ':show_time_tracking': next.show_time_tracking ? 1 : 0,
+      ':accounts_enabled': next.accounts_enabled ? 1 : 0,
+      ':default_project_template_id': next.default_project_template_id,
+      ':nav_pipeline': next.nav_pipeline ? 1 : 0,
+      ':nav_time': next.nav_time ? 1 : 0,
+      ':nav_learn': next.nav_learn ? 1 : 0,
+      ':nav_accounts': next.nav_accounts ? 1 : 0,
+      ':nav_calendar': next.nav_calendar ? 1 : 0,
+    },
+  )
+  persistDatabase()
+  return next
+}
+
+/** Effective Time nav — needs both time-track feature and nav toggle. */
+export function workspaceShowsTimeNav(s: WorkspaceSettings): boolean {
+  return s.show_time_tracking && s.nav_time
+}
+
+/** Effective Account nav — needs accounts feature and nav toggle. */
+export function workspaceShowsAccountsNav(s: WorkspaceSettings): boolean {
+  return s.accounts_enabled && s.nav_accounts
 }
 
 export function updateProjectTemplate(

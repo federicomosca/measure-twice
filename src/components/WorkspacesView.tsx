@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   disableVaultEncryption,
   enableVaultEncryption,
   isActiveVaultEncrypted,
 } from '../db/client'
 import { isDesktopApp } from '../db/desktopStore'
+import type { ProjectTemplate, WorkspaceSettings } from '../db/types'
 import type { WorkspaceMeta } from '../lib/workspaces'
 import type { WorkspaceMode } from '../lib/workspaceModePref'
 import { useI18n } from '../hooks/useI18n'
@@ -19,6 +20,9 @@ type Props = {
   busy?: boolean
   /** single (default) hides create/switch; multi shows full vault list. */
   workspaceMode?: WorkspaceMode
+  workspaceSettings?: WorkspaceSettings
+  projectTemplates?: ProjectTemplate[]
+  onWorkspaceSettingsChange?: (patch: Partial<WorkspaceSettings>) => void
   onBack: () => void
   backLabel?: string
   onSwitch: (id: string) => void
@@ -40,6 +44,9 @@ export function WorkspacesView({
   activeId,
   busy = false,
   workspaceMode = 'single',
+  workspaceSettings,
+  projectTemplates = [],
+  onWorkspaceSettingsChange,
   onBack,
   backLabel = 'Home',
   onSwitch,
@@ -56,6 +63,14 @@ export function WorkspacesView({
   const listed = multi ? workspaces : active ? [active] : []
   const canDelete = multi && workspaces.length > 1
   const desktop = isDesktopApp()
+  const settings = workspaceSettings
+  const templatesSorted = useMemo(
+    () =>
+      [...projectTemplates].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+      ),
+    [projectTemplates],
+  )
 
   const [encrypted, setEncrypted] = useState(() => isActiveVaultEncrypted())
   const [cryptoBusy, setCryptoBusy] = useState(false)
@@ -263,6 +278,140 @@ export function WorkspacesView({
           })}
         </div>
       </section>
+
+      {settings && onWorkspaceSettingsChange ? (
+        <section
+          className="moc-section workspaces-settings-section"
+          aria-labelledby="workspaces-settings-title"
+        >
+          <h2 id="workspaces-settings-title">{t('workspaces.settings')}</h2>
+          <p className="muted small">{t('workspaces.settingsHint')}</p>
+
+          <h3 className="workspaces-settings-sub">
+            {t('workspaces.defaultTemplate')}
+          </h3>
+          <p className="muted small">{t('workspaces.defaultTemplateHint')}</p>
+          <div className="settings-select-field">
+            <select
+              aria-label={t('workspaces.defaultTemplate')}
+              disabled={busy}
+              value={settings.default_project_template_id ?? ''}
+              onChange={(e) =>
+                onWorkspaceSettingsChange({
+                  default_project_template_id: e.target.value || null,
+                })
+              }
+            >
+              <option value="">{t('workspaces.defaultTemplate.none')}</option>
+              {templatesSorted.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                  {tpl.builtin ? '' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <h3 className="workspaces-settings-sub">
+            {t('workspaces.timeTracking')}
+          </h3>
+          <p className="muted small">{t('workspaces.timeTrackingHint')}</p>
+          <SettingsChipGroup
+            label={t('workspaces.timeTracking')}
+            value={settings.show_time_tracking}
+            disabled={busy}
+            onChange={(on) =>
+              onWorkspaceSettingsChange({
+                show_time_tracking: on,
+                nav_time: on ? true : false,
+              })
+            }
+            options={
+              [
+                { value: true, label: t('common.on') },
+                { value: false, label: t('common.off') },
+              ] as const
+            }
+          />
+
+          <h3 className="workspaces-settings-sub">
+            {t('workspaces.accounts')}
+          </h3>
+          <p className="muted small">{t('workspaces.accountsHint')}</p>
+          <SettingsChipGroup
+            label={t('workspaces.accounts')}
+            value={settings.accounts_enabled}
+            disabled={busy}
+            onChange={(on) =>
+              onWorkspaceSettingsChange({
+                accounts_enabled: on,
+                nav_accounts: on ? true : false,
+              })
+            }
+            options={
+              [
+                { value: true, label: t('common.on') },
+                { value: false, label: t('common.off') },
+              ] as const
+            }
+          />
+
+          <h3 className="workspaces-settings-sub">
+            {t('workspaces.navAdditional')}
+          </h3>
+          <p className="muted small">{t('workspaces.navAdditionalHint')}</p>
+          {(
+            [
+              {
+                key: 'nav_pipeline' as const,
+                label: t('workspaces.nav.pipeline'),
+                disabled: false,
+              },
+              {
+                key: 'nav_time' as const,
+                label: t('workspaces.nav.time'),
+                disabled: !settings.show_time_tracking,
+              },
+              {
+                key: 'nav_learn' as const,
+                label: t('workspaces.nav.learn'),
+                disabled: false,
+              },
+              {
+                key: 'nav_accounts' as const,
+                label: t('workspaces.nav.accounts'),
+                disabled: !settings.accounts_enabled,
+              },
+              {
+                key: 'nav_calendar' as const,
+                label: t('workspaces.nav.calendar'),
+                disabled: false,
+              },
+            ] as const
+          ).map((row) => (
+            <div key={row.key} className="workspaces-nav-toggle-row">
+              <SettingsChipGroup
+                label={row.label}
+                value={
+                  row.disabled
+                    ? false
+                    : Boolean(settings[row.key])
+                }
+                disabled={busy || row.disabled}
+                onChange={(on) =>
+                  onWorkspaceSettingsChange({ [row.key]: on })
+                }
+                options={
+                  [
+                    { value: true, label: t('common.on') },
+                    { value: false, label: t('common.off') },
+                  ] as const
+                }
+              />
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       <section
         className="moc-section workspaces-encrypt-section"

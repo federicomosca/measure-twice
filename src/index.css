@@ -234,6 +234,14 @@ a {
   width: 100%;
 }
 
+.brand-leading {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .brand-home {
   flex: 0 0 auto;
   display: inline-flex;
@@ -242,6 +250,21 @@ a {
   border: 0;
   padding: 0.1rem 0;
   min-width: 0;
+}
+
+.brand-workspace-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 7.5rem;
+  height: 1.55rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--sidebar-text);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.2;
 }
 
 .brand-home:hover,
@@ -421,6 +444,20 @@ a {
   padding: 0.4rem 0.5rem;
 }
 
+.workspaces-settings-section {
+  margin-top: 1.25rem;
+}
+
+.workspaces-settings-sub {
+  margin: 1rem 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.workspaces-nav-toggle-row {
+  margin-top: 0.55rem;
+}
+
 .workspaces-encrypt-section {
   margin-top: 1.25rem;
   max-width: 40rem;
@@ -529,23 +566,24 @@ a {
 }
 
 /**
- * Nine primary nav icons in a 3×3 grid. Cells stretch; no fixed squares / side gaps.
+ * Primary nav: 3-column grid. Core (SAL / Pickup / Notes) first; additional
+ * and Workspaces follow. Height grows with visible buttons (no fixed 3×3).
  */
 .sidebar-nav-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 1fr;
+  grid-auto-rows: auto;
   gap: 0.3rem;
   padding: 0.4rem 0.65rem 0.45rem;
   border-bottom: 1px solid var(--line);
-  /* 3 equal rows sized from sidebar width */
-  height: calc((var(--sidebar-w, 15.5rem) - 1.3rem - 0.6rem) + 1.05rem);
+  height: auto;
   box-sizing: border-box;
 }
 
 .side-icon-btn {
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1;
+  height: auto;
   min-width: 0;
   min-height: 0;
   display: inline-flex;
