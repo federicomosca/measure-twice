@@ -160,7 +160,7 @@ function LinkRows({
                 {linkKind === 'path' && row.value.trim() ? (
                   <button
                     type="button"
-                    className="ghost tiny"
+                    className="repo-open-link entity-path-open"
                     title="Open in File Explorer"
                     onClick={() => void openLocalPath(row.value, onFlash)}
                   >

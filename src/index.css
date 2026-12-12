@@ -3103,6 +3103,8 @@ h2 {
 
 .inline-field input[type='date'],
 .inline-field input[type='url'],
+.inline-field input[type='text'],
+.inline-field input:not([type]),
 .inline-field select {
   padding: 0.15rem 0.3rem;
   font-size: 0.8rem;
@@ -3133,6 +3135,10 @@ h2 {
 
 .project-config-panel {
   margin: 0 0 1rem;
+}
+
+.workspace-template-editor {
+  margin: 1rem 0 1.25rem;
 }
 
 .project-config-head {
@@ -3239,10 +3245,29 @@ h2 {
   white-space: nowrap;
 }
 
+/* Local-path Open — always visible (never .ghost.tiny; that is opacity:0). */
+button.repo-open-link.entity-path-open {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: currentColor;
+  opacity: 1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+button.repo-open-link.entity-path-open:hover {
+  color: var(--accent);
+  background: transparent;
+}
+
 .entity-links-section {
   display: grid;
   gap: 1.1rem;
-  margin: 0 0 1.15rem;
+  /* Space after properties separator (Tema due/stage/type) before URLs. */
+  margin: 0.85rem 0 1.15rem;
 }
 
 .entity-links-block {

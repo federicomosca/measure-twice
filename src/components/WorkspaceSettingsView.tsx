@@ -1,16 +1,25 @@
 import { useMemo } from 'react'
 import type { ProjectTemplate, WorkspaceSettings } from '../db/types'
 import { useI18n } from '../hooks/useI18n'
+import type { ProjectTypeDef } from '../lib/projectTypes'
 import { IconWorkspaceSettings } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
+import { TEMPLATE_PICK_NEW } from './ProjectConfigPanel'
 import { SettingsChipGroup } from './SettingsChips'
+import { TemplateEditorPanel } from './TemplateEditorPanel'
 
 type Props = {
   workspaceName: string
   settings: WorkspaceSettings
   projectTemplates?: ProjectTemplate[]
+  typeDefs?: ProjectTypeDef[]
   busy?: boolean
   onChange: (patch: Partial<WorkspaceSettings>) => void
+  onCreateTemplate: () => ProjectTemplate
+  onUpdateTemplate: (
+    id: string,
+    patch: Partial<Pick<ProjectTemplate, 'name' | 'project_type' | 'config_json'>>,
+  ) => void
   onBack: () => void
   backLabel?: string
 }
@@ -24,8 +33,11 @@ export function WorkspaceSettingsView({
   workspaceName,
   settings,
   projectTemplates = [],
+  typeDefs = [],
   busy = false,
   onChange,
+  onCreateTemplate,
+  onUpdateTemplate,
   onBack,
   backLabel = 'Home',
 }: Props) {
@@ -37,6 +49,17 @@ export function WorkspaceSettingsView({
       ),
     [projectTemplates],
   )
+
+  const onDefaultTemplatePick = (value: string) => {
+    if (value === TEMPLATE_PICK_NEW) {
+      const created = onCreateTemplate()
+      onChange({ default_project_template_id: created.id })
+      return
+    }
+    onChange({
+      default_project_template_id: value || null,
+    })
+  }
 
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
@@ -71,13 +94,12 @@ export function WorkspaceSettingsView({
             aria-label={t('workspaces.defaultTemplate')}
             disabled={busy}
             value={settings.default_project_template_id ?? ''}
-            onChange={(e) =>
-              onChange({
-                default_project_template_id: e.target.value || null,
-              })
-            }
+            onChange={(e) => onDefaultTemplatePick(e.target.value)}
           >
             <option value="">{t('workspaces.defaultTemplate.none')}</option>
+            <option value={TEMPLATE_PICK_NEW}>
+              {t('workspaces.defaultTemplate.new')}
+            </option>
             {templatesSorted.map((tpl) => (
               <option key={tpl.id} value={tpl.id}>
                 {tpl.name}
@@ -85,6 +107,18 @@ export function WorkspaceSettingsView({
             ))}
           </select>
         </div>
+
+        <TemplateEditorPanel
+          templates={projectTemplates}
+          typeDefs={typeDefs}
+          selectedId={settings.default_project_template_id}
+          busy={busy}
+          onCreatedTemplate={(id) =>
+            onChange({ default_project_template_id: id })
+          }
+          onCreateTemplate={onCreateTemplate}
+          onUpdateTemplate={onUpdateTemplate}
+        />
 
         <h3 className="workspaces-settings-sub">
           {t('workspaces.timeTracking')}

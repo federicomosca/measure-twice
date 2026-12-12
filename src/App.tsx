@@ -136,6 +136,7 @@ import {
   getNote,
   getOrCreateTodaySal,
   applyProjectTemplate,
+  createProjectTemplate,
   getProject,
   getProjectConfig,
   getSal,
@@ -163,6 +164,7 @@ import {
   moveTema,
   repairImportedAccounts,
   saveProjectAsTemplate,
+  updateProjectTemplate,
   setProjectArchived,
   setProjectHot,
   updateAccount,
@@ -1423,8 +1425,25 @@ const handleRenameWorkspace = useCallback(
             workspaceName={getActiveWorkspace().name}
             settings={workspaceSettings}
             projectTemplates={listProjectTemplates()}
+            typeDefs={listProjectTypeDefs()}
             busy={workspaceBusy}
             onChange={applyWorkspaceSettingsPatch}
+            onCreateTemplate={() => {
+              const tpl = createProjectTemplate({ name: 'New template' })
+              refresh()
+              showFlash('Template created')
+              return tpl
+            }}
+            onUpdateTemplate={(id, patch) => {
+              try {
+                updateProjectTemplate(id, patch)
+                refresh()
+              } catch (err) {
+                showFlash(
+                  err instanceof Error ? err.message : 'Could not update template',
+                )
+              }
+            }}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
           />
@@ -1899,6 +1918,15 @@ const handleRenameWorkspace = useCallback(
               applyProjectTemplate(projectBundle.project.id, templateId)
               refresh()
               showFlash('Template applied')
+            }}
+            onNewTemplate={() => {
+              const tpl = saveProjectAsTemplate(
+                projectBundle.project,
+                'New template',
+              )
+              applyProjectTemplate(projectBundle.project.id, tpl.id)
+              refresh()
+              showFlash('New template created')
             }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })
