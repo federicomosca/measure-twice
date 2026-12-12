@@ -1,11 +1,18 @@
 import { useRef, type DragEvent } from 'react'
-import type { Item, Tema, TemaStage, TreeAccount } from '../db/types'
+import type {
+  Item,
+  Tema,
+  TemaStage,
+  TreeAccount,
+  TreeProject,
+} from '../db/types'
 import { compareItems, sortItems } from '../lib/itemSort'
 import { IconTema } from './KindIcons'
 import { TemaTypeTag } from './ItemTypeTag'
 
 type Props = {
   tree: TreeAccount[]
+  unassignedProjects?: TreeProject[]
   onOpenTema: (id: string) => void
   onMoveTemaStage: (temaId: string, stage: TemaStage) => void
   onBack: () => void
@@ -26,29 +33,42 @@ type PipelineTema = Tema & {
   openItems: Item[]
 }
 
+function pushTemiForProject(
+  out: PipelineTema[],
+  project: TreeProject,
+  accountName: string,
+  stage: TemaStage,
+) {
+  for (const tema of project.temi) {
+    if (tema.stage !== stage) continue
+    const openItems = sortItems(
+      tema.items.filter((item) => item.status === 'todo'),
+      () => tema.stage,
+    )
+    out.push({
+      ...tema,
+      projectName: project.name,
+      accountName,
+      openCount: openItems.length,
+      openItems,
+    })
+  }
+}
+
 /** Temi whose stage matches the column (think → Think, sviluppo → DEV, collaudo → UAT). */
 function temiForStage(
   tree: TreeAccount[],
   stage: TemaStage,
+  unassigned: TreeProject[] = [],
 ): PipelineTema[] {
   const out: PipelineTema[] = []
   for (const account of tree) {
     for (const project of account.projects) {
-      for (const tema of project.temi) {
-        if (tema.stage !== stage) continue
-        const openItems = sortItems(
-          tema.items.filter((item) => item.status === 'todo'),
-          () => tema.stage,
-        )
-        out.push({
-          ...tema,
-          projectName: project.name,
-          accountName: account.name,
-          openCount: openItems.length,
-          openItems,
-        })
-      }
+      pushTemiForProject(out, project, account.name, stage)
     }
+  }
+  for (const project of unassigned) {
+    pushTemiForProject(out, project, '', stage)
   }
   // Same column ⇒ stage tied; order Temi by top open item (priority → time → name).
   return out.sort((a, b) => {
@@ -95,6 +115,7 @@ function isPipelineDrag(e: DragEvent): boolean {
 
 export function PipelineView({
   tree,
+  unassignedProjects = [],
   onOpenTema,
   onMoveTemaStage,
   onBack,
@@ -174,7 +195,7 @@ export function PipelineView({
 
       <div className="pipeline-board" ref={boardRef}>
         {COLUMNS.map((col) => {
-          const temi = temiForStage(tree, col.stage)
+          const temi = temiForStage(tree, col.stage, unassignedProjects)
           return (
             <section
               key={col.stage}

@@ -21,6 +21,9 @@ import { mergeSalPhasePatch, salPhaseFlags, resolveSalPhase } from '../lib/salPh
 import type {
   Account,
   CrmArtifact,
+  EntityLink,
+  EntityLinkKind,
+  EntityLinkOwnerKind,
   Item,
   ItemPriority,
   ItemStatus,
@@ -32,12 +35,17 @@ import type {
   NoteKind,
   OfficeDay,
   Project,
+  ProjectDocument,
   Sal,
   SalEntry,
   Tema,
   TreeAccount,
+  TreeProject,
 } from './types'
 import { ACCOUNT_COLORS, SAL_TILE_COLORS } from './types'
+
+/** Soft cap so imported docs stay light in the local vault. */
+export const MAX_PROJECT_DOCUMENT_BYTES = 5 * 1024 * 1024
 
 function bool(n: number | null | undefined): boolean {
   return Boolean(n)
@@ -62,9 +70,11 @@ function nextAccountColor(): string {
 }
 
 function mapProject(r: Record<string, SqlValue>): Project {
+  const rawAccount = r.account_id
   return {
     id: String(r.id),
-    account_id: String(r.account_id),
+    account_id:
+      rawAccount == null || rawAccount === '' ? null : String(rawAccount),
     name: String(r.name),
     summary: String(r.summary ?? ''),
     start_date: r.start_date == null ? null : String(r.start_date),
@@ -77,6 +87,53 @@ function mapProject(r: Record<string, SqlValue>): Project {
     // Missing column / null → CRM by default
     crm: r.crm == null ? true : bool(Number(r.crm)),
     created_at: String(r.created_at),
+  }
+}
+
+function mapEntityLink(r: Record<string, SqlValue>): EntityLink {
+  const owner_kind = String(r.owner_kind) as EntityLinkOwnerKind
+  const link_kind = String(r.link_kind) as EntityLinkKind
+  return {
+    id: String(r.id),
+    owner_kind,
+    owner_id: String(r.owner_id),
+    link_kind,
+    value: String(r.value ?? ''),
+    sort_order: Number(r.sort_order ?? 0),
+    created_at: String(r.created_at),
+  }
+}
+
+function mapProjectDocument(r: Record<string, SqlValue>): ProjectDocument {
+  return {
+    id: String(r.id),
+    project_id: String(r.project_id),
+    name: String(r.name),
+    mime: String(r.mime ?? 'application/octet-stream'),
+    content_b64: String(r.content_b64 ?? ''),
+    size_bytes: Number(r.size_bytes ?? 0),
+    created_at: String(r.created_at),
+  }
+}
+
+function nestProject(
+  project: Project,
+  temi: Tema[],
+  items: Item[],
+): TreeProject {
+  const projectTemi = temi.filter((t) => t.project_id === project.id)
+  return {
+    ...project,
+    temi: projectTemi.map((tema) => ({
+      ...tema,
+      items: sortItems(
+        items.filter((i) => i.tema_id === tema.id),
+        () => tema.stage,
+      ),
+    })),
+    looseItems: sortItems(
+      items.filter((i) => i.project_id === project.id && i.tema_id == null),
+    ),
   }
 }
 
@@ -179,26 +236,23 @@ export function listTree(): TreeAccount[] {
     ...account,
     projects: projects
       .filter((p) => p.account_id === account.id && !p.archived)
-      .map((project) => {
-        const projectTemi = temi.filter((t) => t.project_id === project.id)
-        return {
-          ...project,
-          temi: projectTemi.map((tema) => ({
-            ...tema,
-            // priority → stage → time → name (stage from owning Tema)
-            items: sortItems(
-              items.filter((i) => i.tema_id === tema.id),
-              () => tema.stage,
-            ),
-          })),
-          looseItems: sortItems(
-            items.filter(
-              (i) => i.project_id === project.id && i.tema_id == null,
-            ),
-          ),
-        }
-      }),
+      .map((project) => nestProject(project, temi, items)),
   }))
+}
+
+/** Active projects with no Account (optional account). */
+export function listUnassignedTreeProjects(): TreeProject[] {
+  const projects = allRows(
+    `SELECT * FROM projects
+     WHERE (account_id IS NULL OR account_id = '') AND archived = 0
+     ORDER BY name COLLATE NOCASE`,
+  ).map(mapProject)
+  if (projects.length === 0) return []
+  const temi = allRows(`SELECT * FROM temi ORDER BY created_at DESC`).map(mapTema)
+  const items = allRows(
+    `SELECT * FROM items ORDER BY ${ITEM_LIST_ORDER_SQL}`,
+  ).map(mapItem)
+  return projects.map((project) => nestProject(project, temi, items))
 }
 
 export function getAccount(id: string): Account | null {
@@ -358,7 +412,8 @@ export function deleteAccount(id: string): void {
 }
 
 export function createProject(input: {
-  account_id: string
+  /** Omit / null = project with no Account. */
+  account_id?: string | null
   name: string
   summary?: string
   gitlab_url?: string | null
@@ -367,12 +422,16 @@ export function createProject(input: {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
+  const accountId = input.account_id?.trim() ? input.account_id.trim() : null
+  if (accountId && !getAccount(accountId)) {
+    throw new Error('Account not found')
+  }
   db.run(
     `INSERT INTO projects (id, account_id, name, summary, start_date, end_date, gitlab_url, hot, hot_sort_order, online, archived, crm, created_at)
      VALUES (:id, :account_id, :name, :summary, :start_date, NULL, :gitlab_url, 0, 0, 0, 0, 1, :created_at)`,
     {
       ':id': id,
-      ':account_id': input.account_id,
+      ':account_id': accountId,
       ':name': input.name.trim(),
       ':summary': input.summary?.trim() ?? '',
       ':start_date': input.start_date ?? created_at.slice(0, 10),
@@ -478,6 +537,19 @@ function markTemaMixedIfItemsDiverge(temaId: string): void {
 export function deleteTema(id: string): void {
   if (!getTema(id)) throw new Error('Tema not found')
   const db = getDatabase()
+  const itemIds = allRows(`SELECT id FROM items WHERE tema_id = :id`, {
+    ':id': id,
+  }).map((r) => String(r.id))
+  db.run(
+    `DELETE FROM entity_links WHERE owner_kind = 'tema' AND owner_id = :id`,
+    { ':id': id },
+  )
+  for (const itemId of itemIds) {
+    db.run(
+      `DELETE FROM entity_links WHERE owner_kind = 'item' AND owner_id = :id`,
+      { ':id': itemId },
+    )
+  }
   db.run(`DELETE FROM items WHERE tema_id = :id`, { ':id': id })
   db.run(`DELETE FROM temi WHERE id = :id`, { ':id': id })
   persistDatabase()
@@ -617,6 +689,10 @@ export function updateItem(
 export function deleteItem(id: string): void {
   if (!getItem(id)) throw new Error('Item not found')
   const db = getDatabase()
+  db.run(
+    `DELETE FROM entity_links WHERE owner_kind = 'item' AND owner_id = :id`,
+    { ':id': id },
+  )
   db.run(`DELETE FROM items WHERE id = :id`, { ':id': id })
   persistDatabase()
 }
@@ -768,7 +844,7 @@ export function listArchivedProjects(): ArchivedProjectRow[] {
   return allRows(
     `SELECT p.*, a.name AS account_name, a.color AS account_color
      FROM projects p
-     JOIN accounts a ON a.id = p.account_id
+     LEFT JOIN accounts a ON a.id = p.account_id
      WHERE p.archived = 1
      ORDER BY p.name COLLATE NOCASE`,
   ).map((r) => ({
@@ -778,27 +854,52 @@ export function listArchivedProjects(): ArchivedProjectRow[] {
   }))
 }
 
-/** Delete project (cascades temi/items/SAL entries); unlinks notes. */
+/** Delete project (cascades temi/items/SAL entries/docs); unlinks notes + links. */
 export function deleteProject(id: string): void {
   if (!getProject(id)) throw new Error('Project not found')
   const db = getDatabase()
   db.run(`UPDATE notes SET project_id = NULL WHERE project_id = :id`, {
     ':id': id,
   })
+  const temaIds = allRows(`SELECT id FROM temi WHERE project_id = :id`, {
+    ':id': id,
+  }).map((r) => String(r.id))
+  const itemIds = allRows(`SELECT id FROM items WHERE project_id = :id`, {
+    ':id': id,
+  }).map((r) => String(r.id))
+  db.run(
+    `DELETE FROM entity_links WHERE owner_kind = 'project' AND owner_id = :id`,
+    { ':id': id },
+  )
+  for (const temaId of temaIds) {
+    db.run(
+      `DELETE FROM entity_links WHERE owner_kind = 'tema' AND owner_id = :id`,
+      { ':id': temaId },
+    )
+  }
+  for (const itemId of itemIds) {
+    db.run(
+      `DELETE FROM entity_links WHERE owner_kind = 'item' AND owner_id = :id`,
+      { ':id': itemId },
+    )
+  }
   db.run(`DELETE FROM projects WHERE id = :id`, { ':id': id })
   persistDatabase()
 }
 
-/** Move a project to another account. */
-export function moveProject(projectId: string, accountId: string): Project {
+/** Move a project to another account, or clear Account (null). */
+export function moveProject(
+  projectId: string,
+  accountId: string | null,
+): Project {
   const project = getProject(projectId)
-  const account = getAccount(accountId)
   if (!project) throw new Error('Project not found')
-  if (!account) throw new Error('Account not found')
-  if (project.account_id === accountId) return project
+  const nextId = accountId?.trim() ? accountId.trim() : null
+  if (nextId && !getAccount(nextId)) throw new Error('Account not found')
+  if (project.account_id === nextId) return project
   const db = getDatabase()
   db.run(`UPDATE projects SET account_id = :account_id WHERE id = :id`, {
-    ':account_id': accountId,
+    ':account_id': nextId,
     ':id': projectId,
   })
   persistDatabase()
@@ -894,6 +995,7 @@ export function repairImportedAccounts(): {
 
   let moved = 0
   for (const project of projects) {
+    if (!project.account_id) continue
     const account = accounts.find((a) => a.id === project.account_id)
     if (!account || !/^imported$/i.test(account.name.trim())) continue
 
@@ -1104,58 +1206,72 @@ export type SchematicGroup = {
   sections: SchematicTemaSection[]
 }
 
+function schematicSectionsForProject(
+  project: TreeProject,
+): SchematicTemaSection[] {
+  const sections: SchematicTemaSection[] = []
+  for (const tema of project.temi) {
+    const openItems = sortItems(
+      tema.items.filter((i) => i.status === 'todo'),
+      () => tema.stage,
+    )
+    if (openItems.length === 0) continue
+    sections.push({
+      temaId: tema.id,
+      temaTitle: tema.title,
+      temaType: tema.tema_type,
+      openItems,
+    })
+  }
+  const looseOpen = sortItems(
+    project.looseItems.filter((i) => i.status === 'todo'),
+  )
+  if (looseOpen.length > 0) {
+    sections.push({
+      temaId: null,
+      temaTitle: 'Quick Items',
+      temaType: null,
+      openItems: looseOpen,
+    })
+  }
+  if (sections.length === 0) return sections
+  sections.sort((a, b) => {
+    if (a.temaId == null) return 1
+    if (b.temaId == null) return -1
+    const temaA = project.temi.find((t) => t.id === a.temaId)
+    const temaB = project.temi.find((t) => t.id === b.temaId)
+    const byStage = stageSortKey(temaA?.stage) - stageSortKey(temaB?.stage)
+    if (byStage !== 0) return byStage
+    return a.temaTitle.localeCompare(b.temaTitle, undefined, {
+      sensitivity: 'base',
+    })
+  })
+  return sections
+}
+
 /** Open (todo) items by project → Tema; Hot projects first. Hot alone is not enough. */
 export function listSchematicOpenTasks(): SchematicGroup[] {
   const tree = listTree()
   const groups: SchematicGroup[] = []
   for (const account of tree) {
     for (const project of account.projects) {
-      const sections: SchematicTemaSection[] = []
-      for (const tema of project.temi) {
-        // Tree items already sorted; re-sort open slice with tema stage.
-        const openItems = sortItems(
-          tema.items.filter((i) => i.status === 'todo'),
-          () => tema.stage,
-        )
-        if (openItems.length === 0) continue
-        sections.push({
-          temaId: tema.id,
-          temaTitle: tema.title,
-          temaType: tema.tema_type,
-          openItems,
-        })
-      }
-      const looseOpen = sortItems(
-        project.looseItems.filter((i) => i.status === 'todo'),
-      )
-      if (looseOpen.length > 0) {
-        sections.push({
-          temaId: null,
-          temaTitle: 'Quick Items',
-          temaType: null,
-          openItems: looseOpen,
-        })
-      }
+      const sections = schematicSectionsForProject(project)
       if (sections.length === 0) continue
-      // Tema sections: stage → title (Quick Items last).
-      sections.sort((a, b) => {
-        if (a.temaId == null) return 1
-        if (b.temaId == null) return -1
-        const temaA = project.temi.find((t) => t.id === a.temaId)
-        const temaB = project.temi.find((t) => t.id === b.temaId)
-        const byStage =
-          stageSortKey(temaA?.stage) - stageSortKey(temaB?.stage)
-        if (byStage !== 0) return byStage
-        return a.temaTitle.localeCompare(b.temaTitle, undefined, {
-          sensitivity: 'base',
-        })
-      })
       groups.push({
         project,
         accountName: account.name,
         sections,
       })
     }
+  }
+  for (const project of listUnassignedTreeProjects()) {
+    const sections = schematicSectionsForProject(project)
+    if (sections.length === 0) continue
+    groups.push({
+      project,
+      accountName: '',
+      sections,
+    })
   }
   groups.sort((a, b) => {
     if (a.project.hot !== b.project.hot) return a.project.hot ? -1 : 1
@@ -1502,31 +1618,39 @@ export function syncSalEntries(salId: string): SalEntry[] {
   const existing = listSalEntries(salId)
   const byProject = new Map(existing.map((e) => [e.project_id, e]))
   const tree = listTree()
+  const unassigned = listUnassignedTreeProjects()
   let order = existing.length
   const db = getDatabase()
   let i = 0
+  const ensure = (project: TreeProject, colorHint?: string) => {
+    if (byProject.has(project.id)) return
+    const color =
+      colorHint || SAL_TILE_COLORS[i % SAL_TILE_COLORS.length]
+    i += 1
+    db.run(
+      `INSERT INTO sal_entries (
+        id, sal_id, project_id, hot, developments, uat, in_production, closed,
+        notes, color, sort_order
+      ) VALUES (
+        :id, :sal_id, :project_id, :hot, 0, 0, 0, 0, '', :color, :sort_order
+      )`,
+      {
+        ':id': uuid(),
+        ':sal_id': salId,
+        ':project_id': project.id,
+        ':hot': project.hot ? 1 : 0,
+        ':color': color,
+        ':sort_order': order++,
+      },
+    )
+  }
   for (const account of tree) {
     for (const project of account.projects) {
-      if (byProject.has(project.id)) continue
-      const color = SAL_TILE_COLORS[i % SAL_TILE_COLORS.length]
-      i += 1
-      db.run(
-        `INSERT INTO sal_entries (
-          id, sal_id, project_id, hot, developments, uat, in_production, closed,
-          notes, color, sort_order
-        ) VALUES (
-          :id, :sal_id, :project_id, :hot, 0, 0, 0, 0, '', :color, :sort_order
-        )`,
-        {
-          ':id': uuid(),
-          ':sal_id': salId,
-          ':project_id': project.id,
-          ':hot': project.hot ? 1 : 0,
-          ':color': color,
-          ':sort_order': order++,
-        },
-      )
+      ensure(project, account.color)
     }
+  }
+  for (const project of unassigned) {
+    ensure(project)
   }
   persistDatabase()
   return listSalEntries(salId)
@@ -2082,4 +2206,191 @@ export function listOfficeDaysBetween(
      ORDER BY day ASC`,
     { ':fromDay': fromDay, ':toDay': toDay },
   ).map(mapOfficeDay)
+}
+
+// ——— Entity links (URLs + local paths) ———
+
+export function listEntityLinks(
+  ownerKind: EntityLinkOwnerKind,
+  ownerId: string,
+  linkKind?: EntityLinkKind,
+): EntityLink[] {
+  if (linkKind) {
+    return allRows(
+      `SELECT * FROM entity_links
+       WHERE owner_kind = :ok AND owner_id = :oid AND link_kind = :lk
+       ORDER BY sort_order ASC, created_at ASC`,
+      { ':ok': ownerKind, ':oid': ownerId, ':lk': linkKind },
+    ).map(mapEntityLink)
+  }
+  return allRows(
+    `SELECT * FROM entity_links
+     WHERE owner_kind = :ok AND owner_id = :oid
+     ORDER BY link_kind ASC, sort_order ASC, created_at ASC`,
+    { ':ok': ownerKind, ':oid': ownerId },
+  ).map(mapEntityLink)
+}
+
+function nextLinkSortOrder(
+  ownerKind: EntityLinkOwnerKind,
+  ownerId: string,
+  linkKind: EntityLinkKind,
+): number {
+  const row = oneRow(
+    `SELECT COALESCE(MAX(sort_order), -1) AS m FROM entity_links
+     WHERE owner_kind = :ok AND owner_id = :oid AND link_kind = :lk`,
+    { ':ok': ownerKind, ':oid': ownerId, ':lk': linkKind },
+  )
+  return Number(row?.m ?? -1) + 1
+}
+
+/** Keep projects.gitlab_url aligned with the first project URL (export compat). */
+function syncProjectGitlabUrlFromLinks(projectId: string): void {
+  const first = listEntityLinks('project', projectId, 'url').find(
+    (l) => l.value.trim().length > 0,
+  )
+  const gitlab_url = first?.value.trim() || null
+  const db = getDatabase()
+  db.run(`UPDATE projects SET gitlab_url = :gitlab_url WHERE id = :id`, {
+    ':id': projectId,
+    ':gitlab_url': gitlab_url,
+  })
+}
+
+export function addEntityLink(
+  ownerKind: EntityLinkOwnerKind,
+  ownerId: string,
+  linkKind: EntityLinkKind,
+  value = '',
+): EntityLink {
+  const db = getDatabase()
+  const id = uuid()
+  const created_at = nowIso()
+  const sort_order = nextLinkSortOrder(ownerKind, ownerId, linkKind)
+  db.run(
+    `INSERT INTO entity_links (id, owner_kind, owner_id, link_kind, value, sort_order, created_at)
+     VALUES (:id, :ok, :oid, :lk, :value, :sort_order, :created_at)`,
+    {
+      ':id': id,
+      ':ok': ownerKind,
+      ':oid': ownerId,
+      ':lk': linkKind,
+      ':value': value,
+      ':sort_order': sort_order,
+      ':created_at': created_at,
+    },
+  )
+  if (ownerKind === 'project' && linkKind === 'url') {
+    syncProjectGitlabUrlFromLinks(ownerId)
+  }
+  persistDatabase()
+  return listEntityLinks(ownerKind, ownerId).find((l) => l.id === id)!
+}
+
+export function updateEntityLink(id: string, value: string): EntityLink {
+  const current = oneRow(`SELECT * FROM entity_links WHERE id = :id`, {
+    ':id': id,
+  })
+  if (!current) throw new Error('Link not found')
+  const link = mapEntityLink(current)
+  const db = getDatabase()
+  db.run(`UPDATE entity_links SET value = :value WHERE id = :id`, {
+    ':id': id,
+    ':value': value,
+  })
+  if (link.owner_kind === 'project' && link.link_kind === 'url') {
+    syncProjectGitlabUrlFromLinks(link.owner_id)
+  }
+  persistDatabase()
+  return mapEntityLink(
+    oneRow(`SELECT * FROM entity_links WHERE id = :id`, { ':id': id })!,
+  )
+}
+
+export function deleteEntityLink(id: string): void {
+  const current = oneRow(`SELECT * FROM entity_links WHERE id = :id`, {
+    ':id': id,
+  })
+  if (!current) return
+  const link = mapEntityLink(current)
+  const db = getDatabase()
+  db.run(`DELETE FROM entity_links WHERE id = :id`, { ':id': id })
+  if (link.owner_kind === 'project' && link.link_kind === 'url') {
+    syncProjectGitlabUrlFromLinks(link.owner_id)
+  }
+  persistDatabase()
+}
+
+/**
+ * Ensure at least one empty row when the UI section is shown with zero links,
+ * so the first field is ready to type (Add + creates further rows).
+ */
+export function ensureEntityLinkRow(
+  ownerKind: EntityLinkOwnerKind,
+  ownerId: string,
+  linkKind: EntityLinkKind,
+): EntityLink[] {
+  const existing = listEntityLinks(ownerKind, ownerId, linkKind)
+  if (existing.length > 0) return existing
+  return [addEntityLink(ownerKind, ownerId, linkKind, '')]
+}
+
+// ——— Project documents (local import) ———
+
+export function listProjectDocuments(projectId: string): ProjectDocument[] {
+  return allRows(
+    `SELECT * FROM project_documents
+     WHERE project_id = :pid
+     ORDER BY created_at DESC, name COLLATE NOCASE`,
+    { ':pid': projectId },
+  ).map(mapProjectDocument)
+}
+
+export function getProjectDocument(id: string): ProjectDocument | null {
+  const row = oneRow(`SELECT * FROM project_documents WHERE id = :id`, {
+    ':id': id,
+  })
+  return row ? mapProjectDocument(row) : null
+}
+
+export function importProjectDocument(input: {
+  project_id: string
+  name: string
+  mime?: string
+  content_b64: string
+  size_bytes: number
+}): ProjectDocument {
+  if (!getProject(input.project_id)) throw new Error('Project not found')
+  if (input.size_bytes > MAX_PROJECT_DOCUMENT_BYTES) {
+    throw new Error(
+      `File too large (max ${Math.round(MAX_PROJECT_DOCUMENT_BYTES / (1024 * 1024))} MB)`,
+    )
+  }
+  const db = getDatabase()
+  const id = uuid()
+  const created_at = nowIso()
+  const name = input.name.trim() || 'document'
+  db.run(
+    `INSERT INTO project_documents
+      (id, project_id, name, mime, content_b64, size_bytes, created_at)
+     VALUES (:id, :project_id, :name, :mime, :content_b64, :size_bytes, :created_at)`,
+    {
+      ':id': id,
+      ':project_id': input.project_id,
+      ':name': name,
+      ':mime': input.mime?.trim() || 'application/octet-stream',
+      ':content_b64': input.content_b64,
+      ':size_bytes': input.size_bytes,
+      ':created_at': created_at,
+    },
+  )
+  persistDatabase()
+  return getProjectDocument(id)!
+}
+
+export function deleteProjectDocument(id: string): void {
+  if (!getProjectDocument(id)) return
+  const db = getDatabase()
+  db.run(`DELETE FROM project_documents WHERE id = :id`, { ':id': id })
+  persistDatabase()
 }

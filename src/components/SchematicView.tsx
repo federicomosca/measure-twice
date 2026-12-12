@@ -133,7 +133,9 @@ function SchematicProject({
     <article className={`schematic-project ${group.project.hot ? 'is-hot' : ''}`}>
       <header className="schematic-project-head">
         <div>
-          <p className="eyebrow">{group.accountName}</p>
+          {group.accountName ? (
+            <p className="eyebrow">{group.accountName}</p>
+          ) : null}
           <button
             type="button"
             className="schematic-project-name"

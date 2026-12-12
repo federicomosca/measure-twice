@@ -126,6 +126,9 @@ function migrateSchema(database: Database): void {
   } catch {
     /* column already exists */
   }
+  ensureProjectAccountOptional(database)
+  ensureEntityLinksAndDocuments(database)
+  migrateGitlabUrlToEntityLinks(database)
   ensureProjectHotSortOrder(database)
   try {
     // Known non-CRM seed project
@@ -484,6 +487,184 @@ function ensureTimeEntriesTemaSupport(database: Database): void {
     schemaFlagSet(database, FLAG, '1')
   } catch {
     /* ignore — leave existing table */
+  }
+}
+
+/**
+ * Allow projects.account_id to be NULL (optional Account) and SET NULL on
+ * account delete. Older dumps used NOT NULL + ON DELETE CASCADE.
+ */
+function ensureProjectAccountOptional(database: Database): void {
+  const FLAG = 'projects_account_optional_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'projects', 'account_id')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    database.run(`PRAGMA foreign_keys = OFF`)
+    database.run(`
+      CREATE TABLE projects__account_opt (
+        id TEXT PRIMARY KEY,
+        account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+        name TEXT NOT NULL,
+        summary TEXT NOT NULL DEFAULT '',
+        start_date TEXT,
+        end_date TEXT,
+        gitlab_url TEXT,
+        hot INTEGER NOT NULL DEFAULT 0,
+        hot_sort_order INTEGER NOT NULL DEFAULT 0,
+        online INTEGER NOT NULL DEFAULT 0,
+        archived INTEGER NOT NULL DEFAULT 0,
+        crm INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      )
+    `)
+    const hasHotSort = tableHasColumn(database, 'projects', 'hot_sort_order')
+    const hasOnline = tableHasColumn(database, 'projects', 'online')
+    const hasArchived = tableHasColumn(database, 'projects', 'archived')
+    const hasCrm = tableHasColumn(database, 'projects', 'crm')
+    const hasGitlab = tableHasColumn(database, 'projects', 'gitlab_url')
+    const hasHot = tableHasColumn(database, 'projects', 'hot')
+    database.run(`
+      INSERT INTO projects__account_opt (
+        id, account_id, name, summary, start_date, end_date, gitlab_url,
+        hot, hot_sort_order, online, archived, crm, created_at
+      )
+      SELECT
+        id,
+        NULLIF(account_id, ''),
+        name,
+        summary,
+        start_date,
+        end_date,
+        ${hasGitlab ? 'gitlab_url' : 'NULL'},
+        ${hasHot ? 'hot' : '0'},
+        ${hasHotSort ? 'hot_sort_order' : '0'},
+        ${hasOnline ? 'online' : '0'},
+        ${hasArchived ? 'archived' : '0'},
+        ${hasCrm ? 'crm' : '1'},
+        created_at
+      FROM projects
+    `)
+    database.run(`DROP TABLE projects`)
+    database.run(`ALTER TABLE projects__account_opt RENAME TO projects`)
+    database.run(
+      `CREATE INDEX IF NOT EXISTS idx_projects_account ON projects(account_id)`,
+    )
+    database.run(`PRAGMA foreign_keys = ON`)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    try {
+      database.run(`PRAGMA foreign_keys = ON`)
+    } catch {
+      /* ignore */
+    }
+    /* ignore — already migrated or incompatible dump */
+  }
+}
+
+/** Tables for URLs/paths + project document import (also in SCHEMA_SQL). */
+function ensureEntityLinksAndDocuments(database: Database): void {
+  try {
+    database.run(`
+      CREATE TABLE IF NOT EXISTS entity_links (
+        id TEXT PRIMARY KEY,
+        owner_kind TEXT NOT NULL CHECK (owner_kind IN ('project', 'tema', 'item')),
+        owner_id TEXT NOT NULL,
+        link_kind TEXT NOT NULL CHECK (link_kind IN ('url', 'path')),
+        value TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    `)
+    database.run(`
+      CREATE INDEX IF NOT EXISTS idx_entity_links_owner
+        ON entity_links(owner_kind, owner_id, link_kind, sort_order)
+    `)
+  } catch {
+    /* ignore */
+  }
+  try {
+    database.run(`
+      CREATE TABLE IF NOT EXISTS project_documents (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+        content_b64 TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    `)
+    database.run(`
+      CREATE INDEX IF NOT EXISTS idx_project_documents_project
+        ON project_documents(project_id)
+    `)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** One-shot: copy projects.gitlab_url into entity_links as the first URL. */
+function migrateGitlabUrlToEntityLinks(database: Database): void {
+  const FLAG = 'gitlab_url_to_entity_links_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'projects', 'gitlab_url')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    const stmt = database.prepare(
+      `SELECT id, gitlab_url, created_at FROM projects
+       WHERE gitlab_url IS NOT NULL AND TRIM(gitlab_url) != ''`,
+    )
+    const rows: Array<{ id: string; gitlab_url: string; created_at: string }> =
+      []
+    while (stmt.step()) {
+      const r = stmt.getAsObject() as {
+        id: string
+        gitlab_url: string
+        created_at: string
+      }
+      rows.push({
+        id: String(r.id),
+        gitlab_url: String(r.gitlab_url),
+        created_at: String(r.created_at || new Date().toISOString().slice(0, 19)),
+      })
+    }
+    stmt.free()
+
+    for (const row of rows) {
+      const exists = database.prepare(
+        `SELECT 1 AS x FROM entity_links
+         WHERE owner_kind = 'project' AND owner_id = :id AND link_kind = 'url'
+         LIMIT 1`,
+      )
+      exists.bind({ ':id': row.id })
+      const has = exists.step()
+      exists.free()
+      if (has) continue
+      const id = `lnk-mig-${row.id}`
+      database.run(
+        `INSERT INTO entity_links
+          (id, owner_kind, owner_id, link_kind, value, sort_order, created_at)
+         VALUES (:id, 'project', :oid, 'url', :value, 0, :created_at)`,
+        {
+          ':id': id,
+          ':oid': row.id,
+          ':value': row.gitlab_url.trim(),
+          ':created_at': row.created_at,
+        },
+      )
+    }
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore */
   }
 }
 

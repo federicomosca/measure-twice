@@ -6,7 +6,12 @@ import {
   type DragEvent,
 } from 'react'
 import { compareHotProjects } from '../db/queries'
-import type { ItemPriority, NavSelection, TreeAccount } from '../db/types'
+import type {
+  ItemPriority,
+  NavSelection,
+  TreeAccount,
+  TreeProject,
+} from '../db/types'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
@@ -35,7 +40,7 @@ import {
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { useI18n } from '../hooks/useI18n'
 
-type FlatProject = TreeAccount['projects'][number]
+type FlatProject = TreeProject
 
 type AccountProjectGroup = {
   id: string
@@ -46,6 +51,8 @@ type AccountProjectGroup = {
 
 type Props = {
   tree: TreeAccount[]
+  /** Projects with no Account. */
+  unassignedProjects?: TreeProject[]
   selection: NavSelection
   onSelect: (sel: NavSelection) => void
   /** Opens new-project dialog (account chosen in dialog or from account page). */
@@ -394,6 +401,7 @@ function ProjectBranch({
 
 export function Sidebar({
   tree,
+  unassignedProjects = [],
   selection,
   onSelect,
   onCreateProject,
@@ -415,9 +423,8 @@ export function Sidebar({
   const [dropTarget, setDropTarget] = useState<string | null>(null)
 
   const allProjects = useMemo(
-    () =>
-      tree.flatMap((account) => account.projects),
-    [tree],
+    () => [...tree.flatMap((account) => account.projects), ...unassignedProjects],
+    [tree, unassignedProjects],
   )
   const hotProjects = useMemo(
     () =>
@@ -437,9 +444,22 @@ export function Sidebar({
         .filter((group) => group.projects.length > 0),
     [tree],
   )
+  const unassignedNonHot = useMemo(
+    () =>
+      [...unassignedProjects]
+        .filter((project) => !project.hot)
+        .sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+        ),
+    [unassignedProjects],
+  )
   const projects = useMemo(
-    () => [...hotProjects, ...accountGroups.flatMap((group) => group.projects)],
-    [hotProjects, accountGroups],
+    () => [
+      ...hotProjects,
+      ...accountGroups.flatMap((group) => group.projects),
+      ...unassignedNonHot,
+    ],
+    [hotProjects, accountGroups, unassignedNonHot],
   )
   const allIds = useMemo(() => collectProjectTreeIds(projects), [projects])
 
@@ -749,8 +769,7 @@ export function Sidebar({
       <nav className="tree">
         {projects.length === 0 && (
           <p className="empty-hint">
-            No projects yet. Add an account from the Accounts icon, then create a
-            project.
+            No projects yet. Create one from + (Account optional).
           </p>
         )}
         {hotProjects.length > 0 && (
@@ -818,6 +837,32 @@ export function Sidebar({
             ))}
           </div>
         ))}
+        {unassignedNonHot.length > 0 && (
+          <div className="tree-account-group">
+            <div className="tree-account-heading">
+              <IconProject className="kind-icon tree-account-heading-icon" />
+              <span className="tree-account-heading-label">No account</span>
+            </div>
+            {unassignedNonHot.map((project) => (
+              <ProjectBranch
+                key={project.id}
+                project={project}
+                expanded={expanded}
+                toggle={toggle}
+                isSel={isSel}
+                selectAndToggle={selectAndToggle}
+                dropTarget={dropTarget}
+                setDropTarget={setDropTarget}
+                allowDrop={allowDrop}
+                onDropProject={onDropProject}
+                onDropTema={onDropTema}
+                onSelect={onSelect}
+                onCreateTema={onCreateTema}
+                onCreateItem={onCreateItem}
+              />
+            ))}
+          </div>
+        )}
         <button
           type="button"
           className={`tree-archive-link ${isSel('archive') ? 'active' : ''}`}

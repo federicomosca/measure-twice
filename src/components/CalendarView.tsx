@@ -5,7 +5,7 @@ import {
   listOfficeDaysBetween,
   upsertOfficeArrival,
 } from '../db/queries'
-import type { OfficeDay, Tema, TreeAccount } from '../db/types'
+import type { OfficeDay, Tema, TreeAccount, TreeProject } from '../db/types'
 import {
   dayOfLocalDateTime,
   defaultOfficeArrival,
@@ -23,6 +23,7 @@ import { OfficeArrivalDialog } from './OfficeArrivalDialog'
 
 type Props = {
   tree: TreeAccount[]
+  unassignedProjects?: TreeProject[]
   /** Bump from App after mutations so office markers refresh. */
   tick?: number
   onOpenTema: (id: string) => void
@@ -106,7 +107,10 @@ function buildMonthCells(anchor: string): Array<{
   return cells
 }
 
-function temiWithDue(tree: TreeAccount[]): CalendarTema[] {
+function temiWithDue(
+  tree: TreeAccount[],
+  unassigned: TreeProject[] = [],
+): CalendarTema[] {
   const out: CalendarTema[] = []
   for (const account of tree) {
     for (const project of account.projects) {
@@ -119,6 +123,17 @@ function temiWithDue(tree: TreeAccount[]): CalendarTema[] {
           accountColor: account.color,
         })
       }
+    }
+  }
+  for (const project of unassigned) {
+    for (const tema of project.temi) {
+      if (!tema.due_at) continue
+      out.push({
+        ...tema,
+        projectName: project.name,
+        accountName: '',
+        accountColor: '#5c6b7a',
+      })
     }
   }
   return out.sort((a, b) => {
@@ -156,6 +171,7 @@ function markersByDay(officeDays: OfficeDay[]): Map<string, DayMarker[]> {
 
 export function CalendarView({
   tree,
+  unassignedProjects = [],
   tick = 0,
   onOpenTema,
   onChanged,
@@ -166,7 +182,10 @@ export function CalendarView({
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [editOpen, setEditOpen] = useState(false)
 
-  const dated = useMemo(() => temiWithDue(tree), [tree])
+  const dated = useMemo(
+    () => temiWithDue(tree, unassignedProjects),
+    [tree, unassignedProjects],
+  )
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarTema[]>()
     for (const tema of dated) {

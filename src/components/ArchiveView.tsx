@@ -48,7 +48,9 @@ export function ArchiveView({
                 <IconProject className="kind-icon" />
                 <span className="archive-tile-name">{project.name}</span>
                 <span className="archive-tile-meta">
-                  <span className="muted small">{project.account_name}</span>
+                  <span className="muted small">
+                    {project.account_name || 'No account'}
+                  </span>
                   {showTimeTrackingUi ? (
                     <span className="muted small archive-tile-time">
                       <IconTimeline className="kind-icon archive-tile-clock" />

@@ -16,10 +16,12 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
 } from './KindIcons'
+import { EntityLinksSection } from './EntityLinksSection'
 import { ItemListSortControls } from './ItemListSortControls'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
+import { ProjectDocumentsSection } from './ProjectDocumentsSection'
 import { StatusMark } from './StatusMark'
 import { TitleInput } from './TitleInput'
 
@@ -47,18 +49,13 @@ type Props = {
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
-  onGitlabUrlChange: (gitlabUrl: string | null) => void
-  onAccountChange: (accountId: string) => void
+  /** null clears Account. */
+  onAccountChange: (accountId: string | null) => void
   /** When false, hide tracked totals (Settings → Time tracking UI). */
   showTimeTrackingUi?: boolean
-}
-
-/** Make typed repo URLs safe for target=_blank navigation. */
-function repositoryHref(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return trimmed
-  return `https://${trimmed}`
+  linksTick?: number
+  onLinksChanged?: () => void
+  onFlash?: (message: string) => void
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -90,12 +87,12 @@ export function ProjectView({
   onNameChange,
   onNotesChange,
   onStartDateChange,
-  onGitlabUrlChange,
   onAccountChange,
   showTimeTrackingUi = true,
+  linksTick,
+  onLinksChanged,
+  onFlash,
 }: Props) {
-  const repoUrl = project.gitlab_url?.trim() ?? ''
-  const repoHref = repoUrl ? repositoryHref(repoUrl) : ''
   const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
     (i) => i.status === 'todo',
   ).length
@@ -193,10 +190,13 @@ export function ProjectView({
         <label className="inline-field">
           <span>Account</span>
           <select
-            value={project.account_id}
+            value={project.account_id ?? ''}
             aria-label="Project account"
-            onChange={(e) => onAccountChange(e.target.value)}
+            onChange={(e) =>
+              onAccountChange(e.target.value ? e.target.value : null)
+            }
           >
+            <option value="">— None —</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -229,33 +229,13 @@ export function ProjectView({
         ) : null}
       </div>
 
-      {project.crm ? (
-        <div className="repo-field-row">
-          <label className="inline-field repo-field">
-            <span>Repository</span>
-            <input
-              type="url"
-              value={project.gitlab_url ?? ''}
-              placeholder="https://gitlab.com/…"
-              aria-label="Repository URL"
-              onChange={(e) => {
-                const next = e.target.value.trim()
-                onGitlabUrlChange(next || null)
-              }}
-            />
-          </label>
-          {repoHref ? (
-            <a
-              className="repo-open-link"
-              href={repoHref}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+      <EntityLinksSection
+        ownerKind="project"
+        ownerId={project.id}
+        tick={linksTick}
+        onChanged={onLinksChanged}
+        onFlash={onFlash}
+      />
 
       <label className="summary-field">
         <span>Notes</span>
@@ -267,6 +247,13 @@ export function ProjectView({
           onChange={onNotesChange}
         />
       </label>
+
+      <ProjectDocumentsSection
+        projectId={project.id}
+        tick={linksTick}
+        onChanged={onLinksChanged}
+        onFlash={onFlash}
+      />
 
       <div className="item-list-sort-bar">
         <ItemListSortControls value={itemSort} onChange={onItemSortChange} />

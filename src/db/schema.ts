@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS accounts (
 
 CREATE TABLE IF NOT EXISTS projects (
   id TEXT PRIMARY KEY,
-  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  /** Optional — projects may exist with no Account. */
+  account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   summary TEXT NOT NULL DEFAULT '',
   start_date TEXT,
@@ -169,4 +170,37 @@ CREATE TABLE IF NOT EXISTS office_days (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+/**
+ * URLs and local filesystem paths on Project / Tema / Item.
+ * Multiple rows per owner; UI keeps each entry separate (+ Add).
+ */
+CREATE TABLE IF NOT EXISTS entity_links (
+  id TEXT PRIMARY KEY,
+  owner_kind TEXT NOT NULL CHECK (owner_kind IN ('project', 'tema', 'item')),
+  owner_id TEXT NOT NULL,
+  link_kind TEXT NOT NULL CHECK (link_kind IN ('url', 'path')),
+  value TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_entity_links_owner
+  ON entity_links(owner_kind, owner_id, link_kind, sort_order);
+
+/**
+ * Documents imported into a project — bytes stay in the local vault only.
+ */
+CREATE TABLE IF NOT EXISTS project_documents (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+  content_b64 TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_documents_project
+  ON project_documents(project_id);
 `

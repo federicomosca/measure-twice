@@ -2980,6 +2980,92 @@ h2 {
   white-space: nowrap;
 }
 
+.entity-links-section {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0 0 1.15rem;
+}
+
+.entity-links-block {
+  margin: 0;
+}
+
+.entity-links-head {
+  margin-bottom: 0.45rem;
+}
+
+.entity-links-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.entity-links-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.entity-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.entity-link-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.entity-links-empty {
+  margin: 0.15rem 0 0;
+}
+
+.project-docs-hint {
+  margin: -0.35rem 0 0.65rem;
+}
+
+.project-docs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.project-doc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.project-doc-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.55rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.project-doc-open:hover {
+  border-color: var(--ink);
+}
+
 .modal label select {
   padding: 0.45rem 0.55rem;
   font: inherit;
