@@ -843,7 +843,7 @@ export function Sidebar({
               </button>
               <button
                 type="button"
-                className={`ghost add-action sidebar-add-project${
+                className={`ghost add-action sidebar-add-project tiny-icon${
                   selection.kind === 'new-project' ? ' active' : ''
                 }`}
                 onClick={() => onCreateProject()}
@@ -851,7 +851,6 @@ export function Sidebar({
                 aria-label={t('project.new')}
               >
                 <IconPlus className="toolbar-icon" />
-                <span>{t('project.add')}</span>
               </button>
             </div>
           </div>

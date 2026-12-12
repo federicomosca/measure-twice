@@ -209,17 +209,24 @@ const EN = {
   'workspaces.manageVaults': 'Manage vaults…',
   'workspaces.manageVaultsHint':
     'Switch, rename, delete, or encrypt vaults on the Vaults page.',
+  'workspaces.entity.project': 'Project',
+  'workspaces.entity.projectHint':
+    'Show or hide URLs, local paths, and documents on the project page.',
+  'workspaces.entity.projectUrls': 'URLs',
+  'workspaces.entity.projectLocalPaths': 'Local paths',
+  'workspaces.entity.projectDocuments': 'Documents',
   'workspaces.entity.tema': 'Tema',
   'workspaces.entity.temaHint':
     'Stages, types, due dates, and priority for Temi. Mixed type is not offered.',
   'workspaces.entity.item': 'Item',
   'workspaces.entity.itemHint':
-    'Statuses and artifact labels for items. Type is inherited from Tema; priority is inherited when Tema priority is on (still editable).',
+    'Statuses, artifact categories, and artifact labels for items. Type is inherited from Tema; priority is inherited when Tema priority is on (still editable).',
   'workspaces.entity.dueDates': 'Due dates',
   'workspaces.entity.priority': 'Priority',
   'workspaces.entity.stages': 'Stages',
   'workspaces.entity.types': 'Types',
   'workspaces.entity.statuses': 'Statuses',
+  'workspaces.entity.artifactCategories': 'Artifact categories',
   'workspaces.entity.artifacts': 'Artifacts',
   'nav.workspacePick': 'Switch vault',
   'nav.workspaceSettings': 'Vault settings',

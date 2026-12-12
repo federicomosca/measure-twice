@@ -3334,7 +3334,12 @@ h2 {
   align-items: center;
 }
 
+.project-config-options.project-config-artifacts li {
+  grid-template-columns: 1fr minmax(6.5rem, 8rem) auto;
+}
+
 .project-config-options input,
+.project-config-options select,
 .project-config-save-as input {
   padding: 0.15rem 0.3rem;
   font-size: 0.8rem;
@@ -3370,8 +3375,10 @@ h2 {
   white-space: nowrap;
 }
 
-/* Local-path Open — always visible (never .ghost.tiny; that is opacity:0). */
-button.repo-open-link.entity-path-open {
+/* URL / local-path Open — always visible (never .ghost.tiny; that is opacity:0). */
+button.repo-open-link.entity-link-open,
+button.repo-open-link.entity-path-open,
+button.repo-open-link.entity-url-open {
   border: 0;
   background: transparent;
   padding: 0;
@@ -3383,7 +3390,9 @@ button.repo-open-link.entity-path-open {
   white-space: nowrap;
 }
 
-button.repo-open-link.entity-path-open:hover {
+button.repo-open-link.entity-link-open:hover,
+button.repo-open-link.entity-path-open:hover,
+button.repo-open-link.entity-url-open:hover {
   color: var(--accent);
   background: transparent;
 }

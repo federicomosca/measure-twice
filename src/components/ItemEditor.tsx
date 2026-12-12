@@ -6,6 +6,7 @@ import {
   nextPriority,
   priorityLabel,
 } from '../lib/itemPriority'
+import { getWorkspaceEntityConfig } from '../db/queries'
 import {
   optionLabel,
   projectConfigFromProject,
@@ -107,20 +108,41 @@ export function ItemEditor({
   }
 
   const artifactGroups = (() => {
-    const groups = new Map<string, { id: string; label: string; items: typeof artifactOptions }>()
+    const categories = getWorkspaceEntityConfig().artifact_categories
+    const catLabel = (gid: string) => {
+      const cat = categories.find((c) => c.id === gid)
+      const raw = cat ? optionLabel(cat, gid) : gid
+      return raw.toUpperCase()
+    }
+    const groups = new Map<
+      string,
+      { id: string; label: string; items: typeof artifactOptions }
+    >()
     for (const a of artifactOptions) {
       const gid = a.group || 'other'
-      const label =
-        gid === 'backend'
-          ? 'BACKEND'
-          : gid === 'frontend'
-            ? 'FRONTEND'
-            : gid.toUpperCase()
-      const g = groups.get(gid) ?? { id: gid, label, items: [] }
+      const g = groups.get(gid) ?? {
+        id: gid,
+        label: catLabel(gid),
+        items: [],
+      }
       g.items.push(a)
       groups.set(gid, g)
     }
-    return [...groups.values()]
+    // Preserve category order from vault settings when present.
+    const ordered: Array<{
+      id: string
+      label: string
+      items: typeof artifactOptions
+    }> = []
+    for (const c of categories) {
+      const g = groups.get(c.id)
+      if (g) {
+        ordered.push(g)
+        groups.delete(c.id)
+      }
+    }
+    for (const g of groups.values()) ordered.push(g)
+    return ordered
   })()
 
   return (

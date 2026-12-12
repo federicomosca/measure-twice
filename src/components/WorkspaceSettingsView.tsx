@@ -43,12 +43,14 @@ function OptionListEditor({
   onChange,
   idPrefix,
   disabled,
+  addLabel = 'Add',
 }: {
   title: string
   options: LabeledOption[]
   onChange: (next: LabeledOption[]) => void
   idPrefix: string
   disabled?: boolean
+  addLabel?: string
 }) {
   return (
     <div className="project-config-list">
@@ -70,7 +72,7 @@ function OptionListEditor({
           }
         >
           <IconPlus className="kind-icon" />
-          Add
+          {addLabel}
         </button>
       </div>
       <ul className="project-config-options">
@@ -109,17 +111,121 @@ function OptionListEditor({
   )
 }
 
-type ToggleRow = {
-  key: keyof WorkspaceSettings
-  label: string
-  hintKey: MessageKey
-  /** When set, flips feature + matching nav together. */
-  pairedNav?: keyof WorkspaceSettings
+/** Artifacts with category assignment (group id). */
+function ArtifactListEditor({
+  title,
+  options,
+  categories,
+  onChange,
+  disabled,
+}: {
+  title: string
+  options: LabeledOption[]
+  categories: LabeledOption[]
+  onChange: (next: LabeledOption[]) => void
+  disabled?: boolean
+}) {
+  const defaultGroup = categories[0]?.id
+  return (
+    <div className="project-config-list">
+      <div className="project-config-list-head">
+        <strong>{title}</strong>
+        <button
+          type="button"
+          className="ghost add-action"
+          disabled={disabled || categories.length === 0}
+          onClick={() =>
+            onChange([
+              ...options,
+              {
+                id: newOptionId('artifact'),
+                label_en: 'New',
+                label_it: 'New',
+                group: defaultGroup,
+              },
+            ])
+          }
+        >
+          <IconPlus className="kind-icon" />
+          Add
+        </button>
+      </div>
+      <ul className="project-config-options project-config-artifacts">
+        {options.map((opt, index) => (
+          <li key={`${opt.id}-${index}`}>
+            <input
+              value={optionLabel(opt)}
+              disabled={disabled}
+              aria-label={`${title} label`}
+              onChange={(e) => {
+                const label = e.target.value
+                onChange(
+                  options.map((o, i) =>
+                    i === index
+                      ? { ...o, label_it: label, label_en: label }
+                      : o,
+                  ),
+                )
+              }}
+            />
+            <select
+              value={opt.group ?? ''}
+              disabled={disabled || categories.length === 0}
+              aria-label={`${optionLabel(opt)} category`}
+              onChange={(e) => {
+                const group = e.target.value || undefined
+                onChange(
+                  options.map((o, i) =>
+                    i === index ? { ...o, group } : o,
+                  ),
+                )
+              }}
+            >
+              {categories.length === 0 ? (
+                <option value="">—</option>
+              ) : null}
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {optionLabel(c)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="ghost danger"
+              disabled={disabled}
+              aria-label={`Remove ${optionLabel(opt)}`}
+              onClick={() =>
+                onChange(options.filter((_, i) => i !== index))
+              }
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
+
+type FeatureRow =
+  | {
+      kind: 'paired'
+      key: keyof WorkspaceSettings
+      pairedNav: keyof WorkspaceSettings
+      label: string
+      hintKey: MessageKey
+    }
+  | {
+      kind: 'nav'
+      key: 'nav_pipeline' | 'nav_learn' | 'nav_calendar'
+      label: string
+      hintKey: MessageKey
+    }
 
 /**
  * Settings for the active vault — features, nav, and entity config
- * (Tema / Item). Manage vaults lives at the top. No Templates / empty Project.
+ * (Project / Tema / Item). Manage vaults lives at the top.
  */
 export function WorkspaceSettingsView({
   workspaceName,
@@ -139,42 +245,69 @@ export function WorkspaceSettingsView({
     [settings.entity_config_json],
   )
 
-  const featureRows: ToggleRow[] = [
+  /** Order: Time tracking, Pipeline, Learn, Accounts, Calendar. */
+  const featureRows: FeatureRow[] = [
     {
+      kind: 'paired',
       key: 'show_time_tracking',
+      pairedNav: 'nav_time',
       label: t('workspaces.timeTracking'),
       hintKey: 'workspaces.nav.timeHint',
-      pairedNav: 'nav_time',
     },
     {
-      key: 'accounts_enabled',
-      label: t('workspaces.accounts'),
-      hintKey: 'workspaces.nav.accountsHint',
-      pairedNav: 'nav_accounts',
-    },
-  ]
-
-  const additionalRows: Array<{
-    key: 'nav_pipeline' | 'nav_learn' | 'nav_calendar'
-    label: string
-    hintKey: MessageKey
-  }> = [
-    {
+      kind: 'nav',
       key: 'nav_pipeline',
       label: t('workspaces.nav.pipeline'),
       hintKey: 'workspaces.nav.pipelineHint',
     },
     {
+      kind: 'nav',
       key: 'nav_learn',
       label: t('workspaces.nav.learn'),
       hintKey: 'workspaces.nav.learnHint',
     },
     {
+      kind: 'paired',
+      key: 'accounts_enabled',
+      pairedNav: 'nav_accounts',
+      label: t('workspaces.accounts'),
+      hintKey: 'workspaces.nav.accountsHint',
+    },
+    {
+      kind: 'nav',
       key: 'nav_calendar',
       label: t('workspaces.nav.calendar'),
       hintKey: 'workspaces.nav.calendarHint',
     },
   ]
+
+  const projectToggles: Array<{
+    key: 'project_urls' | 'project_local_paths' | 'project_documents'
+    label: string
+  }> = [
+    { key: 'project_urls', label: t('workspaces.entity.projectUrls') },
+    {
+      key: 'project_local_paths',
+      label: t('workspaces.entity.projectLocalPaths'),
+    },
+    {
+      key: 'project_documents',
+      label: t('workspaces.entity.projectDocuments'),
+    },
+  ]
+
+  const onCategoriesChange = (next: LabeledOption[]) => {
+    const ids = new Set(next.map((c) => c.id))
+    const fallback = next[0]?.id
+    const artifacts = entity.artifacts.map((a) => {
+      if (a.group && ids.has(a.group)) return a
+      return { ...a, group: fallback }
+    })
+    onChangeEntityConfig({
+      artifact_categories: next,
+      artifacts,
+    })
+  }
 
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
@@ -235,13 +368,15 @@ export function WorkspaceSettingsView({
               value={Boolean(settings[row.key])}
               disabled={busy}
               onChange={(on) => {
-                const patch: Partial<WorkspaceSettings> = {
-                  [row.key]: on,
+                if (row.kind === 'paired') {
+                  const patch: Partial<WorkspaceSettings> = {
+                    [row.key]: on,
+                    [row.pairedNav]: on,
+                  }
+                  onChange(patch)
+                  return
                 }
-                if (row.pairedNav) {
-                  ;(patch as Record<string, boolean>)[row.pairedNav] = on
-                }
-                onChange(patch)
+                onChange({ [row.key]: on })
               }}
               options={
                 [
@@ -253,19 +388,20 @@ export function WorkspaceSettingsView({
           </div>
         ))}
 
-        {additionalRows.map((row) => (
+        <h3 className="workspaces-settings-sub">
+          {t('workspaces.entity.project')}
+        </h3>
+        <p className="muted small">{t('workspaces.entity.projectHint')}</p>
+        {projectToggles.map((row) => (
           <div key={row.key} className="workspaces-nav-toggle-row">
             <div className="workspaces-nav-toggle-copy">
               <span className="workspaces-nav-toggle-label">{row.label}</span>
-              <span className="muted small workspaces-nav-toggle-hint">
-                {t(row.hintKey)}
-              </span>
             </div>
             <SettingsChipGroup
               label={row.label}
-              value={Boolean(settings[row.key])}
+              value={Boolean(entity[row.key])}
               disabled={busy}
-              onChange={(on) => onChange({ [row.key]: on })}
+              onChange={(on) => onChangeEntityConfig({ [row.key]: on })}
               options={
                 [
                   { value: true, label: t('common.on') },
@@ -278,30 +414,44 @@ export function WorkspaceSettingsView({
 
         <h3 className="workspaces-settings-sub">{t('workspaces.entity.tema')}</h3>
         <p className="muted small">{t('workspaces.entity.temaHint')}</p>
-        <SettingsChipGroup
-          label={t('workspaces.entity.dueDates')}
-          value={entity.tema_due_dates}
-          disabled={busy}
-          onChange={(on) => onChangeEntityConfig({ tema_due_dates: on })}
-          options={
-            [
-              { value: true, label: t('common.on') },
-              { value: false, label: t('common.off') },
-            ] as const
-          }
-        />
-        <SettingsChipGroup
-          label={t('workspaces.entity.priority')}
-          value={entity.tema_priority}
-          disabled={busy}
-          onChange={(on) => onChangeEntityConfig({ tema_priority: on })}
-          options={
-            [
-              { value: true, label: t('common.on') },
-              { value: false, label: t('common.off') },
-            ] as const
-          }
-        />
+        <div className="workspaces-nav-toggle-row">
+          <div className="workspaces-nav-toggle-copy">
+            <span className="workspaces-nav-toggle-label">
+              {t('workspaces.entity.dueDates')}
+            </span>
+          </div>
+          <SettingsChipGroup
+            label={t('workspaces.entity.dueDates')}
+            value={entity.tema_due_dates}
+            disabled={busy}
+            onChange={(on) => onChangeEntityConfig({ tema_due_dates: on })}
+            options={
+              [
+                { value: true, label: t('common.on') },
+                { value: false, label: t('common.off') },
+              ] as const
+            }
+          />
+        </div>
+        <div className="workspaces-nav-toggle-row">
+          <div className="workspaces-nav-toggle-copy">
+            <span className="workspaces-nav-toggle-label">
+              {t('workspaces.entity.priority')}
+            </span>
+          </div>
+          <SettingsChipGroup
+            label={t('workspaces.entity.priority')}
+            value={entity.tema_priority}
+            disabled={busy}
+            onChange={(on) => onChangeEntityConfig({ tema_priority: on })}
+            options={
+              [
+                { value: true, label: t('common.on') },
+                { value: false, label: t('common.off') },
+              ] as const
+            }
+          />
+        </div>
         <OptionListEditor
           title={t('workspaces.entity.stages')}
           idPrefix="stage"
@@ -331,9 +481,16 @@ export function WorkspaceSettingsView({
           onChange={(statuses) => onChangeEntityConfig({ statuses })}
         />
         <OptionListEditor
+          title={t('workspaces.entity.artifactCategories')}
+          idPrefix="artifact_cat"
+          options={entity.artifact_categories}
+          disabled={busy}
+          onChange={onCategoriesChange}
+        />
+        <ArtifactListEditor
           title={t('workspaces.entity.artifacts')}
-          idPrefix="artifact"
           options={entity.artifacts}
+          categories={entity.artifact_categories}
           disabled={busy}
           onChange={(artifacts) => onChangeEntityConfig({ artifacts })}
         />
