@@ -6,6 +6,14 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.0.2 — 2026-12-12
+
+Notes multi-filters + import, path/Tema/template polish, and Home / workspace / Settings layout.
+
+- **New** Notes list multi-kind filters (Knowledge, Question, Quick, Daily) and local file import on notes.
+- **Improved** Path Open control visibility; Tema URL spacing; discoverable **New template** in project and workspace settings.
+- **Improved** Home core nav row; workspace create/import in settings; app Settings two-column layout; encrypt remains workspace-only.
+
 ## 1.0.1 — 2026-12-12
 
 Post-1.0.0 UX and updater polish. Repo is **public**.
