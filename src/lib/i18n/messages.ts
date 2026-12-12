@@ -63,7 +63,7 @@ const EN = {
   'settings.workspaceMode.multi': 'Multi',
   'settings.officeArrival': 'Office arrival prompt',
   'settings.officeArrivalHint':
-    'On first open of a weekday, ask for office arrival time (Calendar markers only). Turn off to disable the prompt entirely.',
+    'Off by default. When on, first open of a weekday asks for office arrival time (Calendar markers only).',
   'settings.timeTracking': 'Time tracking UI',
   'settings.timeTrackingHint':
     'Show or hide the Time page, timer chrome, and tracked-time badges. Entries stay in the vault when hidden.',
@@ -197,7 +197,7 @@ const IT: Record<MessageKey, string> = {
   'settings.workspaceMode.multi': 'Multi',
   'settings.officeArrival': 'Prompt ingresso ufficio',
   'settings.officeArrivalHint':
-    'Alla prima apertura di un giorno feriale, chiede l’orario di ingresso (solo marker Calendario). Disattiva per spegnere il prompt del tutto.',
+    'Disattivo di default. Se attivo, alla prima apertura di un giorno feriale chiede l’orario di ingresso (solo marker Calendario).',
   'settings.timeTracking': 'UI time tracking',
   'settings.timeTrackingHint':
     'Mostra o nasconde la pagina Tempo, il timer e i badge delle ore. Le registrazioni restano nel vault.',

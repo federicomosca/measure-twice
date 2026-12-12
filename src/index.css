@@ -611,6 +611,19 @@ a {
   margin-top: 0.55rem;
 }
 
+.settings-select-field {
+  margin-top: 0.55rem;
+  max-width: 18rem;
+}
+
+.settings-select-field select {
+  width: 100%;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
 .settings-chip {
   display: inline-flex;
   align-items: center;

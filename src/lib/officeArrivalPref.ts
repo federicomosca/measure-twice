@@ -3,7 +3,7 @@ const KEY = 'mtco.officeArrivalPrompt.v1'
 /**
  * When on, first open of a weekday can prompt for office arrival.
  * When off, the prompt is never shown (Calendar can still set arrivals).
- * Default on (preserves prior behavior).
+ * Default off (unset / missing key → disabled).
  */
 export function loadOfficeArrivalPromptPref(): boolean {
   try {
@@ -13,7 +13,7 @@ export function loadOfficeArrivalPromptPref(): boolean {
   } catch {
     /* ignore */
   }
-  return true
+  return false
 }
 
 export function saveOfficeArrivalPromptPref(enabled: boolean): void {
