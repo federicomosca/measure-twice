@@ -163,7 +163,7 @@ export function NoteDocumentsSection({
         />
       </div>
       <p className="empty-hint project-docs-hint">
-        Local files only — stored in this workspace vault, never uploaded.
+        Local files only — stored in this vault, never uploaded.
       </p>
       {docs.length === 0 ? (
         <p className="empty-hint">No documents imported yet.</p>

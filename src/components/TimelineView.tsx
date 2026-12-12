@@ -731,7 +731,7 @@ export function TimelineView({
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            ← Home
           </button>
           <h1>Time</h1>
         </div>

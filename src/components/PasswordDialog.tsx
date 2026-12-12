@@ -22,13 +22,13 @@ const COPY: Record<
 > = {
   unlock: {
     title: 'Unlock vault',
-    lead: 'This workspace is encrypted. Enter the password to open it. There is no recovery without the password.',
+    lead: 'This vault is encrypted. Enter the password to open it. There is no recovery without the password.',
     confirmLabel: 'Unlock',
     needConfirm: false,
   },
   enable: {
     title: 'Encrypt data',
-    lead: 'Choose a password to encrypt this workspace at rest (AES-GCM). Only a salt and verifier are stored — never the password. If you forget it, the vault cannot be recovered.',
+    lead: 'Choose a password to encrypt this vault at rest (AES-GCM). Only a salt and verifier are stored — never the password. If you forget it, the vault cannot be recovered.',
     confirmLabel: 'Encrypt',
     needConfirm: true,
   },

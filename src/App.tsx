@@ -474,11 +474,11 @@ export default function App() {
         setLocked(false)
         setReady(true)
         const name =
-          listWorkspaces().find((w) => w.id === id)?.name ?? 'Workspace'
+          listWorkspaces().find((w) => w.id === id)?.name ?? 'Vault'
         showFlash(`Switched to ${name}`)
       } catch (e) {
         const msg =
-          e instanceof Error ? e.message : 'Failed to switch workspace'
+          e instanceof Error ? e.message : 'Failed to switch vault'
         showFlash(msg)
         void appendCrashLog('ERROR', `switchWorkspace failed: ${msg}`)
       } finally {
@@ -510,10 +510,10 @@ export default function App() {
         await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
         applyNewWorkspaceNav(nav)
         reloadWorkspaceUi(meta.id, { kind: 'workspace-settings' })
-        showFlash(`Created workspace “${meta.name}”`)
+        showFlash(`Created vault “${meta.name}”`)
       } catch (e) {
         const msg =
-          e instanceof Error ? e.message : 'Failed to create workspace'
+          e instanceof Error ? e.message : 'Failed to create vault'
         showFlash(msg)
         void appendCrashLog('ERROR', `createWorkspace failed: ${msg}`)
       } finally {
@@ -537,10 +537,10 @@ const handleRenameWorkspace = useCallback(
       try {
         const meta = renameWorkspace(id, name)
         setWorkspaces(listWorkspaces())
-        showFlash(`Renamed workspace to “${meta.name}”`)
+        showFlash(`Renamed vault to “${meta.name}”`)
       } catch (e) {
         const msg =
-          e instanceof Error ? e.message : 'Failed to rename workspace'
+          e instanceof Error ? e.message : 'Failed to rename vault'
         showFlash(msg)
         void appendCrashLog('ERROR', `renameWorkspace failed: ${msg}`)
       }
@@ -566,7 +566,7 @@ const handleRenameWorkspace = useCallback(
       if (listWorkspaces().length <= 1) {
         setDeleteWorkspacePrompt(null)
         setDeleteWorkspaceError(null)
-        showFlash('Create another workspace before deleting this one')
+        showFlash('Create another vault before deleting this one')
         return
       }
 
@@ -604,10 +604,10 @@ const handleRenameWorkspace = useCallback(
           await wipeWorkspaceVault(id)
           setWorkspaces(listWorkspaces())
         }
-        showFlash(`Deleted workspace “${target.name}”`)
+        showFlash(`Deleted vault “${target.name}”`)
       } catch (e) {
         const msg =
-          e instanceof Error ? e.message : 'Failed to delete workspace'
+          e instanceof Error ? e.message : 'Failed to delete vault'
         if (deleteWorkspacePrompt?.id === id) {
           setDeleteWorkspaceError(msg)
         } else {
@@ -1012,12 +1012,12 @@ const handleRenameWorkspace = useCallback(
           await switchDatabaseWorkspace(meta.id, { seedIfEmpty: false })
           applyNewWorkspaceNav(nav)
           reloadWorkspaceUi(meta.id, { kind: 'workspace-settings' })
-          showFlash(`Created workspace “${meta.name}” — pick a dump to import`)
+          showFlash(`Created vault “${meta.name}” — pick a dump to import`)
           openImportPicker()
         } catch (e) {
           pendingCreateNavRef.current = null
           const msg =
-            e instanceof Error ? e.message : 'Failed to create workspace'
+            e instanceof Error ? e.message : 'Failed to create vault'
           showFlash(msg)
           void appendCrashLog('ERROR', `createWorkspace import failed: ${msg}`)
         } finally {
@@ -1091,7 +1091,7 @@ const handleRenameWorkspace = useCallback(
       importExportOpen,
     onCreate: (action) => {
       if (action.type === 'account' && !accountsEnabled) {
-        showFlash('Accounts are disabled for this workspace')
+        showFlash('Accounts are disabled for this vault')
         return
       }
       setDialog(action)
@@ -1247,7 +1247,7 @@ const handleRenameWorkspace = useCallback(
     return (
       <div className="boot">
         <div className="boot-brand">Measure Twice</div>
-        <p>Opening workspace…</p>
+        <p>Opening vault…</p>
       </div>
     )
   }
@@ -1510,7 +1510,7 @@ const handleRenameWorkspace = useCallback(
               const w = workspaces.find((x) => x.id === id)
               if (!w) return
               if (workspaces.length <= 1) {
-                showFlash('Create another workspace before deleting this one')
+                showFlash('Create another vault before deleting this one')
                 return
               }
               setDeleteWorkspaceError(null)
@@ -2612,9 +2612,9 @@ const handleRenameWorkspace = useCallback(
 
       {renameWorkspaceId && (
         <CreateDialog
-          title="Rename workspace"
-          label="Workspace name"
-          placeholder="Workspace name"
+          title="Rename vault"
+          label="Vault name"
+          placeholder="Vault name"
           confirmLabel="Rename"
           initialValue={
             workspaces.find((w) => w.id === renameWorkspaceId)?.name ?? ''

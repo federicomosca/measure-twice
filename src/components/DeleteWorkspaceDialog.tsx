@@ -67,12 +67,12 @@ export function DeleteWorkspaceDialog({
         }}
       >
         <h2 id="delete-workspace-title">
-          {`Delete workspace “${workspaceName}”?`}
+          {`Delete vault “${workspaceName}”?`}
         </h2>
         <p id="delete-workspace-body" className="confirm-message">
           {encrypted
-            ? 'This permanently removes its encrypted local vault and all data in it. Enter the workspace name and encryption password to confirm. There is no recovery without the password.'
-            : 'This permanently removes its local vault and all data in it. Type the workspace name to confirm. This cannot be undone.'}
+            ? 'This permanently removes this encrypted local vault and all data in it. Enter the vault name and encryption password to confirm. There is no recovery without the password.'
+            : 'This permanently removes this local vault and all data in it. Type the vault name to confirm. This cannot be undone.'}
         </p>
         <label>
           <span>{`Type “${workspaceName}” to confirm`}</span>

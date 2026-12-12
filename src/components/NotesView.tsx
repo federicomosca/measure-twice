@@ -147,7 +147,7 @@ export function DailyNotesView({
           <PaneBackNav
             kind="Notes"
             kindIcon={<IconPenLine className="kind-icon" />}
-            backLabel="Workspace"
+            backLabel="Home"
             onBack={onBack}
           />
           <h1>Notes</h1>

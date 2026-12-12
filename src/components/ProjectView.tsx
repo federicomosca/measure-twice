@@ -80,7 +80,7 @@ export function ProjectView({
   itemSort,
   onItemSortChange,
   onBack,
-  backLabel = 'Workspace',
+  backLabel = 'Home',
   onOpenAccount,
   onOpenItem,
   onOpenTema,

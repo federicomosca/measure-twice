@@ -43,7 +43,7 @@ export function SchematicView({
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            ← Home
           </button>
           <h1>Pickup</h1>
         </div>

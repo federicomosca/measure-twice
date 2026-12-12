@@ -447,18 +447,18 @@ export function SettingsView({
             <p className="muted small">
               {desktop ? (
                 <>
-                  Each workspace is a separate local vault (sql.js dump under
+                  Each vault is a separate local store (sql.js dump under
                   AppData <code>workspaces/&lt;id&gt;</code>). Nothing is synced to
                   the cloud. Manage, encrypt, and import/export vaults from
-                  Workspace settings. Browser (Vite) localStorage is a separate
+                  Vault settings. Browser (Vite) localStorage is a separate
                   store.
                 </>
               ) : (
                 <>
-                  Each workspace is a separate vault in this browser (
+                  Each vault is a separate store in this browser (
                   <code>localStorage</code> key{' '}
                   <code>{getStorageKey()}</code>). Registry:{' '}
-                  <code>mtco.workspaces.v1</code>. Manage vaults from Workspace
+                  <code>mtco.workspaces.v1</code>. Manage vaults from Vault
                   settings. Origin matters:{' '}
                   <code>http://127.0.0.1:5173</code> ≠{' '}
                   <code>http://localhost:5173</code>.
@@ -469,7 +469,7 @@ export function SettingsView({
               <p className="muted small">
                 Data folder: <code>{dataDir}</code>
                 <br />
-                Active workspace: <code>{getActiveWorkspace().name}</code>
+                Active vault: <code>{getActiveWorkspace().name}</code>
                 <br />
                 Database file:{' '}
                 <code>

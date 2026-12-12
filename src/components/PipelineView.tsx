@@ -84,7 +84,7 @@ export function PipelineView({
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            ← Home
           </button>
           <h1>Pipeline</h1>
           <p className="muted small">

@@ -146,7 +146,7 @@ export function WorkspacesView({
       <p className="muted small workspaces-lead">
         {multi ? (
           <>
-            Each workspace is a separate local vault
+            Each vault is a separate local store
             {desktop ? ' under AppData' : ' in this browser'}. Switch below, or
             create another for a clean vault. Delete asks you to type the name
             {encrypted ? ' and the encryption password' : ''}. Export / Import
@@ -247,7 +247,7 @@ export function WorkspacesView({
                     type="button"
                     className="ghost icon-action workspace-switcher-action"
                     title={`Rename “${w.name}”`}
-                    aria-label={`Rename workspace ${w.name}`}
+                    aria-label={`Rename vault ${w.name}`}
                     disabled={busy}
                     onClick={() => onRename(w.id)}
                   >
@@ -260,12 +260,12 @@ export function WorkspacesView({
                       title={
                         canDelete
                           ? `Delete “${w.name}”`
-                          : 'Cannot delete the last workspace'
+                          : 'Cannot delete the last vault'
                       }
                       aria-label={
                         canDelete
-                          ? `Delete workspace ${w.name}`
-                          : 'Cannot delete the last workspace'
+                          ? `Delete vault ${w.name}`
+                          : 'Cannot delete the last vault'
                       }
                       disabled={busy || !canDelete}
                       onClick={() => {
@@ -291,9 +291,9 @@ export function WorkspacesView({
         <p className="muted small">
           Encrypt this vault only (
           <strong>{active?.name ?? t('nav.workspace')}</strong>
-          ) — each workspace has its own password and ciphertext. PBKDF2 +
+          ) — each vault has its own password and ciphertext. PBKDF2 +
           AES-GCM at rest; only salt and a verifier are stored — never the
-          password. Unlock, export/import, and delete of an encrypted workspace
+          password. Unlock, export/import, and delete of an encrypted vault
           require the password. There is no recovery without it. Switch vaults
           above to encrypt another one.
         </p>
