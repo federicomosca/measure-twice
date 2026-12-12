@@ -42,17 +42,26 @@ function statusFromTags(tags: string[]): ItemStatus {
 
 function stageFromFm(data: Record<string, unknown>): TemaStage | null {
   const raw = asString(data.stage).toLowerCase()
-  if (raw === 'sviluppo' || raw === 'collaudo' || raw === 'produzione') return raw
+  if (
+    raw === 'think' ||
+    raw === 'sviluppo' ||
+    raw === 'collaudo' ||
+    raw === 'produzione'
+  ) {
+    return raw
+  }
   if (asBool(data.produzione)) return 'produzione'
   if (asBool(data.collaudo)) return 'collaudo'
   if (asBool(data.sviluppo)) return 'sviluppo'
+  if (asBool(data.think)) return 'think'
   return null
 }
 
 function stageRank(s: TemaStage | null): number {
-  if (s === 'sviluppo') return 1
-  if (s === 'collaudo') return 2
-  if (s === 'produzione') return 3
+  if (s === 'think') return 1
+  if (s === 'sviluppo') return 2
+  if (s === 'collaudo') return 3
+  if (s === 'produzione') return 4
   return 0
 }
 
@@ -353,7 +362,12 @@ export function importObsidianVault(files: ImportFile[], opts?: { replace?: bool
       if (curStmt.step()) {
         const raw = curStmt.getAsObject().stage
         const s = raw == null || raw === '' ? null : String(raw)
-        if (s === 'sviluppo' || s === 'collaudo' || s === 'produzione') {
+        if (
+          s === 'think' ||
+          s === 'sviluppo' ||
+          s === 'collaudo' ||
+          s === 'produzione'
+        ) {
           curMapped = s
         }
       }

@@ -1,3 +1,4 @@
+import { useState, type DragEvent } from 'react'
 import type { Item, Tema, TemaStage, TreeAccount } from '../db/types'
 import { compareItems, sortItems } from '../lib/itemSort'
 import { IconTema } from './KindIcons'
@@ -6,13 +7,17 @@ import { TemaTypeTag } from './ItemTypeTag'
 type Props = {
   tree: TreeAccount[]
   onOpenTema: (id: string) => void
+  onMoveTemaStage: (temaId: string, stage: TemaStage) => void
   onBack: () => void
 }
 
 const COLUMNS: { stage: TemaStage; label: string }[] = [
+  { stage: 'think', label: 'Think' },
   { stage: 'sviluppo', label: 'DEV' },
   { stage: 'collaudo', label: 'UAT' },
 ]
+
+const DND_MIME = 'application/x-mtco-pipeline-tema'
 
 type PipelineTema = Tema & {
   projectName: string
@@ -21,7 +26,7 @@ type PipelineTema = Tema & {
   openItems: Item[]
 }
 
-/** Temi whose stage matches the column (sviluppo → DEV, collaudo → UAT). */
+/** Temi whose stage matches the column (think → Think, sviluppo → DEV, collaudo → UAT). */
 function temiForStage(
   tree: TreeAccount[],
   stage: TemaStage,
@@ -58,7 +63,54 @@ function temiForStage(
   })
 }
 
-export function PipelineView({ tree, onOpenTema, onBack }: Props) {
+function readTemaId(e: DragEvent): string | null {
+  try {
+    const raw =
+      e.dataTransfer.getData(DND_MIME) || e.dataTransfer.getData('text/plain')
+    if (!raw) return null
+    const data = JSON.parse(raw) as { kind?: string; id?: string }
+    if (data?.kind === 'tema' && typeof data.id === 'string') return data.id
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
+function setTemaPayload(e: DragEvent, temaId: string) {
+  const raw = JSON.stringify({ kind: 'tema', id: temaId })
+  e.dataTransfer.setData(DND_MIME, raw)
+  e.dataTransfer.setData('text/plain', raw)
+  e.dataTransfer.effectAllowed = 'move'
+}
+
+export function PipelineView({
+  tree,
+  onOpenTema,
+  onMoveTemaStage,
+  onBack,
+}: Props) {
+  const [dropStage, setDropStage] = useState<TemaStage | null>(null)
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+
+  const allowDrop = (e: DragEvent, stage: TemaStage) => {
+    const types = Array.from(e.dataTransfer.types)
+    if (types.includes(DND_MIME) || types.includes('text/plain')) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+      if (dropStage !== stage) setDropStage(stage)
+    }
+  }
+
+  const onDropColumn = (e: DragEvent, stage: TemaStage) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDropStage(null)
+    setDraggingId(null)
+    const temaId = readTemaId(e)
+    if (!temaId) return
+    onMoveTemaStage(temaId, stage)
+  }
+
   return (
     <div className="pane pipeline-pane">
       <header className="pane-header">
@@ -68,24 +120,50 @@ export function PipelineView({ tree, onOpenTema, onBack }: Props) {
           </button>
           <h1>Pipeline</h1>
           <p className="muted small">
-            Temi by stage · DEV → UAT — what to carry forward
+            Temi by stage · Think → DEV → UAT — drag to change stage
           </p>
         </div>
       </header>
 
-      <div className="pipeline-board pipeline-board-2">
+      <div className="pipeline-board">
         {COLUMNS.map((col) => {
           const temi = temiForStage(tree, col.stage)
+          const isDropTarget = dropStage === col.stage
           return (
-            <section key={col.stage} className="pipeline-col">
+            <section
+              key={col.stage}
+              className={`pipeline-col${isDropTarget ? ' drop-target' : ''}`}
+              onDragOver={(e) => allowDrop(e, col.stage)}
+              onDragLeave={() => {
+                if (dropStage === col.stage) setDropStage(null)
+              }}
+              onDrop={(e) => onDropColumn(e, col.stage)}
+            >
               <header>
                 <h2>{col.label}</h2>
                 <span className="muted small">{temi.length}</span>
               </header>
               <ul>
                 {temi.map((tema) => (
-                  <li key={`${col.stage}:${tema.id}`}>
-                    <button type="button" onClick={() => onOpenTema(tema.id)}>
+                  <li
+                    key={`${col.stage}:${tema.id}`}
+                    className={
+                      draggingId === tema.id ? 'pipeline-dragging' : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggingId(tema.id)
+                        setTemaPayload(e, tema.id)
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null)
+                        setDropStage(null)
+                      }}
+                      onClick={() => onOpenTema(tema.id)}
+                    >
                       <IconTema className="kind-icon" />
                       <span className="pipeline-item-text">
                         <strong>

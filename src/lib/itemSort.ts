@@ -2,12 +2,13 @@ import { DEFAULT_ITEM_PRIORITY, priorityToInt } from './itemPriority'
 import type { ItemListSortDir, ItemListSortField } from './itemListSortPref'
 import type { Item, ItemPriority, ItemStatus, ItemType, TemaStage } from '../db/types'
 
-/** Pipeline stage order for item lists: DEV → UAT → Prod → unset. */
+/** Pipeline stage order for item lists: Think → DEV → UAT → Prod → unset. */
 export function stageSortKey(stage: TemaStage | null | undefined): number {
-  if (stage === 'sviluppo') return 0
-  if (stage === 'collaudo') return 1
-  if (stage === 'produzione') return 2
-  return 3
+  if (stage === 'think') return 0
+  if (stage === 'sviluppo') return 1
+  if (stage === 'collaudo') return 2
+  if (stage === 'produzione') return 3
+  return 4
 }
 
 /**

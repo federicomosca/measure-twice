@@ -3,8 +3,8 @@ export type ItemStatus = 'todo' | 'done' | 'suspended'
 /** Item urgency — 1 = top, 2 = default, 3 = lowest. Diamond icons in UI. */
 export type ItemPriority = 1 | 2 | 3
 
-/** Tema lifecycle stage: sviluppo → collaudo → produzione (Pipeline DEV/UAT). */
-export type TemaStage = 'sviluppo' | 'collaudo' | 'produzione'
+/** Tema lifecycle stage: think → sviluppo → collaudo → produzione (Pipeline Think/DEV/UAT). */
+export type TemaStage = 'think' | 'sviluppo' | 'collaudo' | 'produzione'
 
 /** Work kind — UI: Bug fix / Evo / CR / Analysis. */
 export type ItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'

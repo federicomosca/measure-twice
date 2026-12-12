@@ -91,7 +91,14 @@ export function compareHotProjects(a: Project, b: Project): number {
 function mapStage(v: SqlValue): TemaStage | null {
   if (v == null || v === '') return null
   const s = String(v)
-  if (s === 'sviluppo' || s === 'collaudo' || s === 'produzione') return s
+  if (
+    s === 'think' ||
+    s === 'sviluppo' ||
+    s === 'collaudo' ||
+    s === 'produzione'
+  ) {
+    return s
+  }
   return null
 }
 
@@ -381,7 +388,7 @@ export function createTema(
   project_id: string,
   title: string,
   notes = '',
-  stage: TemaStage | null = null,
+  stage: TemaStage | null = 'think',
   due_at: string | null = null,
   tema_type: TemaType | null = null,
 ): Tema {
@@ -1964,7 +1971,7 @@ export function promoteItemToTema(item: Item): Tema {
     item.project_id,
     item.title,
     item.body,
-    null,
+    'think',
     null,
     item.item_type,
   )
