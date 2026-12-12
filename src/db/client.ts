@@ -169,6 +169,7 @@ function migrateSchema(database: Database): void {
   }
   ensureTemaStageColumn(database)
   migrateTemaStagesFromItems(database)
+  expandTemaStageAllowThink(database)
   ensureTemaDueAtColumn(database)
   ensureTemaTypeColumn(database)
   expandItemTypeAllowAnalysis(database)
@@ -273,6 +274,68 @@ function ensureTemaStageColumn(database: Database): void {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)')
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * Fresh schemas CHECK stage without 'think'. Rebuild once so Think inserts work.
+ * DBs that got stage via ALTER (no CHECK) are unchanged but still flagged.
+ */
+function expandTemaStageAllowThink(database: Database): void {
+  const FLAG = 'tema_stage_think_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'temi', 'stage')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    database.run(`PRAGMA foreign_keys = OFF`)
+    database.run(`
+      CREATE TABLE temi__stage_v2 (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        stage TEXT CHECK (
+          stage IS NULL OR stage IN ('think', 'sviluppo', 'collaudo', 'produzione')
+        ),
+        tema_type TEXT CHECK (
+          tema_type IS NULL OR tema_type IN ('bug_fix', 'evo', 'cr', 'analysis', 'mixed')
+        ),
+        due_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT ''
+      )
+    `)
+    const hasTemaType = tableHasColumn(database, 'temi', 'tema_type')
+    const hasDueAt = tableHasColumn(database, 'temi', 'due_at')
+    database.run(`
+      INSERT INTO temi__stage_v2 (
+        id, project_id, title, notes, stage, tema_type, due_at, created_at, updated_at
+      )
+      SELECT
+        id, project_id, title, notes, stage,
+        ${hasTemaType ? 'tema_type' : 'NULL'},
+        ${hasDueAt ? 'due_at' : 'NULL'},
+        created_at, updated_at
+      FROM temi
+    `)
+    database.run(`DROP TABLE temi`)
+    database.run(`ALTER TABLE temi__stage_v2 RENAME TO temi`)
+    database.run(`CREATE INDEX IF NOT EXISTS idx_temi_project ON temi(project_id)`)
+    database.run(`CREATE INDEX IF NOT EXISTS idx_temi_stage ON temi(stage)`)
+    database.run(`CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)`)
+    database.run(`PRAGMA foreign_keys = ON`)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    try {
+      database.run(`PRAGMA foreign_keys = ON`)
+    } catch {
+      /* ignore */
+    }
+    /* ignore — already migrated or incompatible dump */
   }
 }
 
@@ -576,9 +639,10 @@ function ensureNoteKindColumn(database: Database): void {
 /** Move legacy item.stage onto temi (most advanced among the tema’s items). */
 function migrateTemaStagesFromItems(database: Database): void {
   const rank = (s: string | null): number => {
-    if (s === 'sviluppo') return 1
-    if (s === 'collaudo') return 2
-    if (s === 'produzione') return 3
+    if (s === 'think') return 1
+    if (s === 'sviluppo') return 2
+    if (s === 'collaudo') return 3
+    if (s === 'produzione') return 4
     return 0
   }
   try {

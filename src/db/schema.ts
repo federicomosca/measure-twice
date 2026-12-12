@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS temi (
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   notes TEXT NOT NULL DEFAULT '',
-  stage TEXT CHECK (stage IS NULL OR stage IN ('sviluppo', 'collaudo', 'produzione')),
+  stage TEXT CHECK (stage IS NULL OR stage IN ('think', 'sviluppo', 'collaudo', 'produzione')),
   tema_type TEXT CHECK (
     tema_type IS NULL OR tema_type IN ('bug_fix', 'evo', 'cr', 'analysis', 'mixed')
   ),

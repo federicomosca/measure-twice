@@ -193,6 +193,7 @@ function plural(n: number, one: string, many: string): string {
 }
 
 const TEMA_STAGES: { value: TemaStage; label: string }[] = [
+  { value: 'think', label: 'Think' },
   { value: 'sviluppo', label: 'Development' },
   { value: 'collaudo', label: 'UAT' },
   { value: 'produzione', label: 'Production' },
@@ -1100,6 +1101,12 @@ const handleRenameWorkspace = useCallback(
             tree={tree}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
+            onMoveTemaStage={(temaId, stage) => {
+              const tema = getTema(temaId)
+              if (!tema || tema.stage === stage) return
+              updateTema(temaId, { stage })
+              refresh()
+            }}
           />
         )}
 

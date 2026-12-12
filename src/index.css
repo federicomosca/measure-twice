@@ -1721,10 +1721,6 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   margin-top: 0.75rem;
 }
 
-.pipeline-board.pipeline-board-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .pipeline-col {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1732,6 +1728,24 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   min-height: 280px;
   display: flex;
   flex-direction: column;
+}
+
+.pipeline-col.drop-target {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper-2));
+}
+
+.pipeline-col li.pipeline-dragging > button {
+  opacity: 0.45;
+}
+
+.pipeline-col li button[draggable='true'] {
+  cursor: grab;
+}
+
+.pipeline-col li button[draggable='true']:active {
+  cursor: grabbing;
 }
 
 .pipeline-col > header {
