@@ -3637,11 +3637,13 @@ textarea {
   background: color-mix(in srgb, #8eabc4 12%, var(--paper-2));
 }
 
-.notes-neither-filter:hover {
+.notes-quick-filter:hover,
+.notes-daily-filter:hover {
   border-color: color-mix(in srgb, var(--muted) 35%, var(--line));
 }
 
-.notes-neither-filter.active {
+.notes-quick-filter.active,
+.notes-daily-filter.active {
   color: var(--ink-soft);
   border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
   background: color-mix(in srgb, var(--muted) 10%, var(--paper-2));

@@ -1,13 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { baseNoteKindForTitle } from '../db/queries'
-import type { Note } from '../db/types'
+import type { Note, NoteKind } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
 import {
   loadNotesListFilterPref,
-  notesFilterFromKindBits,
-  notesFilterShowsKnowledge,
-  notesFilterShowsQuestion,
+  notesFilterIncludes,
   saveNotesListFilterPref,
+  toggleNotesFilterKind,
   type NotesListFilter,
 } from '../lib/notesListFilterPref'
 import {
@@ -20,6 +19,7 @@ import {
   IconQuestion,
   IconTrash,
 } from './KindIcons'
+import { NoteDocumentsSection } from './NoteDocumentsSection'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { TitleInput } from './TitleInput'
@@ -36,39 +36,83 @@ type DailyProps = {
 }
 
 function applyListFilter(notes: Note[], filter: NotesListFilter): Note[] {
-  if (filter === 'knowledge') {
-    return notes.filter((n) => n.kind === 'knowledge')
-  }
-  if (filter === 'question') {
-    return notes.filter((n) => n.kind === 'question')
-  }
-  if (filter === 'both') {
-    return notes.filter(
-      (n) => n.kind === 'knowledge' || n.kind === 'question',
-    )
-  }
-  if (filter === 'neither') {
-    return notes.filter(
-      (n) => n.kind !== 'knowledge' && n.kind !== 'question',
-    )
-  }
-  return notes
+  if (filter.length === 0) return notes
+  const selected = new Set(filter)
+  return notes.filter((n) => selected.has(n.kind))
 }
 
 function emptyHintForFilter(filter: NotesListFilter): string {
-  if (filter === 'knowledge') {
-    return 'No knowledge notes yet. Mark a note as knowledge from its editor.'
+  if (filter.length === 0) return 'No other Notes yet.'
+  if (filter.length === 1) {
+    const kind = filter[0]
+    if (kind === 'knowledge') {
+      return 'No knowledge notes yet. Mark a note as knowledge from its editor.'
+    }
+    if (kind === 'question') {
+      return 'No question notes yet. Mark a note as question from its editor.'
+    }
+    if (kind === 'quick') return 'No quick notes yet.'
+    if (kind === 'daily') return 'No daily notes yet.'
   }
-  if (filter === 'question') {
-    return 'No question notes yet. Mark a note as question from its editor.'
+  const labels = filter.map((k) => {
+    if (k === 'knowledge') return 'knowledge'
+    if (k === 'question') return 'question'
+    if (k === 'quick') return 'quick'
+    return 'daily'
+  })
+  if (labels.length === 2) {
+    return `No ${labels[0]} or ${labels[1]} notes yet.`
   }
-  if (filter === 'both') {
-    return 'No knowledge or question notes yet.'
+  return `No notes matching the selected filters yet.`
+}
+
+type KindChip = {
+  kind: NoteKind
+  label: string
+  className?: string
+  icon: ReactNode
+}
+
+const KIND_CHIPS: KindChip[] = [
+  {
+    kind: 'knowledge',
+    label: 'Knowledge',
+    icon: <IconKnowledge className="kind-icon" />,
+  },
+  {
+    kind: 'question',
+    label: 'Question',
+    className: 'notes-question-filter',
+    icon: <IconQuestion className="kind-icon" />,
+  },
+  {
+    kind: 'quick',
+    label: 'Quick',
+    className: 'notes-quick-filter',
+    icon: <IconPage className="kind-icon" />,
+  },
+  {
+    kind: 'daily',
+    label: 'Daily',
+    className: 'notes-daily-filter',
+    icon: <IconDailyNote className="kind-icon" />,
+  },
+]
+
+function chipTitle(kind: NoteKind, on: boolean, selectedCount: number): string {
+  const name =
+    kind === 'knowledge'
+      ? 'knowledge'
+      : kind === 'question'
+        ? 'question'
+        : kind === 'quick'
+          ? 'quick'
+          : 'daily'
+  if (!on) return `Show ${name} notes`
+  if (selectedCount === 1) {
+    return `Showing ${name} notes only — click to show all`
   }
-  if (filter === 'neither') {
-    return 'No daily or quick notes yet.'
-  }
-  return 'No other Notes yet.'
+  return `${name[0]!.toUpperCase()}${name.slice(1)} included — click to hide ${name} notes`
 }
 
 /** Notes page: today’s Daily Note textarea + note list (incl. knowledge/question). */
@@ -94,30 +138,7 @@ export function DailyNotesView({
     saveNotesListFilterPref(next)
   }
 
-  const knowledgeOn = notesFilterShowsKnowledge(listFilter)
-  const questionOn = notesFilterShowsQuestion(listFilter)
-  const neitherOn = listFilter === 'neither'
   const canSaveAsQuick = Boolean(note.body.trim())
-
-  const toggleKnowledge = () => {
-    if (neitherOn) {
-      setFilter('knowledge')
-      return
-    }
-    setFilter(notesFilterFromKindBits(!knowledgeOn, questionOn))
-  }
-
-  const toggleQuestion = () => {
-    if (neitherOn) {
-      setFilter('question')
-      return
-    }
-    setFilter(notesFilterFromKindBits(knowledgeOn, !questionOn))
-  }
-
-  const toggleNeither = () => {
-    setFilter(neitherOn ? 'all' : 'neither')
-  }
 
   return (
     <div className="pane">
@@ -172,80 +193,37 @@ export function DailyNotesView({
             <IconPlus className="kind-icon" />
             New note
           </button>
-          <div className="notes-list-filters">
-            <button
-              type="button"
-              className={
-                knowledgeOn
-                  ? 'ghost notes-kind-filter active'
-                  : 'ghost notes-kind-filter'
-              }
-              title={
-                knowledgeOn
-                  ? questionOn
-                    ? 'Knowledge included — click to hide knowledge notes'
-                    : 'Showing knowledge notes only — click to show all'
-                  : 'Show knowledge notes'
-              }
-              aria-pressed={knowledgeOn}
-              aria-label={
-                knowledgeOn
-                  ? 'Knowledge filter on'
-                  : 'Filter to knowledge notes'
-              }
-              onClick={toggleKnowledge}
-            >
-              <IconKnowledge className="kind-icon" />
-              <span>Knowledge</span>
-            </button>
-            <button
-              type="button"
-              className={
-                questionOn
-                  ? 'ghost notes-kind-filter notes-question-filter active'
-                  : 'ghost notes-kind-filter notes-question-filter'
-              }
-              title={
-                questionOn
-                  ? knowledgeOn
-                    ? 'Questions included — click to hide question notes'
-                    : 'Showing question notes only — click to show all'
-                  : 'Show question notes'
-              }
-              aria-pressed={questionOn}
-              aria-label={
-                questionOn
-                  ? 'Question filter on'
-                  : 'Filter to question notes'
-              }
-              onClick={toggleQuestion}
-            >
-              <IconQuestion className="kind-icon" />
-              <span>Question</span>
-            </button>
-            <button
-              type="button"
-              className={
-                neitherOn
-                  ? 'ghost notes-kind-filter notes-neither-filter active'
-                  : 'ghost notes-kind-filter notes-neither-filter'
-              }
-              title={
-                neitherOn
-                  ? 'Showing only daily and generic notes — click to show all'
-                  : 'Hide knowledge and question notes (daily + generic only)'
-              }
-              aria-pressed={neitherOn}
-              aria-label={
-                neitherOn
-                  ? 'Neither filter on'
-                  : 'Filter to daily and generic notes only'
-              }
-              onClick={toggleNeither}
-            >
-              <IconPage className="kind-icon" />
-              <span>Neither</span>
-            </button>
+          <div className="notes-list-filters" role="group" aria-label="Note kind filters">
+            {KIND_CHIPS.map((chip) => {
+              const on = notesFilterIncludes(listFilter, chip.kind)
+              return (
+                <button
+                  key={chip.kind}
+                  type="button"
+                  className={[
+                    'ghost',
+                    'notes-kind-filter',
+                    chip.className,
+                    on ? 'active' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  title={chipTitle(chip.kind, on, listFilter.length)}
+                  aria-pressed={on}
+                  aria-label={
+                    on
+                      ? `${chip.label} filter on`
+                      : `Filter to ${chip.label.toLowerCase()} notes`
+                  }
+                  onClick={() =>
+                    setFilter(toggleNotesFilterKind(listFilter, chip.kind))
+                  }
+                >
+                  {chip.icon}
+                  <span>{chip.label}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
       </div>
@@ -319,6 +297,9 @@ type EditorProps = {
   /** Knowledge notes only — copy to Learn and leave Notes. */
   onMarkAsLesson?: () => void
   focusBody?: boolean
+  tick?: number
+  onDocsChanged?: () => void
+  onFlash?: (message: string) => void
 }
 
 export function NoteEditorView({
@@ -329,6 +310,9 @@ export function NoteEditorView({
   onDelete,
   onMarkAsLesson,
   focusBody = false,
+  tick,
+  onDocsChanged,
+  onFlash,
 }: EditorProps) {
   const isKnowledge = note.kind === 'knowledge'
   const isQuestion = note.kind === 'question'
@@ -418,6 +402,13 @@ export function NoteEditorView({
           onChange={(body) => onChange({ body })}
         />
       </div>
+
+      <NoteDocumentsSection
+        noteId={note.id}
+        tick={tick}
+        onChanged={onDocsChanged}
+        onFlash={onFlash}
+      />
     </div>
   )
 }

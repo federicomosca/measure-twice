@@ -117,6 +117,17 @@ export type ProjectDocument = {
   created_at: string
 }
 
+/** File imported into a note — content stays in the local vault. */
+export type NoteDocument = {
+  id: string
+  note_id: string
+  name: string
+  mime: string
+  content_b64: string
+  size_bytes: number
+  created_at: string
+}
+
 /** Saved (or builtin) project configuration template. */
 export type ProjectTemplate = {
   id: string

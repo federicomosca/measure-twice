@@ -45,6 +45,7 @@ import type {
   TemaType,
   Lesson,
   Note,
+  NoteDocument,
   NoteKind,
   OfficeDay,
   Project,
@@ -61,6 +62,8 @@ import { ACCOUNT_COLORS, SAL_TILE_COLORS } from './types'
 
 /** Soft cap so imported docs stay light in the local vault. */
 export const MAX_PROJECT_DOCUMENT_BYTES = 5 * 1024 * 1024
+/** Same soft cap for files imported into notes. */
+export const MAX_NOTE_DOCUMENT_BYTES = MAX_PROJECT_DOCUMENT_BYTES
 
 function bool(n: number | null | undefined): boolean {
   return Boolean(n)
@@ -137,6 +140,18 @@ function mapProjectDocument(r: Record<string, SqlValue>): ProjectDocument {
   return {
     id: String(r.id),
     project_id: String(r.project_id),
+    name: String(r.name),
+    mime: String(r.mime ?? 'application/octet-stream'),
+    content_b64: String(r.content_b64 ?? ''),
+    size_bytes: Number(r.size_bytes ?? 0),
+    created_at: String(r.created_at),
+  }
+}
+
+function mapNoteDocument(r: Record<string, SqlValue>): NoteDocument {
+  return {
+    id: String(r.id),
+    note_id: String(r.note_id),
     name: String(r.name),
     mime: String(r.mime ?? 'application/octet-stream'),
     content_b64: String(r.content_b64 ?? ''),
@@ -2403,10 +2418,12 @@ export function updateNote(
   return getNote(id)!
 }
 
-/** Delete a single note. */
+/** Delete a single note (and its imported documents). */
 export function deleteNote(id: string): void {
   if (!getNote(id)) throw new Error('Note not found')
-  getDatabase().run(`DELETE FROM notes WHERE id = :id`, { ':id': id })
+  const db = getDatabase()
+  db.run(`DELETE FROM note_documents WHERE note_id = :id`, { ':id': id })
+  db.run(`DELETE FROM notes WHERE id = :id`, { ':id': id })
   persistDatabase()
 }
 
@@ -2771,5 +2788,65 @@ export function deleteProjectDocument(id: string): void {
   if (!getProjectDocument(id)) return
   const db = getDatabase()
   db.run(`DELETE FROM project_documents WHERE id = :id`, { ':id': id })
+  persistDatabase()
+}
+
+// ——— Note documents (local import) ———
+
+export function listNoteDocuments(noteId: string): NoteDocument[] {
+  return allRows(
+    `SELECT * FROM note_documents
+     WHERE note_id = :nid
+     ORDER BY created_at DESC, name COLLATE NOCASE`,
+    { ':nid': noteId },
+  ).map(mapNoteDocument)
+}
+
+export function getNoteDocument(id: string): NoteDocument | null {
+  const row = oneRow(`SELECT * FROM note_documents WHERE id = :id`, {
+    ':id': id,
+  })
+  return row ? mapNoteDocument(row) : null
+}
+
+export function importNoteDocument(input: {
+  note_id: string
+  name: string
+  mime?: string
+  content_b64: string
+  size_bytes: number
+}): NoteDocument {
+  if (!getNote(input.note_id)) throw new Error('Note not found')
+  if (input.size_bytes > MAX_NOTE_DOCUMENT_BYTES) {
+    throw new Error(
+      `File too large (max ${Math.round(MAX_NOTE_DOCUMENT_BYTES / (1024 * 1024))} MB)`,
+    )
+  }
+  const db = getDatabase()
+  const id = uuid()
+  const created_at = nowIso()
+  const name = input.name.trim() || 'document'
+  db.run(
+    `INSERT INTO note_documents
+      (id, note_id, name, mime, content_b64, size_bytes, created_at)
+     VALUES (:id, :note_id, :name, :mime, :content_b64, :size_bytes, :created_at)`,
+    {
+      ':id': id,
+      ':note_id': input.note_id,
+      ':name': name,
+      ':mime': input.mime?.trim() || 'application/octet-stream',
+      ':content_b64': input.content_b64,
+      ':size_bytes': input.size_bytes,
+      ':created_at': created_at,
+    },
+  )
+  persistDatabase()
+  return getNoteDocument(id)!
+}
+
+export function deleteNoteDocument(id: string): void {
+  if (!getNoteDocument(id)) return
+  const db = getDatabase()
+  db.run(`DELETE FROM note_documents WHERE id = :id`, { ':id': id })
   persistDatabase()
 }
