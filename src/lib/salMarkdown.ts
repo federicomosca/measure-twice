@@ -2,6 +2,7 @@
 
 export type SalSectionFlags = {
   hot: boolean
+  think: boolean
   developments: boolean
   uat: boolean
   in_production: boolean
@@ -21,6 +22,7 @@ export type ParsedSalDoc = {
 
 const EMPTY_FLAGS: SalSectionFlags = {
   hot: false,
+  think: false,
   developments: false,
   uat: false,
   in_production: false,
@@ -53,12 +55,16 @@ function parseFlags(block: string): { flags: SalSectionFlags; notes: string } {
       const on = check[1].toLowerCase() === 'x'
       const key = check[2].trim().toUpperCase()
       if (key === 'HOT') flags.hot = on
-      else if (key === 'SVILUPPI' || key === 'SVILUPPO') flags.developments = on
+      else if (key === 'THINK' || key === 'PENSARE' || key === 'ANALISI')
+        flags.think = on
+      else if (key === 'SVILUPPI' || key === 'SVILUPPO' || key === 'DEV')
+        flags.developments = on
       else if (key === 'UAT' || key === 'COLLAUDO') flags.uat = on
       else if (
         key === 'IN ESERCIZIO' ||
         key === 'IN PRODUZIONE' ||
-        key === 'PRODUZIONE'
+        key === 'PRODUZIONE' ||
+        key === 'PROD'
       ) {
         flags.in_production = on
       }

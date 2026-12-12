@@ -170,6 +170,8 @@ export type SalEntry = {
   sal_id: string
   project_id: string
   hot: boolean
+  /** Think stage (before DEV). */
+  think: boolean
   developments: boolean
   uat: boolean
   in_production: boolean
@@ -286,6 +288,8 @@ export type NavSelection =
   | { kind: 'settings' }
   /** Settings for the active workspace vault (not app Settings). */
   | { kind: 'workspace-settings' }
+  /** Project templates editor (opened from brand Templates button). */
+  | { kind: 'templates' }
   | { kind: 'workspaces' }
   | { kind: 'notes' }
   | { kind: 'note'; id: string }

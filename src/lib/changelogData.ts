@@ -23,6 +23,38 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-12',
+    summary:
+      'Batch Dec 12-e: Templates page, vertical nav rail, SAL Think, English-only UI.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Dedicated Templates page (brand button) — edit / add / delete standard and custom templates; project page picks type only.',
+      },
+      {
+        kind: 'feature',
+        text: 'Vertical collapsible primary-nav rail in the sidebar (real column, default open).',
+      },
+      {
+        kind: 'feature',
+        text: 'SAL stage Think (with DEV / UAT / in production).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Nav icons at 2×; Hot flame replaces project icon; box icon instead of folder.',
+      },
+      {
+        kind: 'improvement',
+        text: 'English-only UI; Settings one column; Time/Account one toggle for feature + nav.',
+      },
+      {
+        kind: 'improvement',
+        text: 'New-workspace dialog toggle descriptions; URL Open via desktop shell; per-vault encryption badges.',
+      },
+    ],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-12',
     summary:

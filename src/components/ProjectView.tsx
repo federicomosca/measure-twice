@@ -13,7 +13,6 @@ import {
 } from '../db/timeAndActivity'
 import type { ItemListSortPref } from '../lib/itemListSortPref'
 import type { ProjectConfig } from '../lib/projectConfig'
-import type { ProjectTypeDef } from '../lib/projectTypes'
 import { sortItemsByField } from '../lib/itemSort'
 import {
   IconHotFlame,
@@ -55,17 +54,8 @@ type Props = {
   onUnarchive?: () => void
   onToggleHot?: () => void
   projectConfig: ProjectConfig
-  typeDefs: ProjectTypeDef[]
   templates: ProjectTemplate[]
-  onProjectTypeChange: (projectType: string) => void
-  onProjectConfigChange: (config: ProjectConfig) => void
-  onTypeLabelChange: (
-    id: string,
-    patch: Partial<Pick<ProjectTypeDef, 'label_en' | 'label_it'>>,
-  ) => void
-  onSaveAsTemplate: (name: string) => void
   onApplyTemplate: (templateId: string) => void
-  onNewTemplate: () => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -106,14 +96,8 @@ export function ProjectView({
   onUnarchive,
   onToggleHot,
   projectConfig,
-  typeDefs,
   templates,
-  onProjectTypeChange,
-  onProjectConfigChange,
-  onTypeLabelChange,
-  onSaveAsTemplate,
   onApplyTemplate,
-  onNewTemplate,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -162,7 +146,13 @@ export function ProjectView({
         <div>
           <PaneBackNav
             kind="Project"
-            kindIcon={<IconProject className="kind-icon" />}
+            kindIcon={
+              project.hot ? (
+                <IconHotFlame className="kind-icon" />
+              ) : (
+                <IconProject className="kind-icon" />
+              )
+            }
             backLabel={backLabel}
             onBack={onBack}
             crumbs={
@@ -256,15 +246,8 @@ export function ProjectView({
 
       <ProjectConfigPanel
         project={project}
-        config={projectConfig}
-        typeDefs={typeDefs}
         templates={templates}
-        onTypeChange={onProjectTypeChange}
-        onConfigChange={onProjectConfigChange}
-        onTypeLabelChange={onTypeLabelChange}
-        onSaveAsTemplate={onSaveAsTemplate}
         onApplyTemplate={onApplyTemplate}
-        onNewTemplate={onNewTemplate}
       />
 
       <EntityLinksSection

@@ -203,7 +203,8 @@ a {
 }
 
 .app-shell {
-  --sidebar-w: 272px;
+  --sidebar-w: 300px;
+  --sidebar-nav-rail-w: 2.65rem;
   display: grid;
   grid-template-columns: var(--sidebar-w) 1fr;
   height: 100%;
@@ -217,6 +218,78 @@ a {
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--line);
+}
+
+/**
+ * Body under brand: reserved vertical nav rail (left) + tree/main (right).
+ * Not an overlay — tree is shifted by the rail column.
+ */
+.sidebar-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.sidebar-nav-rail {
+  flex: 0 0 var(--sidebar-nav-rail-w);
+  width: var(--sidebar-nav-rail-w);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.35rem 0.28rem 0.55rem;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-body.nav-strip-collapsed {
+  --sidebar-nav-rail-w: 1.85rem;
+}
+
+.sidebar-body.nav-strip-collapsed .sidebar-nav-rail {
+  gap: 0;
+}
+
+.sidebar-nav-rail-core,
+.sidebar-nav-rail-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+  width: 100%;
+}
+
+.sidebar-nav-rail-extra {
+  margin-top: 0.35rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar-nav-rail .side-icon-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+}
+
+.sidebar-nav-rail .side-icon-btn .kind-icon {
+  width: 1.76rem;
+  height: 1.76rem;
+}
+
+.sidebar-body.nav-strip-collapsed .sidebar-nav-rail .side-icon-btn .kind-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.sidebar-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .brand {
@@ -453,6 +526,18 @@ a {
   margin-top: 1.25rem;
 }
 
+.templates-pane .workspace-template-editor {
+  margin-top: 1.25rem;
+}
+
+.templates-pane .project-config-body {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 4%);
+}
+
 .workspaces-settings-sub {
   margin: 1rem 0 0.35rem;
   font-size: 0.95rem;
@@ -467,15 +552,36 @@ a {
   margin-top: 0.7rem;
 }
 
+.workspaces-nav-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: 28rem;
+}
+
 .workspaces-nav-toggle-label {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink);
 }
 
+.workspaces-nav-toggle-hint {
+  line-height: 1.35;
+}
+
 .workspaces-encrypt-section {
   margin-top: 1.25rem;
   max-width: 40rem;
+}
+
+.workspace-encrypted-badge {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .pane-header-actions {
@@ -580,30 +686,6 @@ a {
   border-bottom: 1px solid var(--line);
 }
 
-/**
- * Primary nav: core row (Home | Projects | SAL | Notes | Pickup) + optional
- * additional row (Pipeline | Time | Learn | Account | Calendar). Compact.
- */
-.sidebar-nav-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.22rem;
-  padding: 0.35rem 0.55rem 0.4rem;
-  border-bottom: 1px solid var(--line);
-  box-sizing: border-box;
-}
-
-.sidebar-nav-row {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.22rem;
-}
-
-.sidebar-nav-extra {
-  /* Fewer than 5 when some toggles off — left-align in the same 5-col track */
-  justify-items: stretch;
-}
-
 .side-icon-btn {
   width: 100%;
   aspect-ratio: 1;
@@ -623,12 +705,6 @@ a {
 .side-icon-btn .kind-icon {
   width: 0.92rem;
   height: 0.92rem;
-}
-
-.sidebar-nav-core .side-icon-btn .kind-icon,
-.sidebar-nav-extra .side-icon-btn .kind-icon {
-  width: 0.88rem;
-  height: 0.88rem;
 }
 
 .side-icon-btn:hover {
@@ -705,28 +781,15 @@ a {
   margin-top: 0.5rem;
 }
 
-.settings-two-col {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0 1.75rem;
-  align-items: start;
+.settings-one-col {
+  display: block;
+  max-width: 40rem;
 }
 
-@media (min-width: 720px) {
-  .settings-two-col {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .settings-two-col > .moc-section {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .settings-two-col > .moc-section + .moc-section {
-    border-left: 1px solid var(--line);
-    padding-left: 1.75rem;
-  }
+.settings-one-col > .moc-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .settings-block {

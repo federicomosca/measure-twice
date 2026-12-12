@@ -1057,14 +1057,14 @@ export function updateWorkspaceSettings(
   return next
 }
 
-/** Effective Time nav — needs both time-track feature and nav toggle. */
+/** Time feature + nav are one toggle (kept in sync). */
 export function workspaceShowsTimeNav(s: WorkspaceSettings): boolean {
-  return s.show_time_tracking && s.nav_time
+  return s.show_time_tracking
 }
 
-/** Effective Account nav — needs accounts feature and nav toggle. */
+/** Accounts feature + nav are one toggle (kept in sync). */
 export function workspaceShowsAccountsNav(s: WorkspaceSettings): boolean {
-  return s.accounts_enabled && s.nav_accounts
+  return s.accounts_enabled
 }
 
 export function updateProjectTemplate(
@@ -1073,10 +1073,7 @@ export function updateProjectTemplate(
 ): ProjectTemplate {
   const current = getProjectTemplate(id)
   if (!current) throw new Error('Template not found')
-  if (current.builtin && patch.config_json !== undefined) {
-    // Builtin templates stay as type defaults; users save-as instead.
-    throw new Error('Builtin templates are read-only; save as a new template')
-  }
+  // Standard (builtin) templates are editable on the Templates page.
   const next = { ...current, ...patch, updated_at: nowIso() }
   const db = getDatabase()
   db.run(
@@ -1098,10 +1095,10 @@ export function updateProjectTemplate(
   return getProjectTemplate(id)!
 }
 
+/** Delete any template, including standards (builtin). */
 export function deleteProjectTemplate(id: string): void {
   const current = getProjectTemplate(id)
   if (!current) return
-  if (current.builtin) throw new Error('Cannot delete a builtin template')
   const db = getDatabase()
   db.run(`DELETE FROM project_templates WHERE id = :id`, { ':id': id })
   persistDatabase()
@@ -1506,10 +1503,10 @@ export function migrateLeftoverSalProjects(): {
         const color = SAL_TILE_COLORS[sortOrder % SAL_TILE_COLORS.length]
         db.run(
           `INSERT INTO sal_entries (
-            id, sal_id, project_id, hot, developments, uat, in_production, closed,
+            id, sal_id, project_id, hot, think, developments, uat, in_production, closed,
             notes, color, sort_order
           ) VALUES (
-            :id, :sal_id, :project_id, :hot, :developments, :uat, :in_production, :closed,
+            :id, :sal_id, :project_id, :hot, :think, :developments, :uat, :in_production, :closed,
             :notes, :color, :sort_order
           )`,
           {
@@ -1517,6 +1514,7 @@ export function migrateLeftoverSalProjects(): {
             ':sal_id': salId,
             ':project_id': projectId,
             ':hot': section.flags.hot ? 1 : 0,
+            ':think': section.flags.think ? 1 : 0,
             ':developments': section.flags.developments ? 1 : 0,
             ':uat': section.flags.uat ? 1 : 0,
             ':in_production': section.flags.in_production ? 1 : 0,
@@ -1698,6 +1696,7 @@ export function getLatestSalBefore(day: string): Sal | null {
 function salEntryHasContent(entry: SalEntry): boolean {
   return (
     entry.hot ||
+    entry.think ||
     entry.developments ||
     entry.uat ||
     entry.in_production ||
@@ -1752,10 +1751,10 @@ export function cloneSalEntriesFrom(
     if (existing.has(entry.project_id)) continue
     db.run(
       `INSERT INTO sal_entries (
-        id, sal_id, project_id, hot, developments, uat, in_production, closed,
+        id, sal_id, project_id, hot, think, developments, uat, in_production, closed,
         notes, color, sort_order
       ) VALUES (
-        :id, :sal_id, :project_id, :hot, :developments, :uat, :in_production, :closed,
+        :id, :sal_id, :project_id, :hot, :think, :developments, :uat, :in_production, :closed,
         :notes, :color, :sort_order
       )`,
       {
@@ -1763,6 +1762,7 @@ export function cloneSalEntriesFrom(
         ':sal_id': targetSalId,
         ':project_id': entry.project_id,
         ':hot': entry.hot ? 1 : 0,
+        ':think': entry.think ? 1 : 0,
         ':developments': entry.developments ? 1 : 0,
         ':uat': entry.uat ? 1 : 0,
         ':in_production': entry.in_production ? 1 : 0,
@@ -1816,6 +1816,7 @@ export function carryForwardSalContent(
     if (!src || !salEntryHasContent(src)) continue
 
     const mergedPhase = resolveSalPhase({
+      think: dest.think || src.think,
       developments: dest.developments || src.developments,
       uat: dest.uat || src.uat,
       in_production: dest.in_production || src.in_production,
@@ -1823,6 +1824,7 @@ export function carryForwardSalContent(
     const phaseFlags = salPhaseFlags(mergedPhase)
     const next = {
       hot: dest.hot || src.hot,
+      think: phaseFlags.think,
       developments: phaseFlags.developments,
       uat: phaseFlags.uat,
       in_production: phaseFlags.in_production,
@@ -1832,6 +1834,7 @@ export function carryForwardSalContent(
     }
     const same =
       next.hot === dest.hot &&
+      next.think === dest.think &&
       next.developments === dest.developments &&
       next.uat === dest.uat &&
       next.in_production === dest.in_production &&
@@ -1841,6 +1844,7 @@ export function carryForwardSalContent(
     db.run(
       `UPDATE sal_entries SET
         hot = :hot,
+        think = :think,
         developments = :developments,
         uat = :uat,
         in_production = :in_production,
@@ -1852,6 +1856,7 @@ export function carryForwardSalContent(
       {
         ':id': dest.id,
         ':hot': next.hot ? 1 : 0,
+        ':think': next.think ? 1 : 0,
         ':developments': next.developments ? 1 : 0,
         ':uat': next.uat ? 1 : 0,
         ':in_production': next.in_production ? 1 : 0,
@@ -1941,6 +1946,7 @@ export function deleteSal(id: string): void {
 function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
   const phase = salPhaseFlags(
     resolveSalPhase({
+      think: bool(Number(r.think ?? 0)),
       developments: bool(Number(r.developments)),
       uat: bool(Number(r.uat)),
       in_production: bool(Number(r.in_production)),
@@ -1951,6 +1957,7 @@ function mapSalEntry(r: Record<string, SqlValue>): SalEntry {
     sal_id: String(r.sal_id),
     project_id: String(r.project_id),
     hot: bool(Number(r.hot)),
+    think: phase.think,
     developments: phase.developments,
     uat: phase.uat,
     in_production: phase.in_production,
@@ -1986,10 +1993,10 @@ export function syncSalEntries(salId: string): SalEntry[] {
     i += 1
     db.run(
       `INSERT INTO sal_entries (
-        id, sal_id, project_id, hot, developments, uat, in_production, closed,
+        id, sal_id, project_id, hot, think, developments, uat, in_production, closed,
         notes, color, sort_order
       ) VALUES (
-        :id, :sal_id, :project_id, :hot, 0, 0, 0, 0, '', :color, :sort_order
+        :id, :sal_id, :project_id, :hot, 0, 0, 0, 0, 0, '', :color, :sort_order
       )`,
       {
         ':id': uuid(),
@@ -2019,6 +2026,7 @@ export function updateSalEntry(
     Pick<
       SalEntry,
       | 'hot'
+      | 'think'
       | 'developments'
       | 'uat'
       | 'in_production'
@@ -2032,13 +2040,17 @@ export function updateSalEntry(
   if (!rows[0]) throw new Error('SAL entry not found')
   const current = mapSalEntry(rows[0])
   const phaseTouched =
-    'developments' in patch || 'uat' in patch || 'in_production' in patch
+    'think' in patch ||
+    'developments' in patch ||
+    'uat' in patch ||
+    'in_production' in patch
   const phaseFlags = phaseTouched
     ? mergeSalPhasePatch(current, patch)
     : salPhaseFlags(resolveSalPhase(current))
   const next = {
     ...current,
     ...patch,
+    think: phaseFlags.think,
     developments: phaseFlags.developments,
     uat: phaseFlags.uat,
     in_production: phaseFlags.in_production,
@@ -2046,6 +2058,7 @@ export function updateSalEntry(
   getDatabase().run(
     `UPDATE sal_entries SET
       hot = :hot,
+      think = :think,
       developments = :developments,
       uat = :uat,
       in_production = :in_production,
@@ -2057,6 +2070,7 @@ export function updateSalEntry(
     {
       ':id': id,
       ':hot': next.hot ? 1 : 0,
+      ':think': next.think ? 1 : 0,
       ':developments': next.developments ? 1 : 0,
       ':uat': next.uat ? 1 : 0,
       ':in_production': next.in_production ? 1 : 0,

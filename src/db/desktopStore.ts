@@ -148,6 +148,23 @@ export async function revealInFolder(path: string): Promise<void> {
   }
 }
 
+/** Open an http(s) URL in the system browser (desktop). Browser: window.open. */
+export async function openExternalUrl(url: string): Promise<void> {
+  const href = url.trim()
+  if (!href) return
+  if (!isDesktopApp()) {
+    window.open(href, '_blank', 'noopener,noreferrer')
+    return
+  }
+  try {
+    await invokeDesktop('open_url', { url: href })
+  } catch (err) {
+    console.error('MTCO: failed to open url', err)
+    void logDesktopError('open_url', err)
+    throw err instanceof Error ? err : new Error('Failed to open URL')
+  }
+}
+
 /**
  * Write a vault-stored document to AppData cache and open it with the OS
  * default app. Returns the absolute path. Browser: throws.

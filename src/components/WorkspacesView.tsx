@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   disableVaultEncryption,
   enableVaultEncryption,
   isActiveVaultEncrypted,
+  isWorkspaceEncrypted,
 } from '../db/client'
 import { isDesktopApp } from '../db/desktopStore'
 import type { WorkspaceMeta } from '../lib/workspaces'
@@ -64,6 +65,14 @@ export function WorkspacesView({
   )
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [cryptoMsg, setCryptoMsg] = useState<string | null>(null)
+
+  // Per-vault encryption — refresh when switching the active workspace.
+  useEffect(() => {
+    setEncrypted(isActiveVaultEncrypted())
+    setCryptoMsg(null)
+    setPasswordMode(null)
+    setPasswordError(null)
+  }, [activeId])
 
   const onPasswordSubmit = async (password: string) => {
     if (!passwordMode) return
@@ -200,6 +209,8 @@ export function WorkspacesView({
         >
           {listed.map((w) => {
             const selected = w.id === activeId
+            const vaultEncrypted =
+              selected ? encrypted : isWorkspaceEncrypted(w.id)
             return (
               <div
                 key={w.id}
@@ -217,6 +228,14 @@ export function WorkspacesView({
                   }}
                 >
                   <span className="workspace-switcher-item-name">{w.name}</span>
+                  {vaultEncrypted ? (
+                    <span
+                      className="workspace-encrypted-badge muted small"
+                      title="Encrypted at rest"
+                    >
+                      Encrypted
+                    </span>
+                  ) : null}
                   {selected ? (
                     <span className="workspace-switcher-check" aria-hidden>
                       ✓
@@ -270,15 +289,18 @@ export function WorkspacesView({
       >
         <h2 id="workspaces-encrypt-title">{t('settings.encrypt')}</h2>
         <p className="muted small">
-          Encrypt the active workspace at rest with a password (PBKDF2 +
-          AES-GCM). Only salt and a verifier are stored — never the password.
-          Unlock, export/import, and delete of an encrypted workspace require the
-          password. There is no recovery without it.
+          Encrypt this vault only (
+          <strong>{active?.name ?? t('nav.workspace')}</strong>
+          ) — each workspace has its own password and ciphertext. PBKDF2 +
+          AES-GCM at rest; only salt and a verifier are stored — never the
+          password. Unlock, export/import, and delete of an encrypted workspace
+          require the password. There is no recovery without it. Switch vaults
+          above to encrypt another one.
         </p>
         <p className="muted small" style={{ marginTop: '0.75rem' }}>
           {encrypted
-            ? 'On — vault stored as ciphertext; Export needs the same password to Import.'
-            : 'Off — vault stored as plaintext dump.'}
+            ? 'On — this vault stored as ciphertext; Export needs the same password to Import.'
+            : 'Off — this vault stored as plaintext dump.'}
         </p>
         <SettingsChipGroup
           label={t('settings.encrypt')}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WorkspaceSettings } from '../db/types'
 import { useI18n } from '../hooks/useI18n'
+import type { MessageKey } from '../lib/i18n'
 import { IconImport } from './KindIcons'
 import { SettingsChipGroup } from './SettingsChips'
 
@@ -28,7 +29,7 @@ type Props = {
   onImport: (name: string, nav: NewWorkspaceNavChoices) => void
 }
 
-/** New workspace — name, additional-nav toggles (default off), create or import. */
+/** New workspace — name, feature/nav toggles (default off), create or import. */
 export function CreateWorkspaceDialog({
   busy = false,
   onCancel,
@@ -50,12 +51,36 @@ export function CreateWorkspaceDialog({
   const nameOk = Boolean(value.trim())
   const canSubmit = nameOk && !busy
 
-  const rows = [
-    { key: 'nav_pipeline' as const, label: t('workspaces.nav.pipeline') },
-    { key: 'nav_time' as const, label: t('workspaces.nav.time') },
-    { key: 'nav_learn' as const, label: t('workspaces.nav.learn') },
-    { key: 'nav_accounts' as const, label: t('workspaces.nav.accounts') },
-    { key: 'nav_calendar' as const, label: t('workspaces.nav.calendar') },
+  const rows: Array<{
+    key: keyof NewWorkspaceNavChoices
+    label: string
+    hintKey: MessageKey
+  }> = [
+    {
+      key: 'nav_pipeline',
+      label: t('workspaces.nav.pipeline'),
+      hintKey: 'workspaces.nav.pipelineHint',
+    },
+    {
+      key: 'nav_time',
+      label: t('workspaces.nav.time'),
+      hintKey: 'workspaces.nav.timeHint',
+    },
+    {
+      key: 'nav_learn',
+      label: t('workspaces.nav.learn'),
+      hintKey: 'workspaces.nav.learnHint',
+    },
+    {
+      key: 'nav_accounts',
+      label: t('workspaces.nav.accounts'),
+      hintKey: 'workspaces.nav.accountsHint',
+    },
+    {
+      key: 'nav_calendar',
+      label: t('workspaces.nav.calendar'),
+      hintKey: 'workspaces.nav.calendarHint',
+    },
   ]
 
   return (
@@ -92,7 +117,12 @@ export function CreateWorkspaceDialog({
           <p className="muted small">{t('workspaces.createNavHint')}</p>
           {rows.map((row) => (
             <div key={row.key} className="workspaces-nav-toggle-row">
-              <span className="workspaces-nav-toggle-label">{row.label}</span>
+              <div className="workspaces-nav-toggle-copy">
+                <span className="workspaces-nav-toggle-label">{row.label}</span>
+                <span className="muted small workspaces-nav-toggle-hint">
+                  {t(row.hintKey)}
+                </span>
+              </div>
               <SettingsChipGroup
                 label={row.label}
                 value={nav[row.key]}

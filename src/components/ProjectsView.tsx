@@ -85,18 +85,16 @@ export function ProjectsListView({
                 className="project-list-btn projects-tile-btn"
                 onClick={() => onOpen(project.id)}
               >
-                <IconProject className="kind-icon" />
+                {project.hot ? (
+                  <IconHotFlame
+                    className="kind-icon projects-tile-hot-icon"
+                    title="Hot"
+                  />
+                ) : (
+                  <IconProject className="kind-icon" />
+                )}
                 <span className="projects-tile-name">{project.name}</span>
                 <span className="projects-tile-meta">
-                  {project.hot ? (
-                    <span
-                      className="projects-tile-hot"
-                      title="Hot"
-                      aria-label="Hot"
-                    >
-                      <IconHotFlame className="kind-icon" />
-                    </span>
-                  ) : null}
                   {showAccounts ? (
                     <span className="muted small">
                       {project.accountName || t('projects.noAccount')}

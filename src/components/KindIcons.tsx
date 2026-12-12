@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { ItemPriority } from '../db/types'
+import templatesIconUrl from '../assets/templates-icon-user.png'
 
 /** Small entity + nav icons (16×16). Primary nav uses Federico’s filled glyphs. */
 
@@ -43,12 +44,19 @@ export function IconAccount(props: IconProps) {
 }
 
 
-/** Project — folder */
+/** Project — box / package (not folder). Hot projects use IconHotFlame instead. */
 export function IconProject(props: IconProps) {
   return (
     <Svg {...props}>
       <path
-        d="M2.5 5.25V12a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6.25a1 1 0 0 0-1-1H8.2L7 4H3.5a1 1 0 0 0-1 1.25Z"
+        d="M2.75 5.4 8 2.6l5.25 2.8v6.2L8 14.4 2.75 11.6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M2.75 5.4 8 8.2l5.25-2.8M8 8.2v6.2"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.25"
@@ -522,6 +530,38 @@ export function IconWorkspaceSettings(props: IconProps) {
         <path d="M2982 6240 c-210 -30 -437 -139 -609 -294 -112 -101 -232 -294 -284 -455 l-22 -69 -231 -4 c-218 -3 -234 -4 -278 -26 -153 -75 -187 -283 -67 -400 66 -66 71 -67 333 -72 l238 -5 32 -90 c66 -184 149 -309 295 -447 389 -365 998 -393 1433 -65 174 131 318 337 384 550 l18 57 1074 0 c815 0 1085 3 1116 12 55 16 140 101 155 154 41 147 -41 293 -179 323 -35 8 -382 11 -1110 11 l-1059 0 -20 63 c-61 199 -186 380 -358 519 -135 110 -282 181 -452 219 -99 22 -315 32 -409 19z m348 -520 c269 -90 437 -332 417 -600 -16 -199 -140 -376 -330 -470 -242 -119 -521 -74 -711 114 -113 112 -166 243 -166 406 1 106 12 155 57 249 75 157 268 297 448 325 68 10 221 -2 285 -24z M4655 3564 c-298 -53 -553 -221 -727 -477 -49 -72 -110 -201 -133 -279 l-16 -58 -1092 -2 -1092 -3 -41 -22 c-48 -25 -101 -83 -120 -129 -17 -41 -18 -123 -2 -175 15 -51 69 -114 122 -142 l41 -22 1091 -3 1090 -2 18 -58 c67 -213 228 -437 407 -565 133 -94 301 -163 470 -193 137 -24 340 -15 474 21 365 97 655 370 766 722 l23 72 235 3 c219 3 239 5 276 25 179 96 179 350 0 446 -37 20 -57 22 -275 25 l-236 3 -21 69 c-102 324 -371 595 -698 704 -165 55 -385 71 -560 40z m350 -499 c169 -43 333 -173 400 -319 42 -89 55 -151 55 -255 0 -265 -194 -496 -466 -556 -117 -27 -255 -17 -359 24 -240 96 -385 302 -385 546 0 233 160 452 391 538 102 38 262 48 364 22z" />
       </g>
     </Svg>
+  )
+}
+
+/**
+ * Templates — Federico (templates-icon-user.png).
+ * PNG alpha mask filled with currentColor.
+ */
+export function IconTemplates(props: IconProps) {
+  const size = props.size ?? 16
+  const style: CSSProperties = {
+    width: size,
+    height: size,
+    display: 'inline-block',
+    flex: '0 0 auto',
+    backgroundColor: 'currentColor',
+    WebkitMaskImage: `url(${templatesIconUrl})`,
+    maskImage: `url(${templatesIconUrl})`,
+    WebkitMaskSize: 'contain',
+    maskSize: 'contain',
+    WebkitMaskRepeat: 'no-repeat',
+    maskRepeat: 'no-repeat',
+    WebkitMaskPosition: 'center',
+    maskPosition: 'center',
+  }
+  return (
+    <span
+      className={props.className ?? 'kind-icon'}
+      style={style}
+      role={props.title ? 'img' : undefined}
+      aria-hidden={props.title ? undefined : true}
+      title={props.title}
+    />
   )
 }
 

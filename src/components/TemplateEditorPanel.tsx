@@ -9,7 +9,7 @@ import {
   type ProjectDimensions,
 } from '../lib/projectConfig'
 import { projectTypeLabel, type ProjectTypeDef } from '../lib/projectTypes'
-import { IconPlus } from './KindIcons'
+import { IconPlus, IconTrash } from './KindIcons'
 import { TEMPLATE_PICK_NEW } from './ProjectConfigPanel'
 
 type Props = {
@@ -18,6 +18,8 @@ type Props = {
   /** Currently selected default template id (workspace settings). */
   selectedId?: string | null
   busy?: boolean
+  /** Start with the editor body open (Templates page). */
+  openByDefault?: boolean
   /** Called when “New template” is created (e.g. set as workspace default). */
   onCreatedTemplate?: (templateId: string) => void
   onCreateTemplate: () => ProjectTemplate
@@ -25,6 +27,8 @@ type Props = {
     id: string,
     patch: Partial<Pick<ProjectTemplate, 'name' | 'project_type' | 'config_json'>>,
   ) => void
+  /** Delete any template (including standards). */
+  onDeleteTemplate: (id: string) => void
 }
 
 const DIM_KEYS: { key: keyof ProjectDimensions; label: string }[] = [
@@ -125,19 +129,21 @@ function OptionListEditor({
 }
 
 /**
- * Workspace-settings template editor: picklist (+ New template), collapsed by
- * default with a visible open button; edits the selected non-builtin template.
+ * Template editor: picklist (+ New template); edits selected template
+ * including standards. Used on the Templates page.
  */
 export function TemplateEditorPanel({
   templates,
   typeDefs,
   selectedId = null,
   busy = false,
+  openByDefault = false,
   onCreatedTemplate,
   onCreateTemplate,
   onUpdateTemplate,
+  onDeleteTemplate,
 }: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(openByDefault)
   /** undefined = follow workspace default selection. */
   const [pickedId, setPickedId] = useState<string | null | undefined>(undefined)
   const editingId = pickedId !== undefined ? pickedId : (selectedId ?? null)
@@ -160,10 +166,8 @@ export function TemplateEditorPanel({
     return parseProjectConfig(editing.config_json, editing.project_type)
   }, [editing])
 
-  const readOnly = Boolean(editing?.builtin)
-
   const commitConfig = (next: ProjectConfig) => {
-    if (!editing || editing.builtin) return
+    if (!editing) return
     onUpdateTemplate(editing.id, {
       config_json: serializeProjectConfig(next),
     })
@@ -226,33 +230,42 @@ export function TemplateEditorPanel({
             {templatesSorted.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
-                {t.builtin ? ' (builtin)' : ''}
+                {t.builtin ? ' (standard)' : ''}
               </option>
             ))}
           </select>
         </label>
+        {editing ? (
+          <button
+            type="button"
+            className="ghost danger icon-action"
+            title={`Delete template “${editing.name}”`}
+            aria-label={`Delete template ${editing.name}`}
+            disabled={busy}
+            onClick={() => {
+              const id = editing.id
+              onDeleteTemplate(id)
+              setPickedId(null)
+            }}
+          >
+            <IconTrash className="kind-icon" />
+          </button>
+        ) : null}
       </div>
 
       {open && editing && config ? (
         <div className="project-config-body">
-          {readOnly ? (
-            <p className="muted small">
-              Builtin templates are read-only. Choose <strong>New template</strong>{' '}
-              or a custom template to edit.
-            </p>
-          ) : (
-            <p className="muted small">
-              Edit stages and dimensions for this template. Changes save
-              immediately.
-            </p>
-          )}
+          <p className="muted small">
+            Edit stages and dimensions for this template
+            {editing.builtin ? ' (standard)' : ''}. Changes save immediately.
+          </p>
 
           <div className="meta-row meta-row-edit project-type-row">
             <label className="inline-field">
               <span>Name</span>
               <input
                 value={editing.name}
-                disabled={busy || readOnly}
+                disabled={busy}
                 aria-label="Template name"
                 onChange={(e) =>
                   onUpdateTemplate(editing.id, { name: e.target.value })
@@ -263,7 +276,7 @@ export function TemplateEditorPanel({
               <span>Type</span>
               <select
                 value={editing.project_type}
-                disabled={busy || readOnly}
+                disabled={busy}
                 aria-label="Template project type"
                 onChange={(e) =>
                   onUpdateTemplate(editing.id, {
@@ -290,7 +303,7 @@ export function TemplateEditorPanel({
               <label key={d.key} className="check">
                 <input
                   type="checkbox"
-                  disabled={busy || readOnly}
+                  disabled={busy}
                   checked={config.dimensions[d.key]}
                   onChange={(e) => patchDim(d.key, e.target.checked)}
                 />
@@ -300,7 +313,7 @@ export function TemplateEditorPanel({
             <label className="check">
               <input
                 type="checkbox"
-                disabled={busy || readOnly}
+                disabled={busy}
                 checked={config.sal_phases}
                 onChange={(e) => patchConfig({ sal_phases: e.target.checked })}
               />
@@ -309,7 +322,7 @@ export function TemplateEditorPanel({
             <label className="check">
               <input
                 type="checkbox"
-                disabled={busy || readOnly}
+                disabled={busy}
                 checked={config.show_repository}
                 onChange={(e) =>
                   patchConfig({ show_repository: e.target.checked })
@@ -323,7 +336,7 @@ export function TemplateEditorPanel({
             title="Stages"
             idPrefix="stage"
             options={config.stages}
-            disabled={busy || readOnly}
+            disabled={busy}
             onChange={(stages) => patchConfig({ stages })}
           />
           {config.dimensions.type ? (
@@ -331,7 +344,7 @@ export function TemplateEditorPanel({
               title="Item / Tema types"
               idPrefix="type"
               options={config.item_types}
-              disabled={busy || readOnly}
+              disabled={busy}
               onChange={(item_types) => patchConfig({ item_types })}
             />
           ) : null}
@@ -340,7 +353,7 @@ export function TemplateEditorPanel({
               title="Statuses"
               idPrefix="status"
               options={config.statuses}
-              disabled={busy || readOnly}
+              disabled={busy}
               onChange={(statuses) => patchConfig({ statuses })}
             />
           ) : null}
@@ -349,7 +362,7 @@ export function TemplateEditorPanel({
               title="Artifacts"
               idPrefix="artifact"
               options={config.artifacts}
-              disabled={busy || readOnly}
+              disabled={busy}
               onChange={(artifacts) => patchConfig({ artifacts })}
             />
           ) : null}
