@@ -2,12 +2,19 @@ import { formatDate } from '../lib/formatDate'
 import { CHANGELOG } from '../lib/changelogData'
 import { useI18n } from '../hooks/useI18n'
 import type { MessageKey } from '../lib/i18n'
+import type { WorkspaceSettings } from '../db/types'
+import {
+  DEFAULT_WORKSPACE_SETTINGS,
+  workspaceShowsTimeNav,
+} from '../db/queries'
 
 type Props = {
   importHint?: boolean
   onDismissImportHint?: () => void
   onOpenUpdates?: () => void
   showTimeTrackingUi?: boolean
+  accountsEnabled?: boolean
+  workspaceSettings?: WorkspaceSettings
 }
 
 type FeatureDef = {
@@ -15,6 +22,7 @@ type FeatureDef = {
   bodyKey: MessageKey
   /** Hide when time-tracking UI is off. */
   timeOnly?: boolean
+  pipelineOnly?: boolean
 }
 
 const FEATURES: FeatureDef[] = [
@@ -29,6 +37,7 @@ const FEATURES: FeatureDef[] = [
   {
     titleKey: 'home.feature.pipeline.title',
     bodyKey: 'home.feature.pipeline.body',
+    pipelineOnly: true,
   },
   {
     titleKey: 'home.feature.sal.title',
@@ -57,15 +66,18 @@ const SHORTCUTS: Array<{
   /** English fallback label when not a message key (editor actions stay EN/IT via key). */
   label?: string
   timeOnly?: boolean
+  accountsOnly?: boolean
+  learnOnly?: boolean
+  calendarOnly?: boolean
 }> = [
   { keys: ['Alt', 'K'], label: 'New tema' },
   { keys: ['Alt', 'I'], label: 'New item' },
   { keys: ['Alt', 'P'], labelKey: 'nav.pickup' },
-  { keys: ['Alt', 'A'], label: 'New account' },
+  { keys: ['Alt', 'A'], label: 'New account', accountsOnly: true },
   { keys: ['Alt', 'S'], label: 'Today’s SAL' },
-  { keys: ['Alt', 'L'], labelKey: 'nav.learn' },
+  { keys: ['Alt', 'L'], labelKey: 'nav.learn', learnOnly: true },
   { keys: ['Alt', 'N'], labelKey: 'nav.notes' },
-  { keys: ['Alt', 'C'], labelKey: 'nav.calendar' },
+  { keys: ['Alt', 'C'], labelKey: 'nav.calendar', calendarOnly: true },
   { keys: ['Alt', 'T'], labelKey: 'nav.time', timeOnly: true },
   { keys: ['Alt', 'E'], label: 'Quick switcher' },
   { keys: ['Alt', '←'], orKey: '→', label: 'Back / forward' },
@@ -88,15 +100,24 @@ export function HomeView({
   onDismissImportHint,
   onOpenUpdates,
   showTimeTrackingUi = true,
+  accountsEnabled = true,
+  workspaceSettings = DEFAULT_WORKSPACE_SETTINGS,
 }: Props) {
   const { t } = useI18n()
   const latest = CHANGELOG[0]
-  const features = FEATURES.filter(
-    (f) => showTimeTrackingUi || !f.timeOnly,
-  )
-  const shortcuts = SHORTCUTS.filter(
-    (s) => showTimeTrackingUi || !s.timeOnly,
-  )
+  const showTime = showTimeTrackingUi && workspaceShowsTimeNav(workspaceSettings)
+  const features = FEATURES.filter((f) => {
+    if (f.timeOnly && !showTime) return false
+    if (f.pipelineOnly && !workspaceSettings.nav_pipeline) return false
+    return true
+  })
+  const shortcuts = SHORTCUTS.filter((s) => {
+    if (s.timeOnly && !showTime) return false
+    if (s.accountsOnly && !accountsEnabled) return false
+    if (s.learnOnly && !workspaceSettings.nav_learn) return false
+    if (s.calendarOnly && !workspaceSettings.nav_calendar) return false
+    return true
+  })
 
   return (
     <div className="pane home-pane">

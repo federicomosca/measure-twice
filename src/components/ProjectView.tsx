@@ -70,8 +70,10 @@ type Props = {
   onStartDateChange: (startDate: string) => void
   /** null clears Account. */
   onAccountChange: (accountId: string | null) => void
-  /** When false, hide tracked totals (Settings → Time tracking UI). */
+  /** When false, hide tracked totals (workspace settings). */
   showTimeTrackingUi?: boolean
+  /** When false, hide Account field (solo workspace). */
+  accountsEnabled?: boolean
   linksTick?: number
   onLinksChanged?: () => void
   onFlash?: (message: string) => void
@@ -115,6 +117,7 @@ export function ProjectView({
   onStartDateChange,
   onAccountChange,
   showTimeTrackingUi = true,
+  accountsEnabled = true,
   linksTick,
   onLinksChanged,
   onFlash,
@@ -214,23 +217,25 @@ export function ProjectView({
       </header>
 
       <div className="meta-row meta-row-edit">
-        <label className="inline-field">
-          <span>Account</span>
-          <select
-            value={project.account_id ?? ''}
-            aria-label="Project account"
-            onChange={(e) =>
-              onAccountChange(e.target.value ? e.target.value : null)
-            }
-          >
-            <option value="">— None —</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {accountsEnabled ? (
+          <label className="inline-field">
+            <span>Account</span>
+            <select
+              value={project.account_id ?? ''}
+              aria-label="Project account"
+              onChange={(e) =>
+                onAccountChange(e.target.value ? e.target.value : null)
+              }
+            >
+              <option value="">— None —</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="inline-field">
           <span>Start</span>
           <input

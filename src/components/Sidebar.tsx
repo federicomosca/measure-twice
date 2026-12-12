@@ -11,7 +11,15 @@ import type {
   NavSelection,
   TreeAccount,
   TreeProject,
+  WorkspaceSettings,
 } from '../db/types'
+import type { WorkspaceMeta } from '../lib/workspaces'
+import type { WorkspaceMode } from '../lib/workspaceModePref'
+import {
+  DEFAULT_WORKSPACE_SETTINGS,
+  workspaceShowsAccountsNav,
+  workspaceShowsTimeNav,
+} from '../db/queries'
 import mtcoLogo from '../assets/mtco-logo-temp.png'
 import {
   IconAccount,
@@ -71,8 +79,13 @@ type Props = {
   /** When set, show a discreet update badge next to Settings. */
   updateAvailableVersion?: string | null
   onUpdateAvailableClick?: () => void
-  /** When false, hide the Time nav button. */
-  showTimeTrackingUi?: boolean
+  /** Active vault settings — gates additional nav + accounts tree. */
+  workspaceSettings?: WorkspaceSettings
+  workspaceMode?: WorkspaceMode
+  workspaces?: WorkspaceMeta[]
+  activeWorkspaceId?: string
+  onSwitchWorkspace?: (id: string) => void
+  workspaceBusy?: boolean
 }
 
 type DragPayload =
@@ -415,12 +428,22 @@ export function Sidebar({
   onOpenImportExport,
   updateAvailableVersion,
   onUpdateAvailableClick,
-  showTimeTrackingUi = true,
+  workspaceSettings = DEFAULT_WORKSPACE_SETTINGS,
+  workspaceMode = 'single',
+  workspaces = [],
+  activeWorkspaceId,
+  onSwitchWorkspace,
+  workspaceBusy = false,
 }: Props) {
   const { t } = useI18n()
   /** Only explicitly true ids are open — default / missing = collapsed (startup safe). */
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
   const [dropTarget, setDropTarget] = useState<string | null>(null)
+  const accountsEnabled = workspaceSettings.accounts_enabled
+  const showTimeNav = workspaceShowsTimeNav(workspaceSettings)
+  const showAccountsNav = workspaceShowsAccountsNav(workspaceSettings)
+  const showMultiPick =
+    workspaceMode === 'multi' && workspaces.length > 0 && onSwitchWorkspace
 
   const allProjects = useMemo(
     () => [...tree.flatMap((account) => account.projects), ...unassignedProjects],
@@ -434,25 +457,25 @@ export function Sidebar({
     [allProjects],
   )
   /** Hot projects live only under Hot (one row each), not again under Account. */
-  const accountGroups = useMemo(
-    () =>
-      groupProjectsByAccount(tree)
-        .map((group) => ({
-          ...group,
-          projects: group.projects.filter((project) => !project.hot),
-        }))
-        .filter((group) => group.projects.length > 0),
-    [tree],
-  )
-  const unassignedNonHot = useMemo(
-    () =>
-      [...unassignedProjects]
-        .filter((project) => !project.hot)
-        .sort((a, b) =>
-          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
-        ),
-    [unassignedProjects],
-  )
+  const accountGroups = useMemo(() => {
+    if (!accountsEnabled) return []
+    return groupProjectsByAccount(tree)
+      .map((group) => ({
+        ...group,
+        projects: group.projects.filter((project) => !project.hot),
+      }))
+      .filter((group) => group.projects.length > 0)
+  }, [tree, accountsEnabled])
+  const unassignedNonHot = useMemo(() => {
+    const base = accountsEnabled
+      ? unassignedProjects
+      : allProjects
+    return [...base]
+      .filter((project) => !project.hot)
+      .sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+      )
+  }, [unassignedProjects, allProjects, accountsEnabled])
   const projects = useMemo(
     () => [
       ...hotProjects,
@@ -572,22 +595,43 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <button
-          type="button"
-          className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'home' })}
-          title={t('nav.brandHome')}
-          aria-label={t('nav.home')}
-        >
-          <img
-            className="brand-logo"
-            src={mtcoLogo}
-            alt=""
-            width={24}
-            height={24}
-            draggable={false}
-          />
-        </button>
+        <div className="brand-leading">
+          <button
+            type="button"
+            className={`ghost brand-home ${isSel('home') ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'home' })}
+            title={t('nav.brandHome')}
+            aria-label={t('nav.home')}
+          >
+            <img
+              className="brand-logo"
+              src={mtcoLogo}
+              alt=""
+              width={24}
+              height={24}
+              draggable={false}
+            />
+          </button>
+          {showMultiPick ? (
+            <select
+              className="brand-workspace-select"
+              value={activeWorkspaceId ?? workspaces[0]?.id ?? ''}
+              disabled={workspaceBusy}
+              aria-label={t('nav.workspacePick')}
+              title={t('nav.workspacePick')}
+              onChange={(e) => {
+                const id = e.target.value
+                if (id) onSwitchWorkspace?.(id)
+              }}
+            >
+              {workspaces.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
         <div className="brand-nav">
           <button
             type="button"
@@ -623,6 +667,7 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
+        {/* Core — always on */}
         <button
           type="button"
           className={`side-icon-btn ${
@@ -638,53 +683,12 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'pipeline' })}
-          title={t('nav.pipeline')}
-          aria-label={t('nav.pipeline')}
-        >
-          <IconPipeline />
-        </button>
-        <button
-          type="button"
           className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
           onClick={() => onSelect({ kind: 'schematic' })}
           title={t('nav.pickup')}
           aria-label={t('nav.pickup')}
         >
           <IconPickup />
-        </button>
-        {showTimeTrackingUi ? (
-          <button
-            type="button"
-            className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
-            onClick={() => onSelect({ kind: 'timeline' })}
-            title={t('nav.time')}
-            aria-label={t('nav.time')}
-          >
-            <IconTimeline />
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'lessons' || selection.kind === 'lesson'
-              ? 'active'
-              : ''
-          }`}
-          onClick={() => onSelect({ kind: 'lessons' })}
-          title={
-            lessonsCount
-              ? `${t('nav.learn')} · ${lessonsCount}`
-              : t('nav.learn')
-          }
-          aria-label={
-            lessonsCount
-              ? `${t('nav.learn')}, ${lessonsCount}`
-              : t('nav.learn')
-          }
-        >
-          <IconBook />
         </button>
         <button
           type="button"
@@ -700,6 +704,79 @@ export function Sidebar({
         >
           <IconPenLine />
         </button>
+        {/* Additional — per-workspace toggles */}
+        {workspaceSettings.nav_pipeline ? (
+          <button
+            type="button"
+            className={`side-icon-btn ${selection.kind === 'pipeline' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'pipeline' })}
+            title={t('nav.pipeline')}
+            aria-label={t('nav.pipeline')}
+          >
+            <IconPipeline />
+          </button>
+        ) : null}
+        {showTimeNav ? (
+          <button
+            type="button"
+            className={`side-icon-btn ${selection.kind === 'timeline' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'timeline' })}
+            title={t('nav.time')}
+            aria-label={t('nav.time')}
+          >
+            <IconTimeline />
+          </button>
+        ) : null}
+        {workspaceSettings.nav_learn ? (
+          <button
+            type="button"
+            className={`side-icon-btn ${
+              selection.kind === 'lessons' || selection.kind === 'lesson'
+                ? 'active'
+                : ''
+            }`}
+            onClick={() => onSelect({ kind: 'lessons' })}
+            title={
+              lessonsCount
+                ? `${t('nav.learn')} · ${lessonsCount}`
+                : t('nav.learn')
+            }
+            aria-label={
+              lessonsCount
+                ? `${t('nav.learn')}, ${lessonsCount}`
+                : t('nav.learn')
+            }
+          >
+            <IconBook />
+          </button>
+        ) : null}
+        {showAccountsNav ? (
+          <button
+            type="button"
+            className={`side-icon-btn ${
+              selection.kind === 'accounts' || selection.kind === 'account'
+                ? 'active'
+                : ''
+            }`}
+            onClick={() => onSelect({ kind: 'accounts' })}
+            title={t('nav.accounts')}
+            aria-label={t('nav.accounts')}
+          >
+            <IconAccount />
+          </button>
+        ) : null}
+        {workspaceSettings.nav_calendar ? (
+          <button
+            type="button"
+            className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
+            onClick={() => onSelect({ kind: 'calendar' })}
+            title={t('nav.calendar')}
+            aria-label={t('nav.calendar')}
+          >
+            <IconCalendar />
+          </button>
+        ) : null}
+        {/* Workspaces page — chrome, always available */}
         <button
           type="button"
           className={`side-icon-btn ${isSel('workspaces') ? 'active' : ''}`}
@@ -708,28 +785,6 @@ export function Sidebar({
           aria-label={t('nav.workspaces')}
         >
           <IconWorkspace />
-        </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${
-            selection.kind === 'accounts' || selection.kind === 'account'
-              ? 'active'
-              : ''
-          }`}
-          onClick={() => onSelect({ kind: 'accounts' })}
-          title={t('nav.accounts')}
-          aria-label={t('nav.accounts')}
-        >
-          <IconAccount />
-        </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${selection.kind === 'calendar' ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'calendar' })}
-          title={t('nav.calendar')}
-          aria-label={t('nav.calendar')}
-        >
-          <IconCalendar />
         </button>
       </div>
 
@@ -769,7 +824,9 @@ export function Sidebar({
       <nav className="tree">
         {projects.length === 0 && (
           <p className="empty-hint">
-            No projects yet. Create one from + (Account optional).
+            {accountsEnabled
+              ? 'No projects yet. Create one from + (Account optional).'
+              : 'No projects yet. Create one from +.'}
           </p>
         )}
         {hotProjects.length > 0 && (
@@ -839,10 +896,12 @@ export function Sidebar({
         ))}
         {unassignedNonHot.length > 0 && (
           <div className="tree-account-group">
-            <div className="tree-account-heading">
-              <IconProject className="kind-icon tree-account-heading-icon" />
-              <span className="tree-account-heading-label">No account</span>
-            </div>
+            {accountsEnabled ? (
+              <div className="tree-account-heading">
+                <IconProject className="kind-icon tree-account-heading-icon" />
+                <span className="tree-account-heading-label">No account</span>
+              </div>
+            ) : null}
             {unassignedNonHot.map((project) => (
               <ProjectBranch
                 key={project.id}

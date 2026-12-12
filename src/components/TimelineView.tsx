@@ -20,6 +20,8 @@ import { ActiveTimerBar } from './ActiveTimerBar'
 type Props = {
   tree: TreeAccount[]
   unassignedProjects?: TreeProject[]
+  /** When false, hide the Account filter (solo workspace). */
+  accountsEnabled?: boolean
   onOpenProject: (projectId: string) => void
   onOpenItem?: (itemId: string) => void
   onOpenTema?: (temaId: string) => void
@@ -569,6 +571,7 @@ function CellFill({ segments, maxMs }: { segments: AccountSeg[]; maxMs: number }
 export function TimelineView({
   tree,
   unassignedProjects = [],
+  accountsEnabled = true,
   onOpenProject,
   onOpenItem,
   onOpenTema,
@@ -766,20 +769,22 @@ export function TimelineView({
       />
 
       <div className="time-filters">
-        <label className="time-filter">
-          <span className="muted small">Account</span>
-          <select
-            value={pref.accountId}
-            onChange={(e) => patchPref({ accountId: e.target.value })}
-          >
-            <option value="">All</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {accountsEnabled ? (
+          <label className="time-filter">
+            <span className="muted small">Account</span>
+            <select
+              value={pref.accountId}
+              onChange={(e) => patchPref({ accountId: e.target.value })}
+            >
+              <option value="">All</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="time-filter">
           <span className="muted small">Project</span>
           <select

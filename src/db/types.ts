@@ -128,6 +128,21 @@ export type ProjectTemplate = {
   updated_at: string
 }
 
+/**
+ * Per-vault workspace settings (single row).
+ * Core nav (SAL, Pickup, Notes) is always on; additional nav is toggled here.
+ */
+export type WorkspaceSettings = {
+  show_time_tracking: boolean
+  accounts_enabled: boolean
+  default_project_template_id: string | null
+  nav_pipeline: boolean
+  nav_time: boolean
+  nav_learn: boolean
+  nav_accounts: boolean
+  nav_calendar: boolean
+}
+
 export type Sal = {
   id: string
   /** Local calendar day YYYY-MM-DD (unique). */

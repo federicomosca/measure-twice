@@ -66,7 +66,7 @@ const EN = {
     'Off by default. When on, first open of a weekday asks for office arrival time (Calendar markers only).',
   'settings.timeTracking': 'Time tracking UI',
   'settings.timeTrackingHint':
-    'Show or hide the Time page, timer chrome, and tracked-time badges. Entries stay in the vault when hidden.',
+    'Moved to Workspaces — each vault controls Time tracking and additional nav.',
   'settings.openOnCreate': 'Open on create',
   'settings.openOnCreateHint':
     'When you create an account, project, Tema, item, or note, open its page right away — or stay on the view you were on.',
@@ -138,6 +138,28 @@ const EN = {
   'workspaces.active': 'Active',
   'workspaces.singleHint':
     'Single-workspace mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
+  'workspaces.settings': 'Workspace settings',
+  'workspaces.settingsHint':
+    'Settings for this vault: default project template, time tracking, accounts, and additional nav.',
+  'workspaces.defaultTemplate': 'Default project template',
+  'workspaces.defaultTemplateHint':
+    'Applied when you create a new project (unless you choose another type later).',
+  'workspaces.defaultTemplate.none': '— Type default (software development) —',
+  'workspaces.timeTracking': 'Time tracking',
+  'workspaces.timeTrackingHint':
+    'Show or hide the Time page, timer chrome, and tracked-time badges. Entries stay in the vault when hidden.',
+  'workspaces.accounts': 'Accounts',
+  'workspaces.accountsHint':
+    'Off = solo projects (no Account required). Hides Account nav and account fields.',
+  'workspaces.navAdditional': 'Additional navigation',
+  'workspaces.navAdditionalHint':
+    'Core nav is always on: SAL, Pickup, Notes. Toggle the rest per workspace.',
+  'workspaces.nav.pipeline': 'Pipeline',
+  'workspaces.nav.time': 'Time',
+  'workspaces.nav.learn': 'Learn',
+  'workspaces.nav.accounts': 'Account',
+  'workspaces.nav.calendar': 'Calendar',
+  'nav.workspacePick': 'Switch workspace',
 } as const
 
 const IT: Record<MessageKey, string> = {
@@ -200,7 +222,7 @@ const IT: Record<MessageKey, string> = {
     'Disattivo di default. Se attivo, alla prima apertura di un giorno feriale chiede l’orario di ingresso (solo marker Calendario).',
   'settings.timeTracking': 'UI time tracking',
   'settings.timeTrackingHint':
-    'Mostra o nasconde la pagina Tempo, il timer e i badge delle ore. Le registrazioni restano nel vault.',
+    'Spostato in Workspace — ogni vault controlla il time tracking e la nav aggiuntiva.',
   'settings.openOnCreate': 'Apri alla creazione',
   'settings.openOnCreateHint':
     'Quando crei un account, progetto, Tema, item o nota, apri subito la pagina — oppure resta sulla vista corrente.',
@@ -269,6 +291,28 @@ const IT: Record<MessageKey, string> = {
   'workspaces.active': 'Attivo',
   'workspaces.singleHint':
     'Modalità workspace singolo — solo questo vault. Passa a Multi in Impostazioni per creare o cambiare vault.',
+  'workspaces.settings': 'Impostazioni workspace',
+  'workspaces.settingsHint':
+    'Impostazioni di questo vault: template progetto predefinito, time tracking, account e nav aggiuntiva.',
+  'workspaces.defaultTemplate': 'Template progetto predefinito',
+  'workspaces.defaultTemplateHint':
+    'Applicato quando crei un nuovo progetto (finché non cambi tipo dopo).',
+  'workspaces.defaultTemplate.none': '— Default del tipo (sviluppo software) —',
+  'workspaces.timeTracking': 'Time tracking',
+  'workspaces.timeTrackingHint':
+    'Mostra o nasconde la pagina Tempo, il timer e i badge delle ore. Le registrazioni restano nel vault.',
+  'workspaces.accounts': 'Account',
+  'workspaces.accountsHint':
+    'Off = progetti solo (niente Account obbligatorio). Nasconde nav Account e i campi account.',
+  'workspaces.navAdditional': 'Navigazione aggiuntiva',
+  'workspaces.navAdditionalHint':
+    'La nav core è sempre attiva: SAL, Pickup, Note. Attiva/disattiva il resto per workspace.',
+  'workspaces.nav.pipeline': 'Pipeline',
+  'workspaces.nav.time': 'Tempo',
+  'workspaces.nav.learn': 'Learn',
+  'workspaces.nav.accounts': 'Account',
+  'workspaces.nav.calendar': 'Calendario',
+  'nav.workspacePick': 'Cambia workspace',
 }
 
 const TABLES: Record<AppLanguage, Record<MessageKey, string>> = {

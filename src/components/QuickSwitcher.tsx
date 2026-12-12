@@ -38,6 +38,8 @@ type Props = {
   tree: TreeAccount[]
   unassignedProjects?: TreeProject[]
   tick: number
+  /** When false, omit Account hits (solo workspace). */
+  accountsEnabled?: boolean
   onOpen: (selection: NavSelection) => void
   onClose: () => void
 }
@@ -131,18 +133,25 @@ function pushProjectHits(
 function buildHits(
   tree: TreeAccount[],
   unassigned: TreeProject[] = [],
+  accountsEnabled = true,
 ): SwitcherHit[] {
   const hits: SwitcherHit[] = []
   for (const account of tree) {
-    hits.push({
-      id: `account:${account.id}`,
-      kind: 'account',
-      title: account.name,
-      subtitle: 'Account',
-      selection: { kind: 'account', id: account.id },
-    })
+    if (accountsEnabled) {
+      hits.push({
+        id: `account:${account.id}`,
+        kind: 'account',
+        title: account.name,
+        subtitle: 'Account',
+        selection: { kind: 'account', id: account.id },
+      })
+    }
     for (const project of account.projects) {
-      pushProjectHits(hits, project, account.name)
+      pushProjectHits(
+        hits,
+        project,
+        accountsEnabled ? account.name : '',
+      )
     }
   }
   for (const project of unassigned) {
@@ -215,6 +224,7 @@ export function QuickSwitcher({
   tree,
   unassignedProjects = [],
   tick,
+  accountsEnabled = true,
   onOpen,
   onClose,
 }: Props) {
@@ -224,8 +234,8 @@ export function QuickSwitcher({
   const listRef = useRef<HTMLUListElement>(null)
 
   const catalog = useMemo(
-    () => buildHits(tree, unassignedProjects),
-    [tree, unassignedProjects, tick],
+    () => buildHits(tree, unassignedProjects, accountsEnabled),
+    [tree, unassignedProjects, accountsEnabled, tick],
   )
 
   const results = useMemo(() => {

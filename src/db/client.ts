@@ -38,6 +38,7 @@ import {
   serializeProjectConfig,
 } from '../lib/projectConfig'
 import { DEFAULT_PROJECT_TYPES } from '../lib/projectTypes'
+import { loadTimeTrackingUiPref } from '../lib/timeTrackingUiPref'
 import { SCHEMA_SQL } from './schema'
 import { seedDatabase } from './seed'
 
@@ -195,6 +196,59 @@ function migrateSchema(database: Database): void {
   migrateOfficeArrivalToWallClock(database)
   migrateProjectTypesAndTemplates(database)
   relaxTemplateDimensionChecks(database)
+  ensureWorkspaceSettings(database)
+}
+
+/**
+ * Single-row workspace_settings. Seeds from the legacy app time-track pref once
+ * per vault, then workspace settings own show/hide for Time UI.
+ */
+function ensureWorkspaceSettings(database: Database): void {
+  const FLAG = 'workspace_settings_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    database.run(`
+      CREATE TABLE IF NOT EXISTS workspace_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        show_time_tracking INTEGER NOT NULL DEFAULT 1,
+        accounts_enabled INTEGER NOT NULL DEFAULT 1,
+        default_project_template_id TEXT REFERENCES project_templates(id) ON DELETE SET NULL,
+        nav_pipeline INTEGER NOT NULL DEFAULT 1,
+        nav_time INTEGER NOT NULL DEFAULT 1,
+        nav_learn INTEGER NOT NULL DEFAULT 1,
+        nav_accounts INTEGER NOT NULL DEFAULT 1,
+        nav_calendar INTEGER NOT NULL DEFAULT 1
+      )
+    `)
+
+    const existing = database.exec(
+      `SELECT id FROM workspace_settings WHERE id = 1 LIMIT 1`,
+    )
+    const hasRow =
+      existing.length > 0 && existing[0]!.values.length > 0
+
+    if (!hasRow) {
+      const showTime =
+        schemaFlagGet(database, FLAG) === '1'
+          ? 1
+          : loadTimeTrackingUiPref()
+            ? 1
+            : 0
+      database.run(
+        `INSERT INTO workspace_settings (
+          id, show_time_tracking, accounts_enabled, default_project_template_id,
+          nav_pipeline, nav_time, nav_learn, nav_accounts, nav_calendar
+        ) VALUES (
+          1, :show_time, 1, NULL, 1, :show_time, 1, 1, 1
+        )`,
+        { ':show_time': showTime },
+      )
+    }
+
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore — schema already migrated */
+  }
 }
 
 /**

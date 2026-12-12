@@ -17,7 +17,7 @@ export type PriorityOption = {
 
 /**
  * Which item/tema dimensions the project UI shows.
- * Time tracker visibility is the global Settings pref (`mtco.timeTrackingUi.v1`);
+ * Time tracker visibility is workspace settings (`show_time_tracking`);
  * project configs do not toggle it.
  */
 export type ProjectDimensions = {
