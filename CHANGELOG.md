@@ -6,6 +6,21 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 0.1.15 — 2026-12-12
+
+Quick notes kind, workspace settings/nav, add-project page, open docs/paths, and Pipeline drag removed.
+
+- **New** Quick notes stored as kind `quick` (distinct from daily).
+- **New** Office arrival prompt defaults to **off** (unset prefs treated as off).
+- **New** Startup / default open page is a Settings **picklist**.
+- **New** Dedicated **New project** page with a clear **+ Project** entry point.
+- **New** Per-workspace settings: default templates, time track on/off, accounts on/off; workspaces may have no Accounts.
+- **New** Core vs additional nav (core: SAL, Pickup, Notes); additional toggles per workspace; multi-workspace picklist next to the logo.
+- **New** Project template editor is discoverable in workspace settings.
+- **Improved** Uploaded project documents and local paths open from the app (OS default / Explorer).
+- **Fix** Markdown export on desktop.
+- **Removed** Pipeline drag-to-change-stage (change stage on the Tema page).
+
 ## 0.1.14 — 2026-12-12
 
 Settings i18n (IT default), workspace mode, project types/templates, Notes filters, and project links/import.
