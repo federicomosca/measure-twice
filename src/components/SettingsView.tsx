@@ -35,7 +35,9 @@ import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import type { ThemeMode } from '../hooks/useTheme'
 import type { CloseBehavior } from '../lib/closeBehaviorPref'
+import { IconMoon, IconSun } from './KindIcons'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
+import { SettingsChipGroup } from './SettingsChips'
 
 type Props = {
   onBack: () => void
@@ -215,29 +217,41 @@ export function SettingsView({
 
         <h2 style={{ marginTop: '1.25rem' }}>Appearance</h2>
         <p className="muted small">Light or dark theme for this browser.</p>
-        <div className="settings-options">
+        <div
+          className="settings-chips"
+          role="radiogroup"
+          aria-label="Appearance"
+        >
           {(
             [
-              { value: 'light' as ThemeMode, label: 'Light', hint: 'Bright workspace' },
-              { value: 'dark' as ThemeMode, label: 'Dark', hint: 'Low-light workspace' },
+              {
+                value: 'light' as ThemeMode,
+                label: 'Light',
+                Icon: IconSun,
+              },
+              {
+                value: 'dark' as ThemeMode,
+                label: 'Dark',
+                Icon: IconMoon,
+              },
             ] as const
-          ).map((opt) => (
-            <label
-              key={opt.value}
-              className={`settings-option ${theme === opt.value ? 'on' : ''}`}
-            >
-              <input
-                type="radio"
-                name="theme-pref"
-                checked={theme === opt.value}
-                onChange={() => onThemeChange(opt.value)}
-              />
-              <span>
-                <strong>{opt.label}</strong>
-                <span className="muted small">{opt.hint}</span>
-              </span>
-            </label>
-          ))}
+          ).map((opt) => {
+            const on = theme === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={opt.label}
+                title={opt.label}
+                className={on ? 'settings-chip settings-chip-icon on' : 'settings-chip settings-chip-icon'}
+                onClick={() => onThemeChange(opt.value)}
+              >
+                <opt.Icon className="kind-icon" />
+              </button>
+            )
+          })}
         </div>
 
         <h2 style={{ marginTop: '1.25rem' }}>Open on create</h2>
@@ -245,76 +259,42 @@ export function SettingsView({
           When you create an account, project, Tema, item, or note, open its page
           right away — or stay on the view you were on.
         </p>
-        <div className="settings-options">
-          {(
+        <SettingsChipGroup
+          label="Open on create"
+          value={openOnCreate}
+          onChange={setOpenOnCreate}
+          options={
             [
-              {
-                value: true,
-                label: 'On',
-                hint: 'Navigate to the new record',
-              },
-              {
-                value: false,
-                label: 'Off',
-                hint: 'Stay on the current view',
-              },
+              { value: true, label: 'On', title: 'Navigate to the new record' },
+              { value: false, label: 'Off', title: 'Stay on the current view' },
             ] as const
-          ).map((opt) => (
-            <label
-              key={String(opt.value)}
-              className={`settings-option ${openOnCreate === opt.value ? 'on' : ''}`}
-            >
-              <input
-                type="radio"
-                name="open-on-create-pref"
-                checked={openOnCreate === opt.value}
-                onChange={() => setOpenOnCreate(opt.value)}
-              />
-              <span>
-                <strong>{opt.label}</strong>
-                <span className="muted small">{opt.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+          }
+        />
 
         <h2 style={{ marginTop: '1.25rem' }}>Spellcheck</h2>
         <p className="muted small">
           Browser spellcheck in note editors. Default is off — Italian notes are often
           marked wrong by an English dictionary.
         </p>
-        <div className="settings-options">
-          {(
+        <SettingsChipGroup
+          label="Spellcheck"
+          value={spellcheck}
+          onChange={setSpellcheck}
+          options={
             [
               {
                 value: false,
                 label: 'Off',
-                hint: 'Recommended for Italian notes',
+                title: 'Recommended for Italian notes',
               },
               {
                 value: true,
                 label: 'On',
-                hint: 'Use the browser dictionary',
+                title: 'Use the browser dictionary',
               },
             ] as const
-          ).map((opt) => (
-            <label
-              key={String(opt.value)}
-              className={`settings-option ${spellcheck === opt.value ? 'on' : ''}`}
-            >
-              <input
-                type="radio"
-                name="spellcheck-pref"
-                checked={spellcheck === opt.value}
-                onChange={() => setSpellcheck(opt.value)}
-              />
-              <span>
-                <strong>{opt.label}</strong>
-                <span className="muted small">{opt.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+          }
+        />
 
         {desktop ? (
           <>
@@ -323,38 +303,25 @@ export function SettingsView({
               When you close the main window: keep Measure Twice in the system tray,
               or quit completely. First close asks if you have not chosen yet.
             </p>
-            <div className="settings-options">
-              {(
+            <SettingsChipGroup
+              label="Close window"
+              value={(closeBehavior ?? '') as CloseBehavior}
+              onChange={setCloseBehavior}
+              options={
                 [
                   {
-                    value: 'background' as CloseBehavior,
+                    value: 'background' as const,
                     label: 'Background',
-                    hint: 'Hide to the system tray (open again from the tray)',
+                    title: 'Hide to the system tray (open again from the tray)',
                   },
                   {
-                    value: 'quit' as CloseBehavior,
+                    value: 'quit' as const,
                     label: 'Quit',
-                    hint: 'Exit the app when the window closes',
+                    title: 'Exit the app when the window closes',
                   },
                 ] as const
-              ).map((opt) => (
-                <label
-                  key={opt.value}
-                  className={`settings-option ${closeBehavior === opt.value ? 'on' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="close-behavior-pref"
-                    checked={closeBehavior === opt.value}
-                    onChange={() => setCloseBehavior(opt.value)}
-                  />
-                  <span>
-                    <strong>{opt.label}</strong>
-                    <span className="muted small">{opt.hint}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
+              }
+            />
           </>
         ) : null}
       </section>
@@ -389,23 +356,23 @@ export function SettingsView({
             </button>
           </div>
           {updateMsg ? <p className="muted small">{updateMsg}</p> : null}
-          <label className="settings-option" style={{ marginTop: '0.75rem' }}>
-            <input
-              type="checkbox"
-              checked={checkOnStartup}
-              onChange={(e) => {
-                const on = e.target.checked
-                setCheckOnStartup(on)
-                saveCheckOnStartup(on)
-              }}
-            />
-            <span>
-              <strong>Check on startup</strong>
-              <span className="muted small">
-                Quiet check when the desktop app opens
-              </span>
-            </span>
-          </label>
+          <p className="muted small" style={{ marginTop: '0.75rem' }}>
+            Check on startup — quiet check when the desktop app opens.
+          </p>
+          <SettingsChipGroup
+            label="Check on startup"
+            value={checkOnStartup}
+            onChange={(on) => {
+              setCheckOnStartup(on)
+              saveCheckOnStartup(on)
+            }}
+            options={
+              [
+                { value: true, label: 'On' },
+                { value: false, label: 'Off' },
+              ] as const
+            }
+          />
           <p className="muted small" style={{ marginTop: '0.75rem' }}>
             GitHub token (optional, stored in this browser/webview only — not
             uploaded):
@@ -478,30 +445,27 @@ export function SettingsView({
           export/import, and delete of an encrypted workspace require the
           password. There is no recovery without it.
         </p>
-        <label
-          className={`settings-option ${encrypted ? 'on' : ''}`}
-          style={{ marginTop: '0.75rem' }}
-        >
-          <input
-            type="checkbox"
-            checked={encrypted}
-            disabled={cryptoBusy}
-            onChange={(e) => {
-              const on = e.target.checked
-              setPasswordError(null)
-              if (on) setPasswordMode('enable')
-              else setPasswordMode('disable')
-            }}
-          />
-          <span>
-            <strong>Encrypt data</strong>
-            <span className="muted small">
-              {encrypted
-                ? 'On — vault stored as ciphertext; Export needs the same password to Import'
-                : 'Off — vault stored as plaintext dump'}
-            </span>
-          </span>
-        </label>
+        <p className="muted small" style={{ marginTop: '0.75rem' }}>
+          {encrypted
+            ? 'On — vault stored as ciphertext; Export needs the same password to Import.'
+            : 'Off — vault stored as plaintext dump.'}
+        </p>
+        <SettingsChipGroup
+          label="Encrypt data"
+          value={encrypted}
+          disabled={cryptoBusy}
+          onChange={(on) => {
+            setPasswordError(null)
+            if (on) setPasswordMode('enable')
+            else setPasswordMode('disable')
+          }}
+          options={
+            [
+              { value: true, label: 'On' },
+              { value: false, label: 'Off' },
+            ] as const
+          }
+        />
 
         <p className="muted small" style={{ marginTop: '1rem' }}>
           Seed from zip: <code>node scripts/seed-local-from-zip.mjs</code> →

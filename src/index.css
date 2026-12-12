@@ -604,36 +604,59 @@ a {
   gap: 0.35rem;
 }
 
-.settings-options {
+.settings-chips {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
 }
 
-.settings-option {
-  display: flex;
-  gap: 0.55rem;
-  align-items: flex-start;
-  padding: 0.55rem 0.65rem;
+.settings-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
   border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.28rem 0.7rem;
   border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.settings-chip:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--line-strong, var(--line));
   background: var(--paper-2);
 }
 
-.settings-option.on {
+.settings-chip.on {
+  color: var(--ink);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 600;
+}
+
+.settings-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-chip-icon {
+  padding: 0.28rem 0.45rem;
+  min-width: 2rem;
+}
+
+.settings-chip-icon .kind-icon {
+  width: 1rem;
+  height: 1rem;
+  display: block;
 }
 
 .settings-data-actions {
   margin-top: 0.75rem;
-}
-
-.settings-option span {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
 }
 
 .uat-pref {
