@@ -31,10 +31,22 @@ import {
   saveGithubUpdaterToken,
 } from '../lib/updaterPrefs'
 import { useCloseBehavior } from '../hooks/useCloseBehavior'
+import { useDefaultPage } from '../hooks/useDefaultPage'
+import { useI18n } from '../hooks/useI18n'
+import { useOfficeArrivalPrompt } from '../hooks/useOfficeArrivalPrompt'
 import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
 import { useSpellcheck } from '../hooks/useSpellcheck'
+import { useTimeTrackingUi } from '../hooks/useTimeTrackingUi'
+import { useWorkspaceMode } from '../hooks/useWorkspaceMode'
 import type { ThemeMode } from '../hooks/useTheme'
 import type { CloseBehavior } from '../lib/closeBehaviorPref'
+import {
+  defaultPageLabel,
+  DEFAULT_PAGE_OPTIONS,
+} from '../lib/i18n'
+import type { AppLanguage } from '../lib/languagePref'
+import type { DefaultPageKind } from '../lib/defaultPagePref'
+import type { WorkspaceMode } from '../lib/workspaceModePref'
 import { IconMoon, IconSun } from './KindIcons'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
 import { SettingsChipGroup } from './SettingsChips'
@@ -55,9 +67,15 @@ export function SettingsView({
   onDataLoaded,
   onUpdateCheckResult,
 }: Props) {
+  const { lang, setLang, t } = useI18n()
   const { spellcheck, setSpellcheck } = useSpellcheck()
   const { openOnCreate, setOpenOnCreate } = useOpenOnCreate()
   const { closeBehavior, setCloseBehavior } = useCloseBehavior()
+  const { officeArrivalPrompt, setOfficeArrivalPrompt } =
+    useOfficeArrivalPrompt()
+  const { defaultPage, setDefaultPage } = useDefaultPage()
+  const { workspaceMode, setWorkspaceMode } = useWorkspaceMode()
+  const { showTimeTrackingUi, setShowTimeTrackingUi } = useTimeTrackingUi()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
@@ -174,14 +192,18 @@ export function SettingsView({
     }
   }
 
+  const pageOptions = DEFAULT_PAGE_OPTIONS.filter(
+    (p) => showTimeTrackingUi || p !== 'timeline',
+  )
+
   return (
     <div className="pane settings-pane">
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            {t('settings.backWorkspace')}
           </button>
-          <h1>Settings</h1>
+          <h1>{t('settings.title')}</h1>
         </div>
       </header>
 
@@ -203,7 +225,7 @@ export function SettingsView({
       ) : null}
 
       <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-        <h2>About</h2>
+        <h2>{t('settings.about')}</h2>
         <p className="muted small">
           <strong>Measure Twice</strong>
           {desktop ? (
@@ -212,26 +234,26 @@ export function SettingsView({
               <code>v{appVersion}</code>
             </>
           ) : null}
-          . Local-first work app — measure twice, cut once.
+          . {t('settings.aboutBody')}
         </p>
 
-        <h2 style={{ marginTop: '1.25rem' }}>Appearance</h2>
-        <p className="muted small">Light or dark theme for this browser.</p>
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.appearance')}</h2>
+        <p className="muted small">{t('settings.appearanceHint')}</p>
         <div
           className="settings-chips"
           role="radiogroup"
-          aria-label="Appearance"
+          aria-label={t('settings.appearance')}
         >
           {(
             [
               {
                 value: 'light' as ThemeMode,
-                label: 'Light',
+                label: t('common.light'),
                 Icon: IconSun,
               },
               {
                 value: 'dark' as ThemeMode,
-                label: 'Dark',
+                label: t('common.dark'),
                 Icon: IconMoon,
               },
             ] as const
@@ -254,43 +276,124 @@ export function SettingsView({
           })}
         </div>
 
-        <h2 style={{ marginTop: '1.25rem' }}>Open on create</h2>
-        <p className="muted small">
-          When you create an account, project, Tema, item, or note, open its page
-          right away — or stay on the view you were on.
-        </p>
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.language')}</h2>
+        <p className="muted small">{t('settings.languageHint')}</p>
         <SettingsChipGroup
-          label="Open on create"
-          value={openOnCreate}
-          onChange={setOpenOnCreate}
+          label={t('settings.language')}
+          value={lang}
+          onChange={(next) => setLang(next as AppLanguage)}
           options={
             [
-              { value: true, label: 'On', title: 'Navigate to the new record' },
-              { value: false, label: 'Off', title: 'Stay on the current view' },
+              { value: 'it' as AppLanguage, label: t('settings.language.it') },
+              { value: 'en' as AppLanguage, label: t('settings.language.en') },
             ] as const
           }
         />
 
-        <h2 style={{ marginTop: '1.25rem' }}>Spellcheck</h2>
-        <p className="muted small">
-          Browser spellcheck in note editors. Default is off — Italian notes are often
-          marked wrong by an English dictionary.
-        </p>
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.defaultPage')}</h2>
+        <p className="muted small">{t('settings.defaultPageHint')}</p>
         <SettingsChipGroup
-          label="Spellcheck"
+          label={t('settings.defaultPage')}
+          value={defaultPage}
+          onChange={(next) => setDefaultPage(next as DefaultPageKind)}
+          options={pageOptions.map((page) => ({
+            value: page,
+            label: defaultPageLabel(lang, page),
+          }))}
+        />
+
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.workspaceMode')}</h2>
+        <p className="muted small">{t('settings.workspaceModeHint')}</p>
+        <SettingsChipGroup
+          label={t('settings.workspaceMode')}
+          value={workspaceMode}
+          onChange={(next) => setWorkspaceMode(next as WorkspaceMode)}
+          options={
+            [
+              {
+                value: 'single' as WorkspaceMode,
+                label: t('settings.workspaceMode.single'),
+              },
+              {
+                value: 'multi' as WorkspaceMode,
+                label: t('settings.workspaceMode.multi'),
+              },
+            ] as const
+          }
+        />
+
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.officeArrival')}</h2>
+        <p className="muted small">{t('settings.officeArrivalHint')}</p>
+        <SettingsChipGroup
+          label={t('settings.officeArrival')}
+          value={officeArrivalPrompt}
+          onChange={setOfficeArrivalPrompt}
+          options={
+            [
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
+            ] as const
+          }
+        />
+
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.timeTracking')}</h2>
+        <p className="muted small">{t('settings.timeTrackingHint')}</p>
+        <SettingsChipGroup
+          label={t('settings.timeTracking')}
+          value={showTimeTrackingUi}
+          onChange={(on) => {
+            setShowTimeTrackingUi(on)
+            if (!on && defaultPage === 'timeline') {
+              setDefaultPage('schematic')
+            }
+          }}
+          options={
+            [
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
+            ] as const
+          }
+        />
+
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.openOnCreate')}</h2>
+        <p className="muted small">{t('settings.openOnCreateHint')}</p>
+        <SettingsChipGroup
+          label={t('settings.openOnCreate')}
+          value={openOnCreate}
+          onChange={setOpenOnCreate}
+          options={
+            [
+              {
+                value: true,
+                label: t('common.on'),
+                title: t('settings.openOnCreate.onTitle'),
+              },
+              {
+                value: false,
+                label: t('common.off'),
+                title: t('settings.openOnCreate.offTitle'),
+              },
+            ] as const
+          }
+        />
+
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.spellcheck')}</h2>
+        <p className="muted small">{t('settings.spellcheckHint')}</p>
+        <SettingsChipGroup
+          label={t('settings.spellcheck')}
           value={spellcheck}
           onChange={setSpellcheck}
           options={
             [
               {
                 value: false,
-                label: 'Off',
-                title: 'Recommended for Italian notes',
+                label: t('common.off'),
+                title: t('settings.spellcheck.offTitle'),
               },
               {
                 value: true,
-                label: 'On',
-                title: 'Use the browser dictionary',
+                label: t('common.on'),
+                title: t('settings.spellcheck.onTitle'),
               },
             ] as const
           }
@@ -298,26 +401,23 @@ export function SettingsView({
 
         {desktop ? (
           <>
-            <h2 style={{ marginTop: '1.25rem' }}>Close window</h2>
-            <p className="muted small">
-              When you close the main window: keep Measure Twice in the system tray,
-              or quit completely. First close asks if you have not chosen yet.
-            </p>
+            <h2 style={{ marginTop: '1.25rem' }}>{t('settings.closeWindow')}</h2>
+            <p className="muted small">{t('settings.closeWindowHint')}</p>
             <SettingsChipGroup
-              label="Close window"
+              label={t('settings.closeWindow')}
               value={(closeBehavior ?? '') as CloseBehavior}
               onChange={setCloseBehavior}
               options={
                 [
                   {
                     value: 'background' as const,
-                    label: 'Background',
-                    title: 'Hide to the system tray (open again from the tray)',
+                    label: t('settings.close.background'),
+                    title: t('settings.close.backgroundTitle'),
                   },
                   {
                     value: 'quit' as const,
-                    label: 'Quit',
-                    title: 'Exit the app when the window closes',
+                    label: t('settings.close.quit'),
+                    title: t('settings.close.quitTitle'),
                   },
                 ] as const
               }
@@ -328,7 +428,7 @@ export function SettingsView({
 
       {desktop ? (
         <section className="moc-section">
-          <h2>Updates</h2>
+          <h2>{t('settings.updates')}</h2>
           <p className="muted small">
             App version <code>v{appVersion}</code>. Checks GitHub Releases
             (signed). Private repo: paste a fine-grained PAT with Contents read
@@ -368,8 +468,8 @@ export function SettingsView({
             }}
             options={
               [
-                { value: true, label: 'On' },
-                { value: false, label: 'Off' },
+                { value: true, label: t('common.on') },
+                { value: false, label: t('common.off') },
               ] as const
             }
           />
@@ -391,7 +491,7 @@ export function SettingsView({
       ) : null}
 
       <section className="moc-section">
-        <h2>Data</h2>
+        <h2>{t('settings.data')}</h2>
         <p className="muted small">
           {desktop ? (
             <>
@@ -438,7 +538,7 @@ export function SettingsView({
           </p>
         ) : null}
 
-        <h2 style={{ marginTop: '1.25rem' }}>Encrypt data</h2>
+        <h2 style={{ marginTop: '1.25rem' }}>{t('settings.encrypt')}</h2>
         <p className="muted small">
           Encrypt this workspace at rest with a password (PBKDF2 + AES-GCM).
           Only salt and a verifier are stored — never the password. Unlock,
@@ -451,7 +551,7 @@ export function SettingsView({
             : 'Off — vault stored as plaintext dump.'}
         </p>
         <SettingsChipGroup
-          label="Encrypt data"
+          label={t('settings.encrypt')}
           value={encrypted}
           disabled={cryptoBusy}
           onChange={(on) => {
@@ -461,8 +561,8 @@ export function SettingsView({
           }}
           options={
             [
-              { value: true, label: 'On' },
-              { value: false, label: 'Off' },
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
             ] as const
           }
         />

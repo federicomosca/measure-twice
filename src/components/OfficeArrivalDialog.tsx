@@ -4,6 +4,7 @@ import {
   normalizeOfficeArrivalInput,
   toOfficeDatetimeLocalValue,
 } from '../lib/officeArrival'
+import { useI18n } from '../hooks/useI18n'
 
 type Props = {
   /** Prefill; defaults to now − 5 minutes. */
@@ -18,12 +19,13 @@ type Props = {
 /** First-open / Calendar prompt for office arrival time. */
 export function OfficeArrivalDialog({
   initialArrivedAt,
-  confirmLabel = 'Save',
-  title = 'Office arrival',
-  lead = 'First open today — set when you arrived. Expected leave is arrival + 9 hours (Calendar marker only; no time track).',
+  confirmLabel,
+  title,
+  lead,
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useI18n()
   const [value, setValue] = useState(() =>
     toOfficeDatetimeLocalValue(initialArrivedAt ?? defaultOfficeArrival()),
   )
@@ -62,10 +64,14 @@ export function OfficeArrivalDialog({
           submit()
         }}
       >
-        <h2 id="office-arrival-title">{title}</h2>
-        <p className="muted small password-dialog-lead">{lead}</p>
+        <h2 id="office-arrival-title">
+          {title ?? t('officeArrival.title')}
+        </h2>
+        <p className="muted small password-dialog-lead">
+          {lead ?? t('officeArrival.lead')}
+        </p>
         <label>
-          <span>Arrival</span>
+          <span>{t('officeArrival.arrival')}</span>
           <input
             ref={inputRef}
             type="datetime-local"
@@ -75,10 +81,10 @@ export function OfficeArrivalDialog({
         </label>
         <div className="modal-actions">
           <button type="button" className="ghost" onClick={onCancel}>
-            Not now
+            {t('officeArrival.notNow')}
           </button>
           <button type="submit" disabled={!canSubmit}>
-            {confirmLabel}
+            {confirmLabel ?? t('officeArrival.save')}
           </button>
         </div>
       </form>

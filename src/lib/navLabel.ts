@@ -8,6 +8,7 @@ import {
   getTema,
 } from '../db/queries'
 import type { NavSelection } from '../db/types'
+import { getLanguage, t } from './i18n'
 
 /** Stable key for equality / history dedupe. */
 export function navKey(sel: NavSelection): string {
@@ -15,50 +16,51 @@ export function navKey(sel: NavSelection): string {
   return sel.kind
 }
 
-/** Short English label for Back / chrome (not internal kind ids). */
+/** Short label for Back / chrome (not internal kind ids). Language-aware. */
 export function navTitle(sel: NavSelection): string {
+  const lang = getLanguage()
   switch (sel.kind) {
     case 'home':
-      return 'Home'
+      return t('nav.home', lang)
     case 'updates':
-      return 'Updates'
+      return t('nav.updates', lang)
     case 'schematic':
-      return 'Pickup'
+      return t('nav.pickup', lang)
     case 'pipeline':
-      return 'Pipeline'
+      return t('nav.pipeline', lang)
     case 'calendar':
-      return 'Calendar'
+      return t('nav.calendar', lang)
     case 'timeline':
-      return 'Time'
+      return t('nav.time', lang)
     case 'settings':
-      return 'Settings'
+      return t('nav.settings', lang)
     case 'workspaces':
-      return 'Workspaces'
+      return t('nav.workspaces', lang)
     case 'notes':
-      return 'Notes'
+      return t('nav.notes', lang)
     case 'note':
-      return getNote(sel.id)?.title || 'Note'
+      return getNote(sel.id)?.title || t('nav.note', lang)
     case 'lessons':
-      return 'Learn'
+      return t('nav.learn', lang)
     case 'lesson':
-      return getLesson(sel.id)?.title || 'Learn'
+      return getLesson(sel.id)?.title || t('nav.learn', lang)
     case 'sals':
-      return 'SAL'
+      return t('nav.sal', lang)
     case 'sal': {
       const sal = getSal(sel.id)
-      return sal ? `SAL ${sal.day}` : 'SAL'
+      return sal ? `SAL ${sal.day}` : t('nav.sal', lang)
     }
     case 'accounts':
-      return 'Accounts'
+      return t('nav.accounts', lang)
     case 'account':
-      return getAccount(sel.id)?.name || 'Account'
+      return getAccount(sel.id)?.name || t('nav.account', lang)
     case 'archive':
-      return 'Archive'
+      return t('nav.archive', lang)
     case 'project':
-      return getProject(sel.id)?.name || 'Project'
+      return getProject(sel.id)?.name || t('nav.project', lang)
     case 'tema':
-      return getTema(sel.id)?.title || 'Tema'
+      return getTema(sel.id)?.title || t('nav.tema', lang)
     case 'item':
-      return getItem(sel.id)?.title || 'Item'
+      return getItem(sel.id)?.title || t('nav.item', lang)
   }
 }

@@ -12,6 +12,7 @@ type ListProps = {
   onOpen: (accountId: string) => void
   onCreate: () => void
   onColorChange: (accountId: string, color: string) => void
+  showTimeTrackingUi?: boolean
 }
 
 export function AccountsListView({
@@ -21,6 +22,7 @@ export function AccountsListView({
   onOpen,
   onCreate,
   onColorChange,
+  showTimeTrackingUi = true,
 }: ListProps) {
   return (
     <div className="pane">
@@ -68,10 +70,14 @@ export function AccountsListView({
                     {account.projects.length}{' '}
                     {account.projects.length === 1 ? 'project' : 'projects'}
                   </span>
-                  <span className="muted small account-tile-tracked">
-                    <IconTimeline className="kind-icon account-tile-clock" />
-                    {formatTrackedDuration(sumTrackedMsForAccount(account.id))}
-                  </span>
+                  {showTimeTrackingUi ? (
+                    <span className="muted small account-tile-tracked">
+                      <IconTimeline className="kind-icon account-tile-clock" />
+                      {formatTrackedDuration(
+                        sumTrackedMsForAccount(account.id),
+                      )}
+                    </span>
+                  ) : null}
                 </span>
               </button>
               <AccountColorPicker

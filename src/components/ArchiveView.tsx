@@ -9,6 +9,7 @@ type Props = {
   backLabel?: string
   onOpen: (projectId: string) => void
   onRestore: (projectId: string) => void
+  showTimeTrackingUi?: boolean
 }
 
 export function ArchiveView({
@@ -17,6 +18,7 @@ export function ArchiveView({
   backLabel = 'Workspace',
   onOpen,
   onRestore,
+  showTimeTrackingUi = true,
 }: Props) {
   return (
     <div className="pane">
@@ -47,10 +49,14 @@ export function ArchiveView({
                 <span className="archive-tile-name">{project.name}</span>
                 <span className="archive-tile-meta">
                   <span className="muted small">{project.account_name}</span>
-                  <span className="muted small archive-tile-time">
-                    <IconTimeline className="kind-icon archive-tile-clock" />
-                    {formatTrackedDuration(sumTrackedMsForProject(project.id))}
-                  </span>
+                  {showTimeTrackingUi ? (
+                    <span className="muted small archive-tile-time">
+                      <IconTimeline className="kind-icon archive-tile-clock" />
+                      {formatTrackedDuration(
+                        sumTrackedMsForProject(project.id),
+                      )}
+                    </span>
+                  ) : null}
                 </span>
               </button>
               <button

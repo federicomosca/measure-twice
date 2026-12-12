@@ -22,6 +22,7 @@ import {
 } from '../lib/timerSession'
 import { signalTimerActivity } from '../lib/idleTrackingNudge'
 import { syncTimerTaskbarOverlay } from '../lib/timerOverlay'
+import { useI18n } from '../hooks/useI18n'
 import {
   formatDateTime,
   fromDatetimeLocalValue,
@@ -52,6 +53,7 @@ function formatElapsed(ms: number): string {
 }
 
 export function TimeTracker({ subject, onTimeChanged }: Props) {
+  const { t } = useI18n()
   const [running, setRunning] = useState<TimeEntry | null>(null)
   const [session, setSession] = useState<TimerSession | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -276,9 +278,9 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
     .join(' ')
 
   return (
-    <section className="timer-section" aria-label="Time tracker">
+    <section className="timer-section" aria-label={t('timeTracker.title')}>
       <div className="props-head">
-        <span>Time tracker</span>
+        <span>{t('timeTracker.title')}</span>
       </div>
       <div className={rowClass}>
         <span
