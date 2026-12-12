@@ -23,6 +23,58 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.0',
+    date: '2026-12-12',
+    summary:
+      'First stable release of Measure Twice (daily-use milestone). Ships the Dec 12-c batch on the 0.1.x trail.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'First stable 1.0.0 signed Windows build.',
+      },
+      {
+        kind: 'feature',
+        text: 'Quick notes stored as kind quick (distinct from daily).',
+      },
+      {
+        kind: 'feature',
+        text: 'Office arrival prompt defaults to off (unset prefs treated as off).',
+      },
+      {
+        kind: 'feature',
+        text: 'Startup / default open page is a Settings picklist.',
+      },
+      {
+        kind: 'feature',
+        text: 'Dedicated New project page with a clear + Project entry point.',
+      },
+      {
+        kind: 'feature',
+        text: 'Per-workspace settings: default templates, time track on/off, accounts on/off; workspaces may have no Accounts.',
+      },
+      {
+        kind: 'feature',
+        text: 'Core vs additional nav (core: SAL, Pickup, Notes); additional toggles per workspace; multi-workspace picklist next to the logo.',
+      },
+      {
+        kind: 'feature',
+        text: 'Project template editor is discoverable in workspace settings.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Uploaded project documents and local paths open from the app (OS default / Explorer).',
+      },
+      {
+        kind: 'fix',
+        text: 'Markdown export on desktop.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Pipeline drag-to-change-stage removed (change stage on the Tema page).',
+      },
+    ],
+  },
+  {
     version: '0.1.15',
     date: '2026-12-12',
     summary:
