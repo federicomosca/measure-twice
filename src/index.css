@@ -3189,7 +3189,14 @@ textarea {
   gap: 0.45rem 0.75rem;
 }
 
-.notes-knowledge-filter {
+.notes-list-filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notes-kind-filter {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -3202,26 +3209,42 @@ textarea {
   letter-spacing: 0.01em;
 }
 
-.notes-knowledge-filter .kind-icon {
+.notes-kind-filter .kind-icon {
   width: 0.9rem;
   height: 0.9rem;
   opacity: 0.85;
 }
 
-.notes-knowledge-filter:hover {
+.notes-kind-filter:hover {
   color: var(--ink-soft);
   background: var(--paper-2);
   border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
 }
 
-.notes-knowledge-filter.active {
+.notes-kind-filter.active {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
   background: color-mix(in srgb, var(--accent) 9%, var(--paper-2));
 }
 
-.notes-knowledge-filter.active .kind-icon {
+.notes-kind-filter.active .kind-icon {
   opacity: 1;
+}
+
+.notes-question-filter:hover {
+  border-color: color-mix(in srgb, #5b7c99 28%, var(--line));
+}
+
+.notes-question-filter.active {
+  color: #5b7c99;
+  border-color: color-mix(in srgb, #5b7c99 42%, var(--line));
+  background: color-mix(in srgb, #5b7c99 10%, var(--paper-2));
+}
+
+[data-theme='dark'] .notes-question-filter.active {
+  color: #8eabc4;
+  border-color: color-mix(in srgb, #8eabc4 42%, var(--line));
+  background: color-mix(in srgb, #8eabc4 12%, var(--paper-2));
 }
 
 .notes-daily-btn {
@@ -3326,11 +3349,30 @@ textarea {
   background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
 }
 
+.notes-list-item.question > button {
+  background: color-mix(in srgb, #5b7c99 8%, transparent);
+  border: 1px solid color-mix(in srgb, #5b7c99 20%, transparent);
+}
+
+.notes-list-item.question > button:hover {
+  background: color-mix(in srgb, #5b7c99 14%, var(--paper-2));
+}
+
+[data-theme='dark'] .notes-list-item.question > button {
+  background: color-mix(in srgb, #8eabc4 9%, transparent);
+  border: 1px solid color-mix(in srgb, #8eabc4 22%, transparent);
+}
+
+[data-theme='dark'] .notes-list-item.question > button:hover {
+  background: color-mix(in srgb, #8eabc4 15%, var(--paper-2));
+}
+
 .notes-list-item.daily > button {
   border: 1px solid transparent;
 }
 
 .notes-knowledge-badge,
+.notes-question-badge,
 .notes-daily-badge {
   display: inline-flex;
   align-items: center;
@@ -3346,23 +3388,36 @@ textarea {
   color: var(--accent);
 }
 
+.notes-question-badge {
+  color: #5b7c99;
+}
+
+[data-theme='dark'] .notes-question-badge {
+  color: #8eabc4;
+}
+
 .notes-daily-badge {
   color: var(--muted);
 }
 
 .notes-knowledge-badge .kind-icon,
+.notes-question-badge .kind-icon,
 .notes-daily-badge .kind-icon {
   width: 0.85rem;
   height: 0.85rem;
 }
 
-.notes-knowledge-toggle {
+.notes-knowledge-toggle,
+.notes-question-toggle,
+.notes-lesson-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
 }
 
-.notes-knowledge-toggle .kind-icon {
+.notes-knowledge-toggle .kind-icon,
+.notes-question-toggle .kind-icon,
+.notes-lesson-toggle .kind-icon {
   width: 1rem;
   height: 1rem;
 }
@@ -3370,6 +3425,16 @@ textarea {
 .notes-knowledge-toggle.active {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--paper-2));
+}
+
+.notes-question-toggle.active {
+  color: #5b7c99;
+  background: color-mix(in srgb, #5b7c99 12%, var(--paper-2));
+}
+
+[data-theme='dark'] .notes-question-toggle.active {
+  color: #8eabc4;
+  background: color-mix(in srgb, #8eabc4 14%, var(--paper-2));
 }
 
 /* Status icons in lists — SVG (same as sidebar IconItem) */

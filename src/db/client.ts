@@ -155,6 +155,7 @@ function migrateSchema(database: Database): void {
     /* column already exists */
   }
   ensureNoteKindColumn(database)
+  expandNoteKindAllowQuestion(database)
   try {
     database.run('ALTER TABLE temi ADD COLUMN updated_at TEXT NOT NULL DEFAULT \'\'')
   } catch {
@@ -633,6 +634,59 @@ function ensureNoteKindColumn(database: Database): void {
     )
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * Allow `kind = 'question'` on notes (XOR with knowledge).
+ * Fresh schemas already include it; older DBs may still have
+ * CHECK (kind IN ('daily', 'knowledge')) — rebuild once.
+ */
+function expandNoteKindAllowQuestion(database: Database): void {
+  const FLAG = 'notes_kind_question_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'notes', 'kind')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    database.run(`PRAGMA foreign_keys = OFF`)
+    database.run(`
+      CREATE TABLE notes__kind_v2 (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        project_id TEXT,
+        kind TEXT NOT NULL DEFAULT 'knowledge'
+          CHECK (kind IN ('daily', 'knowledge', 'question')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `)
+    database.run(`
+      INSERT INTO notes__kind_v2 (
+        id, title, body, project_id, kind, created_at, updated_at
+      )
+      SELECT
+        id, title, body, project_id, kind, created_at, updated_at
+      FROM notes
+    `)
+    database.run(`DROP TABLE notes`)
+    database.run(`ALTER TABLE notes__kind_v2 RENAME TO notes`)
+    database.run(
+      `CREATE INDEX IF NOT EXISTS idx_notes_updated ON notes(updated_at)`,
+    )
+    database.run(`PRAGMA foreign_keys = ON`)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    try {
+      database.run(`PRAGMA foreign_keys = ON`)
+    } catch {
+      /* ignore */
+    }
+    /* ignore — already migrated or incompatible dump */
   }
 }
 

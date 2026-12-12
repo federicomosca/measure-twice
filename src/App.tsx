@@ -139,6 +139,7 @@ import {
   saveTodayDailyNoteBody,
   listTree,
   markItemAsLesson,
+  markNoteAsLesson,
   promoteItemToTema,
   moveItem,
   listArchivedProjects,
@@ -1259,6 +1260,19 @@ const handleRenameWorkspace = useCallback(
                 message: 'This permanently removes the note.',
                 after: { kind: 'notes' },
               })
+            }}
+            onMarkAsLesson={() => {
+              const note = getNote(selection.id)
+              if (!note || note.kind !== 'knowledge') return
+              const lesson = markNoteAsLesson(note)
+              refresh()
+              showFlash('Lesson created — left Notes')
+              setNoteFocusBody(false)
+              if (loadOpenOnCreatePref()) {
+                replaceNav({ kind: 'lesson', id: lesson.id })
+              } else {
+                replaceNav({ kind: 'notes' })
+              }
             }}
             onChange={(patch) => {
               const current = getNote(selection.id)

@@ -115,8 +115,8 @@ CREATE TABLE IF NOT EXISTS notes (
   body TEXT NOT NULL DEFAULT '',
   /** Optional legacy project link — unused in Notes UI. */
   project_id TEXT,
-  /** daily = ordinary note / Daily Note; knowledge = flagged knowledge (listed under Notes). */
-  kind TEXT NOT NULL DEFAULT 'knowledge' CHECK (kind IN ('daily', 'knowledge')),
+  /** daily | knowledge | question — knowledge and question are mutually exclusive flags. */
+  kind TEXT NOT NULL DEFAULT 'knowledge' CHECK (kind IN ('daily', 'knowledge', 'question')),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

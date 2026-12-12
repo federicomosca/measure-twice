@@ -1590,7 +1590,9 @@ export function updateSalEntry(
 }
 
 function inferNoteKind(title: string, stored: SqlValue | undefined): NoteKind {
-  if (stored === 'daily' || stored === 'knowledge') return stored
+  if (stored === 'daily' || stored === 'knowledge' || stored === 'question') {
+    return stored
+  }
   if (/^\d{4}-\d{2}-\d{2} (Daily Note|Quick Note)$/.test(title)) return 'daily'
   return 'knowledge'
 }
@@ -1629,10 +1631,15 @@ export function listKnowledgeNotes(): Note[] {
   return listNotes().filter((n) => n.kind === 'knowledge')
 }
 
+/** Question-flagged notes (still shown in the Notes list; XOR with knowledge). */
+export function listQuestionNotes(): Note[] {
+  return listNotes().filter((n) => n.kind === 'question')
+}
+
 /**
  * Notes-page list: every note except today’s Daily Note shell
  * (shown in the textarea above). Includes past dailies, “+ New note”
- * rows (`kind = 'daily'`), and knowledge-flagged notes.
+ * rows (`kind = 'daily'`), knowledge- and question-flagged notes.
  * Empty calendar Daily Note shells are never listed (and should not
  * be persisted — see pruneEmptyCalendarDailyNotes).
  */
@@ -1966,6 +1973,22 @@ export function markItemAsLesson(item: Item): Lesson {
     body: item.body,
     source_item_id: item.id,
   })
+}
+
+/**
+ * Move a knowledge note into Learn: editable lesson copy, then remove
+ * the note from Notes (same copy-to-Learn pattern as items, then leave Notes).
+ */
+export function markNoteAsLesson(note: Note): Lesson {
+  if (note.kind !== 'knowledge') {
+    throw new Error('Only knowledge notes can be marked as lesson')
+  }
+  const lesson = createLesson({
+    title: note.title,
+    body: note.body,
+  })
+  deleteNote(note.id)
+  return lesson
 }
 
 /**
