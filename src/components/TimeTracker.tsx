@@ -20,6 +20,7 @@ import {
   markSessionRunning,
   type TimerSession,
 } from '../lib/timerSession'
+import { signalTimerActivity } from '../lib/idleTrackingNudge'
 import { syncTimerTaskbarOverlay } from '../lib/timerOverlay'
 import {
   formatDateTime,
@@ -148,6 +149,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
     setNow(Date.now())
     setHistory(listTimeEntriesFor(subject))
     syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notifyTimeChanged()
   }
 
@@ -161,6 +163,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
     setSession(next)
     setHistory(listTimeEntriesFor(subject))
     syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notifyTimeChanged()
   }
 
@@ -172,6 +175,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
     setNow(Date.now())
     setHistory(listTimeEntriesFor(subject))
     syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notifyTimeChanged()
   }
 
@@ -182,6 +186,7 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
     setSession(null)
     setHistory(listTimeEntriesFor(subject))
     syncTimerTaskbarOverlay()
+    signalTimerActivity()
     notifyTimeChanged()
   }
 

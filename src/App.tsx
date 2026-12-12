@@ -92,6 +92,7 @@ import {
   sumTrackedMsForProject,
   sumTrackedMsForTema,
 } from './db/timeAndActivity'
+import { startIdleTrackingNudge } from './lib/idleTrackingNudge'
 import { syncTimerTaskbarOverlay } from './lib/timerOverlay'
 import {
   countAccountChildren,
@@ -588,6 +589,12 @@ const handleRenameWorkspace = useCallback(
       cancelled = true
     }
   }, [ready])
+
+  // Hidden idle nudge: 23m without an active timer → taskbar flashes 5× (no toast).
+  useEffect(() => {
+    if (!ready || locked) return
+    return startIdleTrackingNudge()
+  }, [ready, locked])
 
   // First open of a local weekday: prompt for office arrival (markers only).
   useEffect(() => {
