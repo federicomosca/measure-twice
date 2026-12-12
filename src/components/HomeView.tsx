@@ -1,20 +1,10 @@
-import { CHANGELOG, type ChangelogKind } from '../lib/changelogData'
 import { formatDate } from '../lib/formatDate'
+import { CHANGELOG } from '../lib/changelogData'
 
 type Props = {
   importHint?: boolean
   onDismissImportHint?: () => void
-}
-
-function kindLabel(kind: ChangelogKind): string {
-  switch (kind) {
-    case 'feature':
-      return 'New'
-    case 'fix':
-      return 'Fix'
-    case 'improvement':
-      return 'Improved'
-  }
+  onOpenUpdates?: () => void
 }
 
 const FEATURES: Array<{ title: string; body: string }> = [
@@ -77,12 +67,17 @@ const SHORTCUTS: Array<{
 ]
 
 /**
- * Home — logo destination: feature overview, full updates log, shortcuts.
+ * Home — logo destination: feature overview, link to Updates, shortcuts.
  * Primary tools live in the sidebar 3×3 grid (not duplicated here).
- * Updates list reads `CHANGELOG` from `changelogData.ts` (same source as
- * What’s new / root CHANGELOG.md), newest first.
+ * Full updates history lives on the dedicated Updates page.
  */
-export function HomeView({ importHint = false, onDismissImportHint }: Props) {
+export function HomeView({
+  importHint = false,
+  onDismissImportHint,
+  onOpenUpdates,
+}: Props) {
+  const latest = CHANGELOG[0]
+
   return (
     <div className="pane home-pane">
       <h1>Home</h1>
@@ -132,31 +127,22 @@ export function HomeView({ importHint = false, onDismissImportHint }: Props) {
 
       <section className="home-updates" aria-labelledby="home-updates-title">
         <h2 id="home-updates-title">Updates</h2>
-        <ol className="home-updates-list">
-          {CHANGELOG.map((entry) => (
-            <li key={entry.version} className="home-updates-entry">
-              <header className="home-updates-head">
-                <h3>
-                  Version {entry.version}
-                </h3>
-                <time className="muted small" dateTime={entry.date}>
-                  {formatDate(entry.date)}
-                </time>
-              </header>
-              <p className="home-updates-summary">{entry.summary}</p>
-              <ul className="home-updates-items">
-                {entry.items.map((item) => (
-                  <li key={`${entry.version}-${item.kind}-${item.text}`}>
-                    <span className={`home-updates-kind kind-${item.kind}`}>
-                      {kindLabel(item.kind)}
-                    </span>
-                    <span>{item.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
+        {latest ? (
+          <p className="home-updates-teaser muted small">
+            Latest: v{latest.version}
+            {latest.date ? ` · ${formatDate(latest.date)}` : ''}
+            {latest.summary ? ` — ${latest.summary}` : ''}
+          </p>
+        ) : null}
+        {onOpenUpdates ? (
+          <button
+            type="button"
+            className="home-updates-open"
+            onClick={onOpenUpdates}
+          >
+            Open updates history
+          </button>
+        ) : null}
       </section>
 
       <div className="shortcuts-card">

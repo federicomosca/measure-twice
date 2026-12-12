@@ -13,16 +13,28 @@ import type { Sal, SalEntry, TreeAccount } from '../db/types'
 import { formatDate } from '../lib/formatDate'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
-import { IconGlobe, IconHotFlame, IconTimeline } from './KindIcons'
+import {
+  IconGlobe,
+  IconHotFlame,
+  IconTimeline,
+  IconTrash,
+} from './KindIcons'
 
 type ListProps = {
   onOpen: (id: string) => void
   onOpenToday: () => void
   onBack: () => void
+  onDelete: (sal: Sal) => void
   tick: number
 }
 
-export function SalListView({ onOpen, onOpenToday, onBack, tick }: ListProps) {
+export function SalListView({
+  onOpen,
+  onOpenToday,
+  onBack,
+  onDelete,
+  tick,
+}: ListProps) {
   const sals = useMemo(() => listSals(), [tick])
   return (
     <div className="pane">
@@ -41,11 +53,24 @@ export function SalListView({ onOpen, onOpenToday, onBack, tick }: ListProps) {
       {sals.length === 0 ? (
         <p className="empty-hint">No SAL yet. Press Alt+S or Today’s SAL.</p>
       ) : (
-        <ul className="moc-items flat">
+        <ul className="moc-items flat sal-history-list">
           {sals.map((s) => (
-            <li key={s.id}>
-              <button type="button" onClick={() => onOpen(s.id)}>
+            <li key={s.id} className="sal-history-row">
+              <button
+                type="button"
+                className="sal-history-open"
+                onClick={() => onOpen(s.id)}
+              >
                 {s.title}
+              </button>
+              <button
+                type="button"
+                className="ghost danger icon-action sal-history-delete"
+                title="Delete SAL"
+                aria-label={`Delete ${s.title}`}
+                onClick={() => onDelete(s)}
+              >
+                <IconTrash className="kind-icon" />
               </button>
             </li>
           ))}
@@ -71,6 +96,7 @@ type EditorProps = {
   onBack: () => void
   backLabel?: string
   onOpenHistory?: () => void
+  onDelete?: () => void
   onOpenTema: (id: string) => void
   onOpenProject: (id: string) => void
   onChanged: () => void
@@ -83,6 +109,7 @@ export function SalEditorView({
   onBack,
   backLabel = 'Workspace',
   onOpenHistory,
+  onDelete,
   onOpenTema,
   onOpenProject,
   onChanged,
@@ -235,17 +262,30 @@ export function SalEditorView({
     <div className="pane sal-pane">
       <div className="sal-editor-top">
         <PaneBackNav kind="SAL" backLabel={backLabel} onBack={onBack} />
-        {onOpenHistory ? (
-          <button
-            type="button"
-            className="ghost sal-history-btn"
-            title="SAL history"
-            aria-label="SAL history"
-            onClick={onOpenHistory}
-          >
-            <IconTimeline className="kind-icon" />
-          </button>
-        ) : null}
+        <div className="pane-actions sal-editor-actions">
+          {onOpenHistory ? (
+            <button
+              type="button"
+              className="ghost sal-history-btn"
+              title="SAL history"
+              aria-label="SAL history"
+              onClick={onOpenHistory}
+            >
+              <IconTimeline className="kind-icon" />
+            </button>
+          ) : null}
+          {onDelete ? (
+            <button
+              type="button"
+              className="ghost danger icon-action"
+              title="Delete SAL"
+              aria-label="Delete SAL"
+              onClick={onDelete}
+            >
+              <IconTrash className="kind-icon" />
+            </button>
+          ) : null}
+        </div>
       </div>
       <h1 className="sal-day-title">{sal.title}</h1>
       <p className="muted small">Day {formatDate(sal.day)}</p>

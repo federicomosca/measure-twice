@@ -494,6 +494,7 @@ export function Sidebar({
     if (selection.kind !== kind) return false
     if (
       kind === 'home' ||
+      kind === 'updates' ||
       kind === 'schematic' ||
       kind === 'pipeline' ||
       kind === 'calendar' ||

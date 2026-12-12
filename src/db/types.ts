@@ -187,6 +187,7 @@ export type Lesson = {
 
 export type NavSelection =
   | { kind: 'home' }
+  | { kind: 'updates' }
   | { kind: 'schematic' }
   | { kind: 'pipeline' }
   | { kind: 'calendar' }

@@ -37,6 +37,7 @@ import { SalEditorView, SalListView } from './components/SalView'
 import { SchematicView } from './components/SchematicView'
 import { SettingsView } from './components/SettingsView'
 import { HomeView } from './components/HomeView'
+import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
@@ -118,6 +119,7 @@ import {
   deleteLesson,
   deleteNote,
   deleteProject,
+  deleteSal,
   deleteTema,
   migrateLeftoverSalProjects,
   getAccount,
@@ -181,7 +183,7 @@ import { TEMA_TYPES } from './lib/itemType'
 type DialogState = ShortcutCreate | null
 
 type DeletePrompt = {
-  kind: 'account' | 'project' | 'tema' | 'item' | 'note' | 'lesson'
+  kind: 'account' | 'project' | 'tema' | 'item' | 'note' | 'lesson' | 'sal'
   id: string
   title: string
   message: string
@@ -1053,6 +1055,14 @@ const handleRenameWorkspace = useCallback(
               localStorage.setItem('mtco.desktop.importHintDismissed', '1')
               setImportHint(false)
             }}
+            onOpenUpdates={() => navigate({ kind: 'updates' })}
+          />
+        )}
+
+        {selection.kind === 'updates' && (
+          <UpdatesView
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            backLabel={historyBackLabel ?? 'Home'}
           />
         )}
 
@@ -1079,6 +1089,15 @@ const handleRenameWorkspace = useCallback(
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpen={(id) => navigate({ kind: 'sal', id })}
             onOpenToday={openTodaySal}
+            onDelete={(sal) =>
+              setDeletePrompt({
+                kind: 'sal',
+                id: sal.id,
+                title: 'Delete SAL',
+                message: `Delete “${sal.title}”? Project tiles and notes for that day will be removed.`,
+                after: { kind: 'sals' },
+              })
+            }
           />
         )}
 
@@ -1090,6 +1109,16 @@ const handleRenameWorkspace = useCallback(
             onBack={() => goBack(() => replaceNav({ kind: 'schematic' }))}
             backLabel={historyBackLabel ?? 'Pickup'}
             onOpenHistory={() => navigate({ kind: 'sals' })}
+            onDelete={() => {
+              const sal = getSal(selection.id)!
+              setDeletePrompt({
+                kind: 'sal',
+                id: sal.id,
+                title: 'Delete SAL',
+                message: `Delete “${sal.title}”? Project tiles and notes for that day will be removed.`,
+                after: { kind: 'sals' },
+              })
+            }}
             onOpenProject={(id) => navigate({ kind: 'project', id })}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
             onChanged={refresh}
@@ -1967,6 +1996,7 @@ const handleRenameWorkspace = useCallback(
             else if (kind === 'tema') deleteTema(id)
             else if (kind === 'note') deleteNote(id)
             else if (kind === 'lesson') deleteLesson(id)
+            else if (kind === 'sal') deleteSal(id)
             else deleteItem(id)
             setDeletePrompt(null)
             refresh()
@@ -1982,7 +2012,9 @@ const handleRenameWorkspace = useCallback(
                       ? 'Note deleted'
                       : kind === 'lesson'
                         ? 'Lesson deleted'
-                        : 'Item deleted',
+                        : kind === 'sal'
+                          ? 'SAL deleted'
+                          : 'Item deleted',
             )
           }}
         />
