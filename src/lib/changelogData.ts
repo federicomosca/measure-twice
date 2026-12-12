@@ -23,6 +23,26 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-12',
+    summary:
+      'Post-1.0.0 UX and updater polish. Repo is public.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Projects list page as always-on core nav (IconProjects), analogous to Accounts.',
+      },
+      {
+        kind: 'feature',
+        text: 'Workspace settings button left of app Settings; multi-mode workspace picklist next to the logo (includes + New workspace).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Check for updates works on the public repo without a GitHub token.',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-12',
     summary:

@@ -6,6 +6,14 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.0.1 — 2026-12-12
+
+Post-1.0.0 UX and updater polish. Repo is **public**.
+
+- **New** **Projects** list page as always-on core nav (IconProjects), analogous to Accounts.
+- **New** Workspace settings button left of app Settings; multi-mode workspace picklist next to the logo (includes **+ New workspace**).
+- **Improved** Check for updates works on the public repo without a GitHub token.
+
 ## 1.0.0 — 2026-12-12
 
 **First stable** release of Measure Twice (daily-use milestone). Ships the Dec 12-c batch on the 0.1.x trail.
