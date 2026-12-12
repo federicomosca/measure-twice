@@ -30,9 +30,11 @@ import {
   saveCheckOnStartup,
   saveGithubUpdaterToken,
 } from '../lib/updaterPrefs'
+import { useCloseBehavior } from '../hooks/useCloseBehavior'
 import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import type { ThemeMode } from '../hooks/useTheme'
+import type { CloseBehavior } from '../lib/closeBehaviorPref'
 import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
 
 type Props = {
@@ -53,6 +55,7 @@ export function SettingsView({
 }: Props) {
   const { spellcheck, setSpellcheck } = useSpellcheck()
   const { openOnCreate, setOpenOnCreate } = useOpenOnCreate()
+  const { closeBehavior, setCloseBehavior } = useCloseBehavior()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
@@ -312,6 +315,48 @@ export function SettingsView({
             </label>
           ))}
         </div>
+
+        {desktop ? (
+          <>
+            <h2 style={{ marginTop: '1.25rem' }}>Close window</h2>
+            <p className="muted small">
+              When you close the main window: keep Measure Twice in the system tray,
+              or quit completely. First close asks if you have not chosen yet.
+            </p>
+            <div className="settings-options">
+              {(
+                [
+                  {
+                    value: 'background' as CloseBehavior,
+                    label: 'Background',
+                    hint: 'Hide to the system tray (open again from the tray)',
+                  },
+                  {
+                    value: 'quit' as CloseBehavior,
+                    label: 'Quit',
+                    hint: 'Exit the app when the window closes',
+                  },
+                ] as const
+              ).map((opt) => (
+                <label
+                  key={opt.value}
+                  className={`settings-option ${closeBehavior === opt.value ? 'on' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="close-behavior-pref"
+                    checked={closeBehavior === opt.value}
+                    onChange={() => setCloseBehavior(opt.value)}
+                  />
+                  <span>
+                    <strong>{opt.label}</strong>
+                    <span className="muted small">{opt.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </>
+        ) : null}
       </section>
 
       {desktop ? (

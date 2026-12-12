@@ -3,7 +3,57 @@ use std::io::Write;
 use std::panic;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, RunEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+
+/// How the main window close button should behave.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CloseBehavior {
+    /// First close: ask the frontend (dialog).
+    Ask,
+    /// Hide to system tray; keep process alive.
+    Background,
+    /// Allow the window to close and exit the app.
+    Quit,
+}
+
+impl CloseBehavior {
+    fn from_mode(mode: &str) -> Self {
+        match mode.trim().to_ascii_lowercase().as_str() {
+            "background" => Self::Background,
+            "quit" => Self::Quit,
+            _ => Self::Ask,
+        }
+    }
+}
+
+struct AppCloseState {
+    behavior: Mutex<CloseBehavior>,
+    /// True while the first-close dialog is open (ignore repeat X clicks).
+    pending_ask: Mutex<bool>,
+}
+
+impl Default for AppCloseState {
+    fn default() -> Self {
+        Self {
+            behavior: Mutex::new(CloseBehavior::Ask),
+            pending_ask: Mutex::new(false),
+        }
+    }
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+fn hide_main_window_inner(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
 
 const DB_DUMP_FILE: &str = "mtco.sqlite.v5.b64";
 const WORKSPACES_DIR: &str = "workspaces";
@@ -318,6 +368,50 @@ fn reveal_path(path: String) -> Result<(), String> {
     Err("reveal not supported on this platform".into())
 }
 
+/// Sync close preference from the webview (`ask` | `background` | `quit`).
+#[tauri::command]
+fn set_close_behavior(app: AppHandle, mode: String) -> Result<(), String> {
+    let state = app.state::<AppCloseState>();
+    let next = CloseBehavior::from_mode(&mode);
+    if let Ok(mut guard) = state.behavior.lock() {
+        *guard = next;
+    }
+    if next != CloseBehavior::Ask {
+        if let Ok(mut pending) = state.pending_ask.lock() {
+            *pending = false;
+        }
+    }
+    Ok(())
+}
+
+/// Clear the in-flight first-close ask (Cancel / Escape).
+#[tauri::command]
+fn clear_close_ask(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppCloseState>();
+    if let Ok(mut pending) = state.pending_ask.lock() {
+        *pending = false;
+    }
+    Ok(())
+}
+
+/// Hide the main window; process stays alive for the system tray.
+#[tauri::command]
+fn hide_main_window(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<AppCloseState>();
+    if let Ok(mut pending) = state.pending_ask.lock() {
+        *pending = false;
+    }
+    hide_main_window_inner(&app);
+    Ok(())
+}
+
+/// Fully quit (tray + windows).
+#[tauri::command]
+fn quit_app(app: AppHandle) -> Result<(), String> {
+    app.exit(0);
+    Ok(())
+}
+
 /// Windows taskbar overlay for timer state. Other platforms / missing window: no-op.
 /// Icons: red disc while recording/running; orange disc (pause bars) while paused.
 #[tauri::command]
@@ -411,6 +505,7 @@ fn flash_taskbar_tray(window: &tauri::WebviewWindow, count: u32) -> Result<(), S
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
+        .manage(AppCloseState::default())
         .invoke_handler(tauri::generate_handler![
             get_data_dir,
             get_log_path,
@@ -422,13 +517,55 @@ pub fn run() {
             save_export_file,
             reveal_path,
             set_timer_taskbar_overlay,
-            flash_taskbar_icon
+            flash_taskbar_icon,
+            set_close_behavior,
+            clear_close_ask,
+            hide_main_window,
+            quit_app
         ])
         .setup(|app| {
             #[cfg(desktop)]
             {
                 app.handle()
                     .plugin(tauri_plugin_updater::Builder::new().build())?;
+
+                use tauri::menu::{Menu, MenuItem};
+                use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+                let show_i =
+                    MenuItem::with_id(app, "show", "Open Measure Twice", true, None::<&str>)?;
+                let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+                let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
+
+                if let Some(icon) = app.default_window_icon().cloned() {
+                    TrayIconBuilder::with_id("main-tray")
+                        .icon(icon)
+                        .tooltip("Measure Twice")
+                        .menu(&menu)
+                        .show_menu_on_left_click(false)
+                        .on_menu_event(|app, event| match event.id.as_ref() {
+                            "show" => show_main_window(app),
+                            "quit" => app.exit(0),
+                            _ => {}
+                        })
+                        .on_tray_icon_event(|tray, event| {
+                            if let TrayIconEvent::Click {
+                                button: MouseButton::Left,
+                                button_state: MouseButtonState::Up,
+                                ..
+                            } = event
+                            {
+                                show_main_window(tray.app_handle());
+                            }
+                        })
+                        .build(app)?;
+                } else {
+                    append_log_for_app(
+                        app.handle(),
+                        "WARN",
+                        "Tray icon skipped — no default window icon",
+                    );
+                }
             }
 
             let handle = app.handle().clone();
@@ -467,6 +604,52 @@ pub fn run() {
             }));
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            let WindowEvent::CloseRequested { api, .. } = event else {
+                return;
+            };
+            let app = window.app_handle();
+            let state = app.state::<AppCloseState>();
+            let behavior = state
+                .behavior
+                .lock()
+                .map(|g| *g)
+                .unwrap_or(CloseBehavior::Ask);
+
+            match behavior {
+                CloseBehavior::Quit => {
+                    // Explicit exit so a live tray cannot keep the process around.
+                    api.prevent_close();
+                    app.exit(0);
+                }
+                CloseBehavior::Background => {
+                    api.prevent_close();
+                    hide_main_window_inner(&app);
+                }
+                CloseBehavior::Ask => {
+                    api.prevent_close();
+                    let already = state
+                        .pending_ask
+                        .lock()
+                        .map(|g| *g)
+                        .unwrap_or(false);
+                    if already {
+                        return;
+                    }
+                    if let Ok(mut pending) = state.pending_ask.lock() {
+                        *pending = true;
+                    }
+                    if let Some(webview) = app.get_webview_window("main") {
+                        let _ = webview.eval(
+                            "window.dispatchEvent(new CustomEvent('mtco-close-requested'));",
+                        );
+                    }
+                }
+            }
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
