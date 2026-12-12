@@ -18,7 +18,7 @@ type ListProps = {
 export function AccountsListView({
   tree,
   onBack,
-  backLabel = 'Workspace',
+  backLabel = 'Home',
   onOpen,
   onCreate,
   onColorChange,

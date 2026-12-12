@@ -3329,7 +3329,7 @@ h2 {
 
 .project-config-options li {
   display: grid;
-  grid-template-columns: minmax(6rem, 9rem) 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 0.35rem;
   align-items: center;
 }

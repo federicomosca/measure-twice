@@ -15,7 +15,7 @@ type Props = {
 export function ArchiveView({
   projects,
   onBack,
-  backLabel = 'Workspace',
+  backLabel = 'Home',
   onOpen,
   onRestore,
   showTimeTrackingUi = true,

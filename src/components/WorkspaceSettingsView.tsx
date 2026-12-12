@@ -9,6 +9,7 @@ import {
   type WorkspaceEntityConfig,
 } from '../lib/workspaceEntityConfig'
 import { useI18n } from '../hooks/useI18n'
+import type { MessageKey } from '../lib/i18n'
 import {
   IconExport,
   IconImport,
@@ -35,6 +36,7 @@ function newOptionId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** Config table: editable labels only (ids stay stable / auto-generated). */
 function OptionListEditor({
   title,
   options,
@@ -75,20 +77,6 @@ function OptionListEditor({
         {options.map((opt, index) => (
           <li key={`${opt.id}-${index}`}>
             <input
-              className="project-config-id"
-              value={opt.id}
-              disabled={disabled}
-              aria-label={`${title} id`}
-              onChange={(e) => {
-                const id = e.target.value.trim().replace(/\s+/g, '_')
-                onChange(
-                  options.map((o, i) =>
-                    i === index ? { ...o, id: id || o.id } : o,
-                  ),
-                )
-              }}
-            />
-            <input
               value={optionLabel(opt)}
               disabled={disabled}
               aria-label={`${title} label`}
@@ -121,9 +109,17 @@ function OptionListEditor({
   )
 }
 
+type ToggleRow = {
+  key: keyof WorkspaceSettings
+  label: string
+  hintKey: MessageKey
+  /** When set, flips feature + matching nav together. */
+  pairedNav?: keyof WorkspaceSettings
+}
+
 /**
  * Settings for the active vault — features, nav, and entity config
- * (Project / Tema / Item). No Templates model.
+ * (Tema / Item). Manage vaults lives at the top. No Templates / empty Project.
  */
 export function WorkspaceSettingsView({
   workspaceName,
@@ -142,6 +138,43 @@ export function WorkspaceSettingsView({
     () => parseWorkspaceEntityConfig(settings.entity_config_json),
     [settings.entity_config_json],
   )
+
+  const featureRows: ToggleRow[] = [
+    {
+      key: 'show_time_tracking',
+      label: t('workspaces.timeTracking'),
+      hintKey: 'workspaces.nav.timeHint',
+      pairedNav: 'nav_time',
+    },
+    {
+      key: 'accounts_enabled',
+      label: t('workspaces.accounts'),
+      hintKey: 'workspaces.nav.accountsHint',
+      pairedNav: 'nav_accounts',
+    },
+  ]
+
+  const additionalRows: Array<{
+    key: 'nav_pipeline' | 'nav_learn' | 'nav_calendar'
+    label: string
+    hintKey: MessageKey
+  }> = [
+    {
+      key: 'nav_pipeline',
+      label: t('workspaces.nav.pipeline'),
+      hintKey: 'workspaces.nav.pipelineHint',
+    },
+    {
+      key: 'nav_learn',
+      label: t('workspaces.nav.learn'),
+      hintKey: 'workspaces.nav.learnHint',
+    },
+    {
+      key: 'nav_calendar',
+      label: t('workspaces.nav.calendar'),
+      hintKey: 'workspaces.nav.calendarHint',
+    },
+  ]
 
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
@@ -167,70 +200,67 @@ export function WorkspaceSettingsView({
         className="moc-section workspaces-settings-section"
         aria-label={t('workspaces.settings')}
       >
-        <h3 className="workspaces-settings-sub">
-          {t('workspaces.timeTracking')}
-        </h3>
-        <p className="muted small">{t('workspaces.timeTrackingHint')}</p>
-        <SettingsChipGroup
-          label={t('workspaces.timeTracking')}
-          value={settings.show_time_tracking}
-          disabled={busy}
-          onChange={(on) =>
-            onChange({
-              show_time_tracking: on,
-              nav_time: on,
-            })
-          }
-          options={
-            [
-              { value: true, label: t('common.on') },
-              { value: false, label: t('common.off') },
-            ] as const
-          }
-        />
-
-        <h3 className="workspaces-settings-sub">{t('workspaces.accounts')}</h3>
-        <p className="muted small">{t('workspaces.accountsHint')}</p>
-        <SettingsChipGroup
-          label={t('workspaces.accounts')}
-          value={settings.accounts_enabled}
-          disabled={busy}
-          onChange={(on) =>
-            onChange({
-              accounts_enabled: on,
-              nav_accounts: on,
-            })
-          }
-          options={
-            [
-              { value: true, label: t('common.on') },
-              { value: false, label: t('common.off') },
-            ] as const
-          }
-        />
+        {onOpenWorkspaces ? (
+          <>
+            <h3 className="workspaces-settings-sub">
+              {t('workspaces.manageVaults')}
+            </h3>
+            <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
+            <button
+              type="button"
+              className="ghost"
+              disabled={busy}
+              onClick={onOpenWorkspaces}
+            >
+              {t('workspaces.manageVaults')}
+            </button>
+          </>
+        ) : null}
 
         <h3 className="workspaces-settings-sub">
           {t('workspaces.navAdditional')}
         </h3>
         <p className="muted small">{t('workspaces.navAdditionalHint')}</p>
-        {(
-          [
-            {
-              key: 'nav_pipeline' as const,
-              label: t('workspaces.nav.pipeline'),
-            },
-            {
-              key: 'nav_learn' as const,
-              label: t('workspaces.nav.learn'),
-            },
-            {
-              key: 'nav_calendar' as const,
-              label: t('workspaces.nav.calendar'),
-            },
-          ] as const
-        ).map((row) => (
+
+        {featureRows.map((row) => (
+          <div key={String(row.key)} className="workspaces-nav-toggle-row">
+            <div className="workspaces-nav-toggle-copy">
+              <span className="workspaces-nav-toggle-label">{row.label}</span>
+              <span className="muted small workspaces-nav-toggle-hint">
+                {t(row.hintKey)}
+              </span>
+            </div>
+            <SettingsChipGroup
+              label={row.label}
+              value={Boolean(settings[row.key])}
+              disabled={busy}
+              onChange={(on) => {
+                const patch: Partial<WorkspaceSettings> = {
+                  [row.key]: on,
+                }
+                if (row.pairedNav) {
+                  ;(patch as Record<string, boolean>)[row.pairedNav] = on
+                }
+                onChange(patch)
+              }}
+              options={
+                [
+                  { value: true, label: t('common.on') },
+                  { value: false, label: t('common.off') },
+                ] as const
+              }
+            />
+          </div>
+        ))}
+
+        {additionalRows.map((row) => (
           <div key={row.key} className="workspaces-nav-toggle-row">
-            <span className="workspaces-nav-toggle-label">{row.label}</span>
+            <div className="workspaces-nav-toggle-copy">
+              <span className="workspaces-nav-toggle-label">{row.label}</span>
+              <span className="muted small workspaces-nav-toggle-hint">
+                {t(row.hintKey)}
+              </span>
+            </div>
             <SettingsChipGroup
               label={row.label}
               value={Boolean(settings[row.key])}
@@ -246,19 +276,10 @@ export function WorkspaceSettingsView({
           </div>
         ))}
 
-        <h3 className="workspaces-settings-sub">Project</h3>
-        <p className="muted small">
-          Projects have no Type / Templates section. Stages and types are
-          configured under Tema; statuses under Item.
-        </p>
-
-        <h3 className="workspaces-settings-sub">Tema</h3>
-        <p className="muted small">
-          Stages, types, due dates, and priority for Temi. Mixed type is not
-          offered.
-        </p>
+        <h3 className="workspaces-settings-sub">{t('workspaces.entity.tema')}</h3>
+        <p className="muted small">{t('workspaces.entity.temaHint')}</p>
         <SettingsChipGroup
-          label="Due dates"
+          label={t('workspaces.entity.dueDates')}
           value={entity.tema_due_dates}
           disabled={busy}
           onChange={(on) => onChangeEntityConfig({ tema_due_dates: on })}
@@ -270,7 +291,7 @@ export function WorkspaceSettingsView({
           }
         />
         <SettingsChipGroup
-          label="Priority"
+          label={t('workspaces.entity.priority')}
           value={entity.tema_priority}
           disabled={busy}
           onChange={(on) => onChangeEntityConfig({ tema_priority: on })}
@@ -282,14 +303,14 @@ export function WorkspaceSettingsView({
           }
         />
         <OptionListEditor
-          title="Stages"
+          title={t('workspaces.entity.stages')}
           idPrefix="stage"
           options={entity.stages}
           disabled={busy}
           onChange={(stages) => onChangeEntityConfig({ stages })}
         />
         <OptionListEditor
-          title="Types"
+          title={t('workspaces.entity.types')}
           idPrefix="type"
           options={entity.item_types}
           disabled={busy}
@@ -300,17 +321,21 @@ export function WorkspaceSettingsView({
           }
         />
 
-        <h3 className="workspaces-settings-sub">Item</h3>
-        <p className="muted small">
-          Status list for items. Type is inherited from Tema; priority is
-          inherited from Tema when Tema priority is on, and stays editable.
-        </p>
+        <h3 className="workspaces-settings-sub">{t('workspaces.entity.item')}</h3>
+        <p className="muted small">{t('workspaces.entity.itemHint')}</p>
         <OptionListEditor
-          title="Statuses"
+          title={t('workspaces.entity.statuses')}
           idPrefix="status"
           options={entity.statuses}
           disabled={busy}
           onChange={(statuses) => onChangeEntityConfig({ statuses })}
+        />
+        <OptionListEditor
+          title={t('workspaces.entity.artifacts')}
+          idPrefix="artifact"
+          options={entity.artifacts}
+          disabled={busy}
+          onChange={(artifacts) => onChangeEntityConfig({ artifacts })}
         />
 
         <h3 className="workspaces-settings-sub">{t('nav.importExport')}</h3>
@@ -339,23 +364,6 @@ export function WorkspaceSettingsView({
             </button>
           ) : null}
         </div>
-
-        {onOpenWorkspaces ? (
-          <>
-            <h3 className="workspaces-settings-sub">
-              {t('workspaces.manageVaults')}
-            </h3>
-            <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
-            <button
-              type="button"
-              className="ghost"
-              disabled={busy}
-              onClick={onOpenWorkspaces}
-            >
-              {t('workspaces.manageVaults')}
-            </button>
-          </>
-        ) : null}
       </section>
     </div>
   )

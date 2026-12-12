@@ -7,7 +7,7 @@ export const WORKSPACE_REGISTRY_KEY = 'mtco.workspaces.v1'
 export const LEGACY_STORAGE_KEY = 'mtco.sqlite.v5'
 
 export const DEFAULT_WORKSPACE_ID = 'default'
-export const DEFAULT_WORKSPACE_NAME = 'Workspace'
+export const DEFAULT_WORKSPACE_NAME = 'Vault'
 
 export type WorkspaceMeta = {
   id: string
@@ -168,7 +168,7 @@ export function renameWorkspace(id: string, name: string): WorkspaceMeta {
 export function deleteWorkspace(id: string): { nextActiveId: string } {
   const reg = loadWorkspaceRegistry()
   if (reg.workspaces.length <= 1) {
-    throw new Error('Cannot delete the last workspace')
+    throw new Error('Cannot delete the last vault')
   }
   if (!reg.workspaces.some((w) => w.id === id)) {
     throw new Error(`Unknown workspace: ${id}`)

@@ -12,7 +12,7 @@ const EN = {
   'nav.calendar': 'Calendar',
   'nav.time': 'Time',
   'nav.settings': 'Settings',
-  'nav.workspaces': 'Workspaces',
+  'nav.workspaces': 'Vaults',
   'nav.notes': 'Notes',
   'nav.note': 'Note',
   'nav.learn': 'Learn',
@@ -24,7 +24,7 @@ const EN = {
   'nav.project': 'Project',
   'nav.tema': 'Tema',
   'nav.item': 'Item',
-  'nav.workspace': 'Workspace',
+  'nav.workspace': 'Vault',
   'nav.importExport': 'Import / Export',
   'nav.brandHome': 'Measure Twice — cut once',
 
@@ -46,7 +46,7 @@ const EN = {
   'project.new': 'New project',
   'project.newLead':
     'Create a project. Account is optional — leave empty for solo work.',
-  'project.newLeadNoAccount': 'Create a project for this workspace.',
+  'project.newLeadNoAccount': 'Create a project for this vault.',
   'project.accountOptional': 'Account (optional)',
   'project.accountNone': '— None —',
   'project.name': 'Project name',
@@ -62,7 +62,7 @@ const EN = {
 
   // Settings
   'settings.title': 'Settings',
-  'settings.backWorkspace': '← Workspace',
+  'settings.backWorkspace': '← Home',
   'settings.about': 'About',
   'settings.aboutBody':
     'Local-first work app — measure twice, cut once.',
@@ -75,7 +75,7 @@ const EN = {
   'settings.defaultPage': 'Default page',
   'settings.defaultPageHint':
     'Which page opens when the app starts (after What’s new, if any).',
-  'settings.workspaceMode': 'Workspace mode',
+  'settings.workspaceMode': 'Vault mode',
   'settings.workspaceModeHint':
     'Single (mono) keeps one vault in the UI. Multi lets you create and switch vaults.',
   'settings.workspaceMode.single': 'Single',
@@ -85,7 +85,7 @@ const EN = {
     'Off by default. When on, first open of a weekday asks for office arrival time (Calendar markers only).',
   'settings.timeTracking': 'Time tracking UI',
   'settings.timeTrackingHint':
-    'Moved to Workspaces — each vault controls Time tracking and additional nav.',
+    'Moved to Vault settings — each vault controls Time tracking and additional nav.',
   'settings.openOnCreate': 'Open on create',
   'settings.openOnCreateHint':
     'When you create an account, project, Tema, item, or note, open its page right away — or stay on the view you were on.',
@@ -107,12 +107,12 @@ const EN = {
   'settings.updates': 'Updates',
   'settings.data': 'Data',
   'settings.encrypt': 'Encrypt data',
-  'settings.exportAll': 'Export all workspaces…',
+  'settings.exportAll': 'Export all vaults…',
   'settings.exportAllBusy': 'Exporting…',
   'settings.exportAllHint':
-    'Download a .b64 (or encrypted) dump for every vault — USB / backup. Per-workspace import/export lives in Workspace settings.',
-  'settings.exportAllDone': 'Exported {n} workspace dump(s).',
-  'settings.exportAllEmpty': 'No workspace dumps found to export.',
+    'Download a .b64 (or encrypted) dump for every vault — USB / backup. Per-vault import/export lives in Vault settings.',
+  'settings.exportAllDone': 'Exported {n} vault dump(s).',
+  'settings.exportAllEmpty': 'No vault dumps found to export.',
 
   // Office arrival
   'officeArrival.title': 'Office arrival',
@@ -149,23 +149,23 @@ const EN = {
   'home.feature.notes.title': 'Notes, Learn & Calendar',
   'home.feature.notes.body':
     'Daily and free notes (knowledge / question flags), Learn copies from knowledge notes or items, and Tema due dates.',
-  'home.feature.workspaces.title': 'Workspaces & vault',
+  'home.feature.workspaces.title': 'Vaults',
   'home.feature.workspaces.body':
-    'Local-only data. Manage vaults from Workspace settings (albums icon next to app Settings); export/import a .b64 dump there. Optional encryption per vault. App Settings can export all workspaces.',
+    'Local-only data. Manage vaults from Vault settings (vault icon next to app Settings); export/import a .b64 dump there. Optional encryption per vault. App Settings can export all vaults.',
 
   // Time tracker
   'timeTracker.title': 'Time tracker',
   'timeTracker.tracked': 'Tracked time',
 
-  // Workspaces
-  'workspaces.new': 'Workspace',
+  // Vaults (UI); code still uses workspace* ids
+  'workspaces.new': 'Vault',
   'workspaces.vaults': 'Vaults',
   'workspaces.active': 'Active',
   'workspaces.singleHint':
-    'Single-workspace mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
-  'workspaces.settings': 'Workspace settings',
+    'Single-vault mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
+  'workspaces.settings': 'Vault settings',
   'workspaces.settingsHint':
-    'Settings for this vault: time tracking, accounts, and additional nav. Templates have their own page.',
+    'Settings for this vault: time tracking, accounts, additional nav, and Tema / Item labels.',
   'workspaces.defaultTemplate': 'Default project template',
   'workspaces.defaultTemplateHint':
     'Applied when you create a new project (unless you choose another type later).',
@@ -179,21 +179,24 @@ const EN = {
     'On = Account nav and account fields. Off = solo projects (no Account required); disables the feature and its nav together.',
   'workspaces.navAdditional': 'Additional features',
   'workspaces.navAdditionalHint':
-    'Core nav is always on: Home, Projects, SAL, Notes, Pickup. Time and Account toggles disable the whole feature (not nav-only). Pipeline, Learn, and Calendar are nav-only.',
+    'Core Home grid (always on): SAL, Notes, Projects, Pickup. Time and Account toggles disable the whole feature (not nav-only). Pipeline, Learn, and Calendar are nav-only.',
   'workspaces.nav.pipeline': 'Pipeline',
-  'workspaces.nav.pipelineHint': 'Tema board in Think / DEV / UAT.',
+  'workspaces.nav.pipelineHint':
+    'Board of Temi by stage — THINK, DEV, and UAT columns. Change stage on the Tema page.',
   'workspaces.nav.time': 'Time',
   'workspaces.nav.timeHint':
-    'Time tracking page and timer chrome (feature + nav together).',
+    'Time tracking: timer, badges, and the Time page (feature and nav together).',
   'workspaces.nav.learn': 'Learn',
-  'workspaces.nav.learnHint': 'Lessons copied from notes and items.',
+  'workspaces.nav.learnHint':
+    'Lessons you copy from notes and items — an ordered Learn list.',
   'workspaces.nav.accounts': 'Account',
   'workspaces.nav.accountsHint':
-    'Client accounts for projects (feature + nav together). Off = solo projects.',
+    'Client accounts for projects (feature and nav together). Off = solo projects without Account.',
   'workspaces.nav.calendar': 'Calendar',
-  'workspaces.nav.calendarHint': 'Due dates and office arrival markers.',
-  'workspaces.createTitle': 'New workspace',
-  'workspaces.createName': 'Workspace name',
+  'workspaces.nav.calendarHint':
+    'Calendar of Tema due dates and office arrival / leave markers.',
+  'workspaces.createTitle': 'Create new vault',
+  'workspaces.createName': 'Vault name',
   'workspaces.createPlaceholder': 'e.g. Personal',
   'workspaces.createConfirm': 'Create',
   'workspaces.createImport': 'Import…',
@@ -205,11 +208,23 @@ const EN = {
   'workspaces.import': 'Import',
   'workspaces.manageVaults': 'Manage vaults…',
   'workspaces.manageVaultsHint':
-    'Switch, rename, delete, or encrypt vaults on the Workspaces page.',
-  'nav.workspacePick': 'Switch workspace',
-  'nav.workspaceSettings': 'Workspace settings',
+    'Switch, rename, delete, or encrypt vaults on the Vaults page.',
+  'workspaces.entity.tema': 'Tema',
+  'workspaces.entity.temaHint':
+    'Stages, types, due dates, and priority for Temi. Mixed type is not offered.',
+  'workspaces.entity.item': 'Item',
+  'workspaces.entity.itemHint':
+    'Statuses and artifact labels for items. Type is inherited from Tema; priority is inherited when Tema priority is on (still editable).',
+  'workspaces.entity.dueDates': 'Due dates',
+  'workspaces.entity.priority': 'Priority',
+  'workspaces.entity.stages': 'Stages',
+  'workspaces.entity.types': 'Types',
+  'workspaces.entity.statuses': 'Statuses',
+  'workspaces.entity.artifacts': 'Artifacts',
+  'nav.workspacePick': 'Switch vault',
+  'nav.workspaceSettings': 'Vault settings',
   'nav.templates': 'Templates',
-  'nav.workspaceAdd': '+ New workspace',
+  'nav.workspaceAdd': '+ Create new vault',
   'templates.lead':
     'Edit standard and custom project templates here. On a project page you only pick a type.',
 } as const

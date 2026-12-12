@@ -16,7 +16,7 @@ export function LessonsListView({ lessons, onOpen, onBack }: ListProps) {
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            ← Home
           </button>
           <h1>Learn</h1>
           <p className="muted small">Edu — editable copies of items marked as lessons.</p>

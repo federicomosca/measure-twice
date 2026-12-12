@@ -42,7 +42,6 @@ import {
   IconTreeCollapsed,
   IconTreeExpanded,
   IconUpdateAvailable,
-  IconWorkspace,
   IconWorkspaceSettings,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
@@ -686,19 +685,22 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-nav-grid" role="navigation" aria-label="Primary">
-        {/* 3×3: SAL | Pipeline | Pickup / Time | Learn | Notes / Workspace | Accounts | Calendar */}
+        {/*
+          3×3 Home shortcuts
+          Additional (grey if off): Time | Pipeline | Calendar / Learn | … / Account | …
+          Core (always on, bottom-right 2×2): SAL | Notes / Projects (cube) | Pickup
+        */}
         <button
           type="button"
           className={`side-icon-btn ${
-            selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''
-          }`}
-          onClick={() =>
-            onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
-          }
-          title={t('nav.sal')}
-          aria-label={t('nav.sal')}
+            selection.kind === 'timeline' ? 'active' : ''
+          }${showTimeNav ? '' : ' nav-tile-disabled'}`}
+          onClick={() => onSelect({ kind: 'timeline' })}
+          disabled={!showTimeNav}
+          title={t('nav.time')}
+          aria-label={t('nav.time')}
         >
-          <IconSal />
+          <IconTimeline />
         </button>
         <button
           type="button"
@@ -714,24 +716,15 @@ export function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'schematic' })}
-          title={t('nav.pickup')}
-          aria-label={t('nav.pickup')}
-        >
-          <IconPickup />
-        </button>
-        <button
-          type="button"
           className={`side-icon-btn ${
-            selection.kind === 'timeline' ? 'active' : ''
-          }${showTimeNav ? '' : ' nav-tile-disabled'}`}
-          onClick={() => onSelect({ kind: 'timeline' })}
-          disabled={!showTimeNav}
-          title={t('nav.time')}
-          aria-label={t('nav.time')}
+            selection.kind === 'calendar' ? 'active' : ''
+          }${workspaceSettings.nav_calendar ? '' : ' nav-tile-disabled'}`}
+          onClick={() => onSelect({ kind: 'calendar' })}
+          disabled={!workspaceSettings.nav_calendar}
+          title={t('nav.calendar')}
+          aria-label={t('nav.calendar')}
         >
-          <IconTimeline />
+          <IconCalendar />
         </button>
         <button
           type="button"
@@ -758,6 +751,19 @@ export function Sidebar({
         <button
           type="button"
           className={`side-icon-btn ${
+            selection.kind === 'sals' || selection.kind === 'sal' ? 'active' : ''
+          }`}
+          onClick={() =>
+            onOpenTodaySal ? onOpenTodaySal() : onSelect({ kind: 'sals' })
+          }
+          title={t('nav.sal')}
+          aria-label={t('nav.sal')}
+        >
+          <IconSal />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${
             selection.kind === 'notes' || selection.kind === 'note'
               ? 'active'
               : ''
@@ -768,15 +774,6 @@ export function Sidebar({
           aria-label={t('nav.notes')}
         >
           <IconPenLine />
-        </button>
-        <button
-          type="button"
-          className={`side-icon-btn ${isSel('workspaces') ? 'active' : ''}`}
-          onClick={() => onSelect({ kind: 'workspaces' })}
-          title={t('nav.workspaces')}
-          aria-label={t('nav.workspaces')}
-        >
-          <IconWorkspace />
         </button>
         <button
           type="button"
@@ -795,14 +792,22 @@ export function Sidebar({
         <button
           type="button"
           className={`side-icon-btn ${
-            selection.kind === 'calendar' ? 'active' : ''
-          }${workspaceSettings.nav_calendar ? '' : ' nav-tile-disabled'}`}
-          onClick={() => onSelect({ kind: 'calendar' })}
-          disabled={!workspaceSettings.nav_calendar}
-          title={t('nav.calendar')}
-          aria-label={t('nav.calendar')}
+            selection.kind === 'projects' ? 'active' : ''
+          }`}
+          onClick={() => onSelect({ kind: 'projects' })}
+          title={t('nav.projects')}
+          aria-label={t('nav.projects')}
         >
-          <IconCalendar />
+          <IconProject />
+        </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${isSel('schematic') ? 'active' : ''}`}
+          onClick={() => onSelect({ kind: 'schematic' })}
+          title={t('nav.pickup')}
+          aria-label={t('nav.pickup')}
+        >
+          <IconPickup />
         </button>
       </div>
 

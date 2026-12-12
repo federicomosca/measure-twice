@@ -23,6 +23,34 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.5',
+    date: '2026-12-12',
+    summary:
+      'Batch Dec 12-g: Vault rename, 3×3 core/additional Home grid, Vault settings polish.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Rename Workspace → Vault in UI (Vaults, Create new vault, Vault settings).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Home 3×3: additional Time | Pipeline | Calendar / Learn | … / Account | …; core bottom-right SAL | Notes / Projects | Pickup. No Workspace tile.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Vault settings: manage vaults at top; labeled feature toggles; Tema vs Item sections; labels-only config (including Item artifacts); remove empty Project section.',
+      },
+      {
+        kind: 'improvement',
+        text: 'New vault dialog EN descriptions for Pipeline / Time / Learn / Account / Calendar.',
+      },
+      {
+        kind: 'improvement',
+        text: 'SAL phase label THINK (all caps).',
+      },
+    ],
+  },
+  {
     version: '1.0.4',
     date: '2026-12-12',
     summary:

@@ -42,7 +42,7 @@ export function SalListView({
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            ← Home
           </button>
           <h1>SAL history</h1>
           <p className="muted small">Past status snapshots — one per day.</p>
@@ -85,7 +85,7 @@ const PHASE_FLAGS: Array<{
   key: 'think' | 'developments' | 'uat' | 'in_production'
   label: string
 }> = [
-  { key: 'think', label: 'Think' },
+  { key: 'think', label: 'THINK' },
   { key: 'developments', label: 'DEV' },
   { key: 'uat', label: 'UAT' },
   { key: 'in_production', label: 'PROD' },
@@ -109,7 +109,7 @@ export function SalEditorView({
   tree,
   tick,
   onBack,
-  backLabel = 'Workspace',
+  backLabel = 'Home',
   onOpenHistory,
   onDelete,
   onOpenTema,

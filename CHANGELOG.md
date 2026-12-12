@@ -6,6 +6,16 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.0.5 — 2026-12-12
+
+Batch Dec 12-g: Vault rename, 3×3 core/additional Home grid, Vault settings polish.
+
+- **Improved** Rename **Workspace → Vault** in UI (Vaults, Create new vault, Vault settings).
+- **Improved** Home **3×3**: additional Time | Pipeline | Calendar / Learn | … / Account | …; core bottom-right SAL | Notes / Projects | Pickup. No Workspace tile.
+- **Improved** Vault settings: manage vaults at top; labeled feature toggles; Tema vs Item; labels-only config (incl. Item artifacts); remove empty Project section.
+- **Improved** New vault dialog EN descriptions for Pipeline / Time / Learn / Account / Calendar.
+- **Improved** SAL phase label **THINK** (all caps).
+
 ## 1.0.4 — 2026-12-12
 
 Batch Dec 12-f: 3×3 Home grid, workspace entity config, no Templates / Mixed.

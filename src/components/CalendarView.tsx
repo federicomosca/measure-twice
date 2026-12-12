@@ -227,7 +227,7 @@ export function CalendarView({
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
-            ← Workspace
+            ← Home
           </button>
           <h1>Calendar</h1>
         </div>
