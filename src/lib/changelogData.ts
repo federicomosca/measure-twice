@@ -23,6 +23,54 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.1.13',
+    date: '2026-12-12',
+    summary:
+      'Notes question / knowledge→lesson, Think stage + Pipeline drag, tray close, idle nudge, and UX polish.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Notes can be marked as question (list filter); knowledge and question are mutually exclusive.',
+      },
+      {
+        kind: 'feature',
+        text: 'Knowledge notes: Mark as lesson copies into Learn and leaves Notes.',
+      },
+      {
+        kind: 'feature',
+        text: 'Tema stage Think (default for new Temi); Pipeline shows Think | DEV | UAT and drag between columns updates stage.',
+      },
+      {
+        kind: 'feature',
+        text: 'Close to system tray / background (first close asks; preference in Settings).',
+      },
+      {
+        kind: 'feature',
+        text: 'Idle tracking nudge: after 23 minutes with no timer, taskbar icon flashes 5 times (no toast).',
+      },
+      {
+        kind: 'feature',
+        text: 'Dedicated Updates page from Home; SAL history entries can be deleted.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Settings preference toggles are compact chips (not tiles).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Office arrival prompt only on weekdays (Mon–Fri); Calendar can still set weekends.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Sidebar Hot group: projects with open todos stay on top; Hot with zero todos sinks to the bottom.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Timer pause and tracking icons (orange paused / red recording).',
+      },
+    ],
+  },
+  {
     version: '0.1.12',
     date: '2026-12-11',
     summary:

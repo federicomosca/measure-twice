@@ -57,8 +57,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.12' }}
-          releaseName: Measure Twice ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.12' }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.13' }}
+          releaseName: Measure Twice ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.13' }}
           releaseBody: |
             Windows desktop release of Measure Twice.
 

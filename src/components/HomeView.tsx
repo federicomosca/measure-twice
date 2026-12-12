@@ -18,7 +18,7 @@ const FEATURES: Array<{ title: string; body: string }> = [
   },
   {
     title: 'Pipeline',
-    body: 'Board of Temi in DEV and UAT stages for a schematic view of delivery.',
+    body: 'Board of Temi in Think, DEV, and UAT — drag between columns to change stage.',
   },
   {
     title: 'SAL',
