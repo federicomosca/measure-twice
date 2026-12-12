@@ -23,6 +23,26 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.2',
+    date: '2026-12-12',
+    summary:
+      'Notes multi-filters + import, path/Tema/template polish, and Home / workspace / Settings layout.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'Notes list multi-kind filters (Knowledge, Question, Quick, Daily) and local file import on notes.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Path Open control visibility; Tema URL spacing; discoverable New template in project and workspace settings.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Home core nav row; workspace create/import in settings; app Settings two-column layout; encrypt remains workspace-only.',
+      },
+    ],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-12',
     summary:
