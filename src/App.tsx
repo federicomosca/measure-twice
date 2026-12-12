@@ -30,6 +30,7 @@ import { NotesEditor } from './components/NotesEditor'
 import { DailyNotesView, NoteEditorView } from './components/NotesView'
 import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
+import { NewProjectView } from './components/NewProjectView'
 import { ProjectView } from './components/ProjectView'
 import { AccountsListView } from './components/AccountsView'
 import { ArchiveView } from './components/ArchiveView'
@@ -1143,7 +1144,10 @@ const handleRenameWorkspace = useCallback(
         selection={selection}
         onSelect={navigate}
         onCreateProject={(accountId) => {
-          setDialog({ type: 'project', accountId })
+          navigate({
+            kind: 'new-project',
+            ...(accountId ? { accountId } : {}),
+          })
         }}
         onCreateTema={(projectId) => setDialog({ type: 'tema', projectId })}
         onCreateItem={(projectId, temaId) =>
@@ -1543,6 +1547,33 @@ const handleRenameWorkspace = useCallback(
           />
         )}
 
+        {selection.kind === 'new-project' && (
+          <NewProjectView
+            key={`${selection.accountId ?? ''}:${accountsEnabled ? 'a' : 'n'}`}
+            accounts={tree}
+            typeDefs={listProjectTypeDefs()}
+            accountsEnabled={accountsEnabled}
+            initialAccountId={
+              accountsEnabled ? selection.accountId ?? '' : ''
+            }
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
+            backLabel={historyBackLabel ?? tr('nav.home')}
+            onCreate={({ name, accountId, projectType }) => {
+              const prj = createProject({
+                account_id: accountsEnabled ? accountId : null,
+                name,
+                project_type: projectType,
+              })
+              refresh()
+              if (loadOpenOnCreatePref()) {
+                replaceNav({ kind: 'project', id: prj.id })
+              } else {
+                goBack(() => replaceNav({ kind: 'project', id: prj.id }))
+              }
+            }}
+          />
+        )}
+
         {selection.kind === 'account' &&
           showAccountsNav &&
           selectedAccount && (
@@ -1623,11 +1654,14 @@ const handleRenameWorkspace = useCallback(
                   type="button"
                   className="ghost add-action"
                   onClick={() =>
-                    setDialog({ type: 'project', accountId: selectedAccount.id })
+                    navigate({
+                      kind: 'new-project',
+                      accountId: selectedAccount.id,
+                    })
                   }
                 >
                   <IconPlus className="kind-icon" />
-                  Project
+                  {tr('project.add')}
                 </button>
               </div>
               {(tree.find((a) => a.id === selectedAccount.id)?.projects.length ?? 0) ===

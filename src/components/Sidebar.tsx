@@ -63,7 +63,7 @@ type Props = {
   unassignedProjects?: TreeProject[]
   selection: NavSelection
   onSelect: (sel: NavSelection) => void
-  /** Opens new-project dialog (account chosen in dialog or from account page). */
+  /** Opens dedicated New project page (optional Account prefill). */
   onCreateProject: (accountId?: string) => void
   onCreateTema: (projectId: string) => void
   onCreateItem: (projectId: string, temaId: string | null) => void
@@ -553,7 +553,8 @@ export function Sidebar({
       kind === 'lessons' ||
       kind === 'sals' ||
       kind === 'accounts' ||
-      kind === 'archive'
+      kind === 'archive' ||
+      kind === 'new-project'
     ) {
       return true
     }
@@ -789,7 +790,7 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-toolbar">
-        <span className="sidebar-label">Projects</span>
+        <span className="sidebar-label">{t('project.sidebarLabel')}</span>
         <div className="toolbar-actions">
           <button
             type="button"
@@ -811,12 +812,15 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            className="ghost icon-action"
+            className={`ghost add-action sidebar-add-project${
+              selection.kind === 'new-project' ? ' active' : ''
+            }`}
             onClick={() => onCreateProject()}
-            title="New project"
-            aria-label="New project"
+            title={t('project.new')}
+            aria-label={t('project.new')}
           >
             <IconPlus className="toolbar-icon" />
+            <span>{t('project.add')}</span>
           </button>
         </div>
       </div>
@@ -825,8 +829,8 @@ export function Sidebar({
         {projects.length === 0 && (
           <p className="empty-hint">
             {accountsEnabled
-              ? 'No projects yet. Create one from + (Account optional).'
-              : 'No projects yet. Create one from +.'}
+              ? t('project.emptyHint')
+              : t('project.emptyHintNoAccount')}
           </p>
         )}
         {hotProjects.length > 0 && (

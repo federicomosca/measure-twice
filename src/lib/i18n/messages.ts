@@ -31,6 +31,7 @@ const EN = {
   'common.on': 'On',
   'common.off': 'Off',
   'common.back': 'Back',
+  'common.cancel': 'Cancel',
   'common.delete': 'Delete',
   'common.clear': 'Clear',
   'common.open': 'Open',
@@ -39,6 +40,22 @@ const EN = {
   'common.tracked': 'tracked',
   'common.created': 'created',
   'common.updated': 'updated',
+
+  // New project page
+  'project.new': 'New project',
+  'project.newLead':
+    'Create a project. Account is optional — leave empty for solo work.',
+  'project.newLeadNoAccount': 'Create a project for this workspace.',
+  'project.accountOptional': 'Account (optional)',
+  'project.accountNone': '— None —',
+  'project.name': 'Project name',
+  'project.namePlaceholder': 'e.g. Customer portal',
+  'project.type': 'Type',
+  'project.create': 'Create project',
+  'project.add': 'Project',
+  'project.sidebarLabel': 'Projects',
+  'project.emptyHint': 'No projects yet. Use + Project to create one.',
+  'project.emptyHintNoAccount': 'No projects yet. Use + Project to create one.',
 
   // Settings
   'settings.title': 'Settings',
@@ -188,6 +205,7 @@ const IT: Record<MessageKey, string> = {
   'common.on': 'Sì',
   'common.off': 'No',
   'common.back': 'Indietro',
+  'common.cancel': 'Annulla',
   'common.delete': 'Elimina',
   'common.clear': 'Azzera',
   'common.open': 'Apri',
@@ -196,6 +214,23 @@ const IT: Record<MessageKey, string> = {
   'common.tracked': 'tracciato',
   'common.created': 'creato',
   'common.updated': 'aggiornato',
+
+  'project.new': 'Nuovo progetto',
+  'project.newLead':
+    'Crea un progetto. Account facoltativo — lascia vuoto per lavoro solo.',
+  'project.newLeadNoAccount': 'Crea un progetto per questo workspace.',
+  'project.accountOptional': 'Account (facoltativo)',
+  'project.accountNone': '— Nessuno —',
+  'project.name': 'Nome progetto',
+  'project.namePlaceholder': 'es. Portale cliente',
+  'project.type': 'Tipo',
+  'project.create': 'Crea progetto',
+  'project.add': 'Progetto',
+  'project.sidebarLabel': 'Progetti',
+  'project.emptyHint':
+    'Nessun progetto. Usa + Progetto per crearne uno.',
+  'project.emptyHintNoAccount':
+    'Nessun progetto. Usa + Progetto per crearne uno.',
 
   'settings.title': 'Impostazioni',
   'settings.backWorkspace': '← Workspace',

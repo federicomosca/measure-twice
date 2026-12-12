@@ -54,7 +54,7 @@ function resolveTemaId(selection: NavSelection): string | null {
  *   Alt+O is reserved for ordered lists in the note editor;
  *   Alt+1/2/3 headings are handled in the note editor),
  * Alt+Left / Alt+Right nav stack back / forward.
- * New project: sidebar + icon only (no Alt shortcut).
+ * New project: sidebar “+ Project” → dedicated page (no Alt shortcut).
  */
 export function useAppShortcuts({
   enabled,
