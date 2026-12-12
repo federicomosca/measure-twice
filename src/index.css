@@ -3582,13 +3582,15 @@ textarea {
   background: color-mix(in srgb, #8eabc4 15%, var(--paper-2));
 }
 
-.notes-list-item.daily > button {
+.notes-list-item.daily > button,
+.notes-list-item.quick > button {
   border: 1px solid transparent;
 }
 
 .notes-knowledge-badge,
 .notes-question-badge,
-.notes-daily-badge {
+.notes-daily-badge,
+.notes-quick-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -3615,9 +3617,14 @@ textarea {
   color: var(--muted);
 }
 
+.notes-quick-badge {
+  color: var(--muted);
+}
+
 .notes-knowledge-badge .kind-icon,
 .notes-question-badge .kind-icon,
-.notes-daily-badge .kind-icon {
+.notes-daily-badge .kind-icon,
+.notes-quick-badge .kind-icon {
   width: 0.85rem;
   height: 0.85rem;
 }

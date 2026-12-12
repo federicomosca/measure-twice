@@ -159,7 +159,11 @@ function buildHits(
           ? 'Knowledge'
           : note.kind === 'question'
             ? 'Question'
-            : 'Notes',
+            : note.kind === 'daily'
+              ? 'Daily note'
+              : note.kind === 'quick'
+                ? 'Quick note'
+                : 'Notes',
       selection: { kind: 'note', id: note.id },
     })
   }

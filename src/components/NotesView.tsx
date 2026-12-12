@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { baseNoteKindForTitle } from '../db/queries'
 import type { Note } from '../db/types'
 import { formatDateTime } from '../lib/formatDate'
 import {
@@ -65,7 +66,7 @@ function emptyHintForFilter(filter: NotesListFilter): string {
     return 'No knowledge or question notes yet.'
   }
   if (filter === 'neither') {
-    return 'No daily or generic notes yet.'
+    return 'No daily or quick notes yet.'
   }
   return 'No other Notes yet.'
 }
@@ -257,6 +258,7 @@ export function DailyNotesView({
             const isKnowledge = n.kind === 'knowledge'
             const isQuestion = n.kind === 'question'
             const isDaily = n.kind === 'daily'
+            const isQuick = n.kind === 'quick'
             return (
               <li
                 key={n.id}
@@ -267,7 +269,9 @@ export function DailyNotesView({
                       ? 'notes-list-item question'
                       : isDaily
                         ? 'notes-list-item daily'
-                        : undefined
+                        : isQuick
+                          ? 'notes-list-item quick'
+                          : undefined
                 }
               >
                 <button type="button" onClick={() => onOpenPast(n.id)}>
@@ -289,6 +293,11 @@ export function DailyNotesView({
                     <span className="notes-daily-badge" title="Daily note">
                       <IconDailyNote className="kind-icon" />
                       <span>Daily</span>
+                    </span>
+                  ) : isQuick ? (
+                    <span className="notes-quick-badge" title="Quick note">
+                      <IconPage className="kind-icon" />
+                      <span>Quick</span>
                     </span>
                   ) : null}
                 </button>
@@ -344,7 +353,11 @@ export function NoteEditorView({
             }
             aria-pressed={isKnowledge}
             onClick={() =>
-              onChange({ kind: isKnowledge ? 'daily' : 'knowledge' })
+              onChange({
+                kind: isKnowledge
+                  ? baseNoteKindForTitle(note.title)
+                  : 'knowledge',
+              })
             }
           >
             <IconKnowledge className="kind-icon" />
@@ -356,7 +369,11 @@ export function NoteEditorView({
             title={isQuestion ? 'Unmark as question' : 'Mark as question'}
             aria-pressed={isQuestion}
             onClick={() =>
-              onChange({ kind: isQuestion ? 'daily' : 'question' })
+              onChange({
+                kind: isQuestion
+                  ? baseNoteKindForTitle(note.title)
+                  : 'question',
+              })
             }
           >
             <IconQuestion className="kind-icon" />
