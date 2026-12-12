@@ -27,6 +27,11 @@ import {
   type VaultCryptoMeta,
 } from '../lib/vaultCrypto'
 import {
+  defaultWorkspaceEntityConfig,
+  entityConfigFromLegacyProjectConfig,
+  serializeWorkspaceEntityConfig,
+} from '../lib/workspaceEntityConfig'
+import {
   deleteDesktopVault,
   isDesktopApp,
   loadDesktopDbDump,
@@ -184,6 +189,7 @@ function migrateSchema(database: Database): void {
   expandTemaStageAllowThink(database)
   ensureTemaDueAtColumn(database)
   ensureTemaTypeColumn(database)
+  ensureTemaPriorityColumn(database)
   expandItemTypeAllowAnalysis(database)
   try {
     database.run(
@@ -198,6 +204,7 @@ function migrateSchema(database: Database): void {
   migrateProjectTypesAndTemplates(database)
   relaxTemplateDimensionChecks(database)
   ensureWorkspaceSettings(database)
+  ensureWorkspaceEntityConfig(database)
   ensureSalThinkColumn(database)
 }
 
@@ -231,7 +238,8 @@ function ensureWorkspaceSettings(database: Database): void {
         nav_time INTEGER NOT NULL DEFAULT 1,
         nav_learn INTEGER NOT NULL DEFAULT 1,
         nav_accounts INTEGER NOT NULL DEFAULT 1,
-        nav_calendar INTEGER NOT NULL DEFAULT 1
+        nav_calendar INTEGER NOT NULL DEFAULT 1,
+        entity_config_json TEXT NOT NULL DEFAULT ''
       )
     `)
 
@@ -431,10 +439,80 @@ function ensureTemaDueAtColumn(database: Database): void {
   }
 }
 
-/** Optional Tema type (Bug fix / Evo / CR / Analysis / Mixed). */
+/** Optional Tema type (Bug fix / Evo / CR / Analysis; Mixed legacy only). */
 function ensureTemaTypeColumn(database: Database): void {
   if (!tableHasColumn(database, 'temi', 'tema_type')) {
     database.run('ALTER TABLE temi ADD COLUMN tema_type TEXT')
+  }
+}
+
+/** Tema priority (1|2|3) — inherited by new items when workspace enables it. */
+function ensureTemaPriorityColumn(database: Database): void {
+  if (tableHasColumn(database, 'temi', 'priority')) return
+  try {
+    database.run(
+      'ALTER TABLE temi ADD COLUMN priority INTEGER NOT NULL DEFAULT 2',
+    )
+  } catch {
+    /* column already exists */
+  }
+}
+
+/**
+ * Workspace entity_config_json — stages/types/statuses live here (no Templates).
+ * Seeds from software_dev defaults or the workspace default template if present.
+ */
+function ensureWorkspaceEntityConfig(database: Database): void {
+  const FLAG = 'workspace_entity_config_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (!tableHasColumn(database, 'workspace_settings', 'entity_config_json')) {
+      database.run(
+        `ALTER TABLE workspace_settings ADD COLUMN entity_config_json TEXT NOT NULL DEFAULT ''`,
+      )
+    }
+    if (schemaFlagGet(database, FLAG) === '1') return
+
+    let seed = serializeWorkspaceEntityConfig(defaultWorkspaceEntityConfig())
+    try {
+      const row = database.exec(
+        `SELECT default_project_template_id, entity_config_json
+         FROM workspace_settings WHERE id = 1 LIMIT 1`,
+      )
+      if (row.length && row[0]!.values.length) {
+        const vals = row[0]!.values[0]!
+        const existing = String(vals[1] ?? '').trim()
+        if (existing) {
+          schemaFlagSet(database, FLAG, '1')
+          return
+        }
+        const tplId = vals[0] == null ? '' : String(vals[0]).trim()
+        if (tplId) {
+          const safeId = tplId.replace(/'/g, "''")
+          const tpl = database.exec(
+            `SELECT config_json, project_type FROM project_templates
+             WHERE id = '${safeId}' LIMIT 1`,
+          )
+          if (tpl.length && tpl[0]!.values.length) {
+            const cfg = String(tpl[0]!.values[0]![0] ?? '')
+            const typeId = String(tpl[0]!.values[0]![1] ?? 'software_dev')
+            seed = serializeWorkspaceEntityConfig(
+              entityConfigFromLegacyProjectConfig(cfg, typeId),
+            )
+          }
+        }
+      }
+    } catch {
+      /* use defaults */
+    }
+
+    database.run(
+      `UPDATE workspace_settings SET entity_config_json = :cfg WHERE id = 1`,
+      { ':cfg': seed },
+    )
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore */
   }
 }
 

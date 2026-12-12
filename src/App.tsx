@@ -47,8 +47,8 @@ import { SettingsView } from './components/SettingsView'
 import { HomeView } from './components/HomeView'
 import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
-import { TemplatesView } from './components/TemplatesView'
 import { WorkspaceSettingsView } from './components/WorkspaceSettingsView'
+import { parseWorkspaceEntityConfig } from './lib/workspaceEntityConfig'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemListSortControls } from './components/ItemListSortControls'
@@ -141,9 +141,6 @@ import {
   getLesson,
   getNote,
   getOrCreateTodaySal,
-  applyProjectTemplate,
-  createProjectTemplate,
-  deleteProjectTemplate,
   getProject,
   getProjectConfig,
   getSal,
@@ -151,8 +148,7 @@ import {
   getTodayOfficeDay,
   getWorkspaceSettings,
   listLessons,
-  listProjectTemplates,
-  listProjectTypeDefs,
+  updateWorkspaceEntityConfig,
   isCalendarDailyNoteTitle,
   listPastDailyNotes,
   listTemiForProject,
@@ -170,7 +166,6 @@ import {
   moveProject,
   moveTema,
   repairImportedAccounts,
-  updateProjectTemplate,
   setProjectArchived,
   setProjectHot,
   updateAccount,
@@ -468,15 +463,13 @@ export default function App() {
           setUnlockError(null)
           return
         }
-        // Stay on Workspaces / settings / Templates when switching from those pages.
+        // Stay on Workspaces / workspace settings when switching from those pages.
         const stayOnWorkspaces =
           selectionRef.current.kind === 'workspaces'
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : selectionRef.current.kind === 'templates'
-                ? ({ kind: 'templates' } as const)
-                : undefined
+              : undefined
         reloadWorkspaceUi(id, stayOnWorkspaces)
         setLocked(false)
         setReady(true)
@@ -600,9 +593,7 @@ const handleRenameWorkspace = useCallback(
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : selectionRef.current.kind === 'templates'
-                ? ({ kind: 'templates' } as const)
-                : undefined
+              : undefined
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
           // Switch away before wiping the active vault.
@@ -1468,50 +1459,6 @@ const handleRenameWorkspace = useCallback(
           />
         )}
 
-        {selection.kind === 'templates' && (
-          <TemplatesView
-            key={activeWorkspaceId}
-            workspaceName={getActiveWorkspace().name}
-            settings={workspaceSettings}
-            projectTemplates={listProjectTemplates()}
-            typeDefs={listProjectTypeDefs()}
-            busy={workspaceBusy}
-            onChangeSettings={applyWorkspaceSettingsPatch}
-            onCreateTemplate={() => {
-              const tpl = createProjectTemplate({ name: 'New template' })
-              refresh()
-              showFlash('Template created')
-              return tpl
-            }}
-            onUpdateTemplate={(id, patch) => {
-              try {
-                updateProjectTemplate(id, patch)
-                refresh()
-              } catch (err) {
-                showFlash(
-                  err instanceof Error ? err.message : 'Could not update template',
-                )
-              }
-            }}
-            onDeleteTemplate={(id) => {
-              try {
-                deleteProjectTemplate(id)
-                refresh()
-                showFlash('Template deleted')
-              } catch (err) {
-                showFlash(
-                  err instanceof Error ? err.message : 'Could not delete template',
-                )
-              }
-            }}
-            backLabel={historyBackLabel ?? tr('nav.home')}
-            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
-            onOpenWorkspaceSettings={() =>
-              navigate({ kind: 'workspace-settings' })
-            }
-          />
-        )}
-
         {selection.kind === 'workspace-settings' && (
           <WorkspaceSettingsView
             key={activeWorkspaceId}
@@ -1519,6 +1466,19 @@ const handleRenameWorkspace = useCallback(
             settings={workspaceSettings}
             busy={workspaceBusy}
             onChange={applyWorkspaceSettingsPatch}
+            onChangeEntityConfig={(patch) => {
+              try {
+                updateWorkspaceEntityConfig(patch)
+                setWorkspaceSettings(getWorkspaceSettings())
+                refresh()
+              } catch (err) {
+                showFlash(
+                  err instanceof Error
+                    ? err.message
+                    : 'Could not update entity config',
+                )
+              }
+            }}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onExport={() => {
@@ -1529,7 +1489,6 @@ const handleRenameWorkspace = useCallback(
               openImportPicker()
             }}
             onOpenWorkspaces={() => navigate({ kind: 'workspaces' })}
-            onOpenTemplates={() => navigate({ kind: 'templates' })}
           />
         )}
 
@@ -1736,18 +1695,16 @@ const handleRenameWorkspace = useCallback(
           <NewProjectView
             key={`${selection.accountId ?? ''}:${accountsEnabled ? 'a' : 'n'}`}
             accounts={tree}
-            typeDefs={listProjectTypeDefs()}
             accountsEnabled={accountsEnabled}
             initialAccountId={
               accountsEnabled ? selection.accountId ?? '' : ''
             }
             onBack={() => goBack(() => replaceNav({ kind: 'projects' }))}
             backLabel={historyBackLabel ?? tr('nav.projects')}
-            onCreate={({ name, accountId, projectType }) => {
+            onCreate={({ name, accountId }) => {
               const prj = createProject({
                 account_id: accountsEnabled ? accountId : null,
                 name,
-                project_type: projectType,
               })
               refresh()
               if (loadOpenOnCreatePref()) {
@@ -1989,12 +1946,6 @@ const handleRenameWorkspace = useCallback(
               showFlash(next ? 'Marked Hot' : 'Unmarked Hot')
             }}
             projectConfig={getProjectConfig(projectBundle.project)}
-            templates={listProjectTemplates()}
-            onApplyTemplate={(templateId) => {
-              applyProjectTemplate(projectBundle.project.id, templateId)
-              refresh()
-              showFlash('Template applied')
-            }}
             onNameChange={(name) => {
               updateProject(projectBundle.project.id, { name })
               refresh()
@@ -2125,40 +2076,45 @@ const handleRenameWorkspace = useCallback(
                 />
               </>
             ) : null}
-            <div className="prop-row tema-due-row">
-              <div className="prop-key">due</div>
-              <div className="prop-val">
-                <input
-                  type="date"
-                  value={selectedTema.due_at ?? ''}
-                  aria-label="Due date"
-                  onChange={(e) => {
-                    updateTema(selectedTema.id, {
-                      due_at: e.target.value || null,
-                    })
-                    refresh()
-                  }}
-                />
-                {selectedTema.due_at ? (
-                  <button
-                    type="button"
-                    className="linkish tema-due-clear"
-                    onClick={() => {
-                      updateTema(selectedTema.id, { due_at: null })
-                      refresh()
-                    }}
-                  >
-                    Clear
-                  </button>
-                ) : null}
-              </div>
-            </div>
             {(() => {
               const temaCfg = getProjectConfig(projectBundle.project)
+              const entity = parseWorkspaceEntityConfig(
+                workspaceSettings.entity_config_json,
+              )
               const stageOpts = temaCfg.stages
-              const typeOpts = temaCfg.item_types
+              const typeOpts = temaCfg.item_types.filter((t) => t.id !== 'mixed')
               return (
                 <>
+                  {entity.tema_due_dates ? (
+                    <div className="prop-row tema-due-row">
+                      <div className="prop-key">due</div>
+                      <div className="prop-val">
+                        <input
+                          type="date"
+                          value={selectedTema.due_at ?? ''}
+                          aria-label="Due date"
+                          onChange={(e) => {
+                            updateTema(selectedTema.id, {
+                              due_at: e.target.value || null,
+                            })
+                            refresh()
+                          }}
+                        />
+                        {selectedTema.due_at ? (
+                          <button
+                            type="button"
+                            className="linkish tema-due-clear"
+                            onClick={() => {
+                              updateTema(selectedTema.id, { due_at: null })
+                              refresh()
+                            }}
+                          >
+                            Clear
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
                   <div
                     className="prop-row tema-stage-row"
                     role="group"
@@ -2219,23 +2175,31 @@ const handleRenameWorkspace = useCallback(
                             {optionLabel(t, t.id)}
                           </label>
                         ))}
-                        <label className="check item-type-option">
-                          <input
-                            type="checkbox"
-                            checked={selectedTema.tema_type === 'mixed'}
-                            onChange={() => {
-                              updateTema(selectedTema.id, {
-                                tema_type:
-                                  selectedTema.tema_type === 'mixed'
-                                    ? null
-                                    : 'mixed',
-                              })
-                              refresh()
-                            }}
-                          />
-                          <TemaTypeIcon type="mixed" />
-                          Mixed
-                        </label>
+                      </div>
+                    </div>
+                  ) : null}
+                  {entity.tema_priority ? (
+                    <div
+                      className="prop-row tema-priority-row"
+                      role="group"
+                      aria-label="Priority"
+                    >
+                      <div className="prop-key">priority</div>
+                      <div className="prop-val">
+                        {([1, 2, 3] as const).map((p) => (
+                          <label key={p} className="check">
+                            <input
+                              type="radio"
+                              name={`tema-priority-${selectedTema.id}`}
+                              checked={selectedTema.priority === p}
+                              onChange={() => {
+                                updateTema(selectedTema.id, { priority: p })
+                                refresh()
+                              }}
+                            />
+                            {p === 1 ? 'High' : p === 2 ? 'Normal' : 'Low'}
+                          </label>
+                        ))}
                       </div>
                     </div>
                   ) : null}

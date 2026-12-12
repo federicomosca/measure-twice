@@ -91,8 +91,8 @@ const SHORTCUTS: Array<{
 ]
 
 /**
- * Home — logo destination: feature overview, link to Updates, shortcuts.
- * Primary tools live in the sidebar 3×3 grid (not duplicated here).
+ * Home — logo destination: feature overview, link to Updates, keyboard shortcuts.
+ * Primary tools live in the sidebar 3×3 Home shortcuts grid (not duplicated here).
  * Full updates history lives on the dedicated Updates page.
  */
 export function HomeView({

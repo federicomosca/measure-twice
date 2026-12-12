@@ -1,8 +1,18 @@
+import { useMemo } from 'react'
 import type { WorkspaceSettings } from '../db/types'
+import {
+  optionLabel,
+  type LabeledOption,
+} from '../lib/projectConfig'
+import {
+  parseWorkspaceEntityConfig,
+  type WorkspaceEntityConfig,
+} from '../lib/workspaceEntityConfig'
 import { useI18n } from '../hooks/useI18n'
 import {
   IconExport,
   IconImport,
+  IconPlus,
   IconWorkspace,
 } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
@@ -13,31 +23,125 @@ type Props = {
   settings: WorkspaceSettings
   busy?: boolean
   onChange: (patch: Partial<WorkspaceSettings>) => void
+  onChangeEntityConfig: (patch: Partial<WorkspaceEntityConfig>) => void
   onBack: () => void
   backLabel?: string
   onExport?: () => void
   onImport?: () => void
   onOpenWorkspaces?: () => void
-  onOpenTemplates?: () => void
+}
+
+function newOptionId(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`
+}
+
+function OptionListEditor({
+  title,
+  options,
+  onChange,
+  idPrefix,
+  disabled,
+}: {
+  title: string
+  options: LabeledOption[]
+  onChange: (next: LabeledOption[]) => void
+  idPrefix: string
+  disabled?: boolean
+}) {
+  return (
+    <div className="project-config-list">
+      <div className="project-config-list-head">
+        <strong>{title}</strong>
+        <button
+          type="button"
+          className="ghost add-action"
+          disabled={disabled}
+          onClick={() =>
+            onChange([
+              ...options,
+              {
+                id: newOptionId(idPrefix),
+                label_en: 'New',
+                label_it: 'New',
+              },
+            ])
+          }
+        >
+          <IconPlus className="kind-icon" />
+          Add
+        </button>
+      </div>
+      <ul className="project-config-options">
+        {options.map((opt, index) => (
+          <li key={`${opt.id}-${index}`}>
+            <input
+              className="project-config-id"
+              value={opt.id}
+              disabled={disabled}
+              aria-label={`${title} id`}
+              onChange={(e) => {
+                const id = e.target.value.trim().replace(/\s+/g, '_')
+                onChange(
+                  options.map((o, i) =>
+                    i === index ? { ...o, id: id || o.id } : o,
+                  ),
+                )
+              }}
+            />
+            <input
+              value={optionLabel(opt)}
+              disabled={disabled}
+              aria-label={`${title} label`}
+              onChange={(e) => {
+                const label = e.target.value
+                onChange(
+                  options.map((o, i) =>
+                    i === index
+                      ? { ...o, label_it: label, label_en: label }
+                      : o,
+                  ),
+                )
+              }}
+            />
+            <button
+              type="button"
+              className="ghost danger"
+              disabled={disabled}
+              aria-label={`Remove ${optionLabel(opt)}`}
+              onClick={() =>
+                onChange(options.filter((_, i) => i !== index))
+              }
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 /**
- * Settings for the active vault only (time track, accounts, nav, export/import).
- * Templates live on the dedicated Templates page.
+ * Settings for the active vault — features, nav, and entity config
+ * (Project / Tema / Item). No Templates model.
  */
 export function WorkspaceSettingsView({
   workspaceName,
   settings,
   busy = false,
   onChange,
+  onChangeEntityConfig,
   onBack,
   backLabel = 'Home',
   onExport,
   onImport,
   onOpenWorkspaces,
-  onOpenTemplates,
 }: Props) {
   const { t } = useI18n()
+  const entity = useMemo(
+    () => parseWorkspaceEntityConfig(settings.entity_config_json),
+    [settings.entity_config_json],
+  )
 
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
@@ -51,13 +155,6 @@ export function WorkspaceSettingsView({
           />
           <h1>{t('workspaces.settings')}</h1>
         </div>
-        {onOpenTemplates ? (
-          <div className="pane-actions">
-            <button type="button" className="ghost" onClick={onOpenTemplates}>
-              {t('nav.templates')}
-            </button>
-          </div>
-        ) : null}
       </header>
 
       <p className="muted small workspaces-lead">
@@ -148,6 +245,73 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
+
+        <h3 className="workspaces-settings-sub">Project</h3>
+        <p className="muted small">
+          Projects have no Type / Templates section. Stages and types are
+          configured under Tema; statuses under Item.
+        </p>
+
+        <h3 className="workspaces-settings-sub">Tema</h3>
+        <p className="muted small">
+          Stages, types, due dates, and priority for Temi. Mixed type is not
+          offered.
+        </p>
+        <SettingsChipGroup
+          label="Due dates"
+          value={entity.tema_due_dates}
+          disabled={busy}
+          onChange={(on) => onChangeEntityConfig({ tema_due_dates: on })}
+          options={
+            [
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
+            ] as const
+          }
+        />
+        <SettingsChipGroup
+          label="Priority"
+          value={entity.tema_priority}
+          disabled={busy}
+          onChange={(on) => onChangeEntityConfig({ tema_priority: on })}
+          options={
+            [
+              { value: true, label: t('common.on') },
+              { value: false, label: t('common.off') },
+            ] as const
+          }
+        />
+        <OptionListEditor
+          title="Stages"
+          idPrefix="stage"
+          options={entity.stages}
+          disabled={busy}
+          onChange={(stages) => onChangeEntityConfig({ stages })}
+        />
+        <OptionListEditor
+          title="Types"
+          idPrefix="type"
+          options={entity.item_types}
+          disabled={busy}
+          onChange={(item_types) =>
+            onChangeEntityConfig({
+              item_types: item_types.filter((x) => x.id !== 'mixed'),
+            })
+          }
+        />
+
+        <h3 className="workspaces-settings-sub">Item</h3>
+        <p className="muted small">
+          Status list for items. Type is inherited from Tema; priority is
+          inherited from Tema when Tema priority is on, and stays editable.
+        </p>
+        <OptionListEditor
+          title="Statuses"
+          idPrefix="status"
+          options={entity.statuses}
+          disabled={busy}
+          onChange={(statuses) => onChangeEntityConfig({ statuses })}
+        />
 
         <h3 className="workspaces-settings-sub">{t('nav.importExport')}</h3>
         <p className="muted small">{t('workspaces.importExportHint')}</p>

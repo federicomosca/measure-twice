@@ -3,7 +3,6 @@ import type {
   Account,
   Item,
   Project,
-  ProjectTemplate,
   Tema,
 } from '../db/types'
 import {
@@ -27,7 +26,6 @@ import { EntityLinksSection } from './EntityLinksSection'
 import { ItemListSortControls } from './ItemListSortControls'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
-import { ProjectConfigPanel } from './ProjectConfigPanel'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { ProjectDocumentsSection } from './ProjectDocumentsSection'
 import { StatusMark } from './StatusMark'
@@ -54,8 +52,6 @@ type Props = {
   onUnarchive?: () => void
   onToggleHot?: () => void
   projectConfig: ProjectConfig
-  templates: ProjectTemplate[]
-  onApplyTemplate: (templateId: string) => void
   onNameChange: (name: string) => void
   onNotesChange: (summary: string) => void
   onStartDateChange: (startDate: string) => void
@@ -96,8 +92,6 @@ export function ProjectView({
   onUnarchive,
   onToggleHot,
   projectConfig,
-  templates,
-  onApplyTemplate,
   onNameChange,
   onNotesChange,
   onStartDateChange,
@@ -243,12 +237,6 @@ export function ProjectView({
           </span>
         ) : null}
       </div>
-
-      <ProjectConfigPanel
-        project={project}
-        templates={templates}
-        onApplyTemplate={onApplyTemplate}
-      />
 
       <EntityLinksSection
         ownerKind="project"

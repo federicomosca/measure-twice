@@ -23,7 +23,8 @@ export type BuiltinItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'
 export type ItemType = BuiltinItemType | (string & {})
 
 /**
- * Tema work kind — same set as Item, plus Mixed when child item types diverge.
+ * Tema work kind — same set as Item.
+ * Legacy dumps may still contain `mixed`; UI no longer offers it.
  * null = unset (optional).
  */
 export type TemaType = ItemType | 'mixed'
@@ -142,16 +143,20 @@ export type ProjectTemplate = {
 /**
  * Per-vault workspace settings (single row).
  * Core nav (SAL, Pickup, Notes) is always on; additional nav is toggled here.
+ * Entity stages/types/statuses live in entity_config_json (no Templates model).
  */
 export type WorkspaceSettings = {
   show_time_tracking: boolean
   accounts_enabled: boolean
+  /** @deprecated Templates removed — kept for dump compat; ignored by UI. */
   default_project_template_id: string | null
   nav_pipeline: boolean
   nav_time: boolean
   nav_learn: boolean
   nav_accounts: boolean
   nav_calendar: boolean
+  /** Workspace Project / Tema / Item entity config JSON. */
+  entity_config_json: string
 }
 
 export type Sal = {
@@ -218,10 +223,12 @@ export type Tema = {
   /** null = unset; drives Pipeline when stage is a builtin Think/DEV/UAT id. */
   stage: TemaStage | null
   /**
-   * null = unset; item type id or mixed.
-   * Non-mixed types default new child items; divergence → mixed.
+   * null = unset; item type id.
+   * Non-mixed types default new child items (no auto-Mixed).
    */
   tema_type: TemaType | null
+  /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
+  priority: ItemPriority
   /** Local calendar day YYYY-MM-DD when set; shown on Calendar. */
   due_at: string | null
   created_at: string
@@ -288,8 +295,6 @@ export type NavSelection =
   | { kind: 'settings' }
   /** Settings for the active workspace vault (not app Settings). */
   | { kind: 'workspace-settings' }
-  /** Project templates editor (opened from brand Templates button). */
-  | { kind: 'templates' }
   | { kind: 'workspaces' }
   | { kind: 'notes' }
   | { kind: 'note'; id: string }
