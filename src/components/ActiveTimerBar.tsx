@@ -18,6 +18,7 @@ import {
 } from '../lib/timerSession'
 import { signalTimerActivity } from '../lib/idleTrackingNudge'
 import { syncTimerTaskbarOverlay } from '../lib/timerOverlay'
+import { IconPause, IconTracking } from './KindIcons'
 
 type Props = {
   onOpenItem?: (itemId: string) => void
@@ -204,6 +205,7 @@ export function ActiveTimerBar({ onOpenItem, onOpenTema, onChanged }: Props) {
             onClick={handlePause}
             title="Pause timer"
           >
+            <IconPause className="kind-icon" />
             Pause
           </button>
         ) : null}
@@ -214,6 +216,7 @@ export function ActiveTimerBar({ onOpenItem, onOpenTema, onChanged }: Props) {
             onClick={handleResume}
             title="Resume timer"
           >
+            <IconTracking className="kind-icon" />
             Resume
           </button>
         ) : null}

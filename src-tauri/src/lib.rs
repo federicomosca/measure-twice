@@ -413,7 +413,7 @@ fn quit_app(app: AppHandle) -> Result<(), String> {
 }
 
 /// Windows taskbar overlay for timer state. Other platforms / missing window: no-op.
-/// Icons: red disc while recording/running; orange disc (pause bars) while paused.
+/// Icons: red circle+play while recording/running; orange circle+pause bars while paused.
 #[tauri::command]
 fn set_timer_taskbar_overlay(app: AppHandle, state: String) -> Result<(), String> {
     let Some(window) = app.get_webview_window("main") else {
