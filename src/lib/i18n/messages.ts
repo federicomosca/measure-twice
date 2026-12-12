@@ -19,6 +19,7 @@ const EN = {
   'nav.sal': 'SAL',
   'nav.accounts': 'Accounts',
   'nav.account': 'Account',
+  'nav.projects': 'Projects',
   'nav.archive': 'Archive',
   'nav.project': 'Project',
   'nav.tema': 'Tema',
@@ -54,6 +55,8 @@ const EN = {
   'project.create': 'Create project',
   'project.add': 'Project',
   'project.sidebarLabel': 'Projects',
+  'projects.empty': 'No projects yet. Create one with + Project.',
+  'projects.noAccount': 'No account',
   'project.emptyHint': 'No projects yet. Use + Project to create one.',
   'project.emptyHintNoAccount': 'No projects yet. Use + Project to create one.',
 
@@ -170,7 +173,7 @@ const EN = {
     'Off = solo projects (no Account required). Hides Account nav and account fields.',
   'workspaces.navAdditional': 'Additional navigation',
   'workspaces.navAdditionalHint':
-    'Core nav is always on: SAL, Pickup, Notes. Toggle the rest per workspace.',
+    'Core nav is always on: SAL, Pickup, Notes, Projects. Toggle the rest per workspace.',
   'workspaces.nav.pipeline': 'Pipeline',
   'workspaces.nav.time': 'Time',
   'workspaces.nav.learn': 'Learn',
@@ -194,6 +197,7 @@ const IT: Record<MessageKey, string> = {
   'nav.sal': 'SAL',
   'nav.accounts': 'Account',
   'nav.account': 'Account',
+  'nav.projects': 'Progetti',
   'nav.archive': 'Archivio',
   'nav.project': 'Progetto',
   'nav.tema': 'Tema',
@@ -227,6 +231,8 @@ const IT: Record<MessageKey, string> = {
   'project.create': 'Crea progetto',
   'project.add': 'Progetto',
   'project.sidebarLabel': 'Progetti',
+  'projects.empty': 'Nessun progetto. Creane uno con + Progetto.',
+  'projects.noAccount': 'Nessun account',
   'project.emptyHint':
     'Nessun progetto. Usa + Progetto per crearne uno.',
   'project.emptyHintNoAccount':
@@ -341,7 +347,7 @@ const IT: Record<MessageKey, string> = {
     'Off = progetti solo (niente Account obbligatorio). Nasconde nav Account e i campi account.',
   'workspaces.navAdditional': 'Navigazione aggiuntiva',
   'workspaces.navAdditionalHint':
-    'La nav core è sempre attiva: SAL, Pickup, Note. Attiva/disattiva il resto per workspace.',
+    'La nav core è sempre attiva: SAL, Pickup, Note, Progetti. Attiva/disattiva il resto per workspace.',
   'workspaces.nav.pipeline': 'Pipeline',
   'workspaces.nav.time': 'Tempo',
   'workspaces.nav.learn': 'Learn',
@@ -382,6 +388,8 @@ export function defaultPageLabel(
       return translate(lang, 'nav.calendar')
     case 'accounts':
       return translate(lang, 'nav.accounts')
+    case 'projects':
+      return translate(lang, 'nav.projects')
     case 'workspaces':
       return translate(lang, 'nav.workspaces')
     case 'settings':
@@ -395,6 +403,7 @@ export const DEFAULT_PAGE_OPTIONS: DefaultPageKind[] = [
   'pipeline',
   'sals',
   'notes',
+  'projects',
   'timeline',
   'lessons',
   'calendar',

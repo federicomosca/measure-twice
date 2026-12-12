@@ -30,6 +30,7 @@ import {
   IconPenLine,
   IconPipeline,
   IconProject,
+  IconProjects,
   IconQuickItems,
   IconSal,
   IconCollapse,
@@ -553,6 +554,7 @@ export function Sidebar({
       kind === 'lessons' ||
       kind === 'sals' ||
       kind === 'accounts' ||
+      kind === 'projects' ||
       kind === 'archive' ||
       kind === 'new-project'
     ) {
@@ -705,6 +707,21 @@ export function Sidebar({
         >
           <IconPenLine />
         </button>
+        <button
+          type="button"
+          className={`side-icon-btn ${
+            selection.kind === 'projects' ||
+            selection.kind === 'project' ||
+            selection.kind === 'new-project'
+              ? 'active'
+              : ''
+          }`}
+          onClick={() => onSelect({ kind: 'projects' })}
+          title={t('nav.projects')}
+          aria-label={t('nav.projects')}
+        >
+          <IconProjects />
+        </button>
         {/* Additional — per-workspace toggles */}
         {workspaceSettings.nav_pipeline ? (
           <button
@@ -790,7 +807,16 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-toolbar">
-        <span className="sidebar-label">{t('project.sidebarLabel')}</span>
+        <button
+          type="button"
+          className={`sidebar-label sidebar-label-btn${
+            selection.kind === 'projects' ? ' active' : ''
+          }`}
+          onClick={() => onSelect({ kind: 'projects' })}
+          title={t('nav.projects')}
+        >
+          {t('project.sidebarLabel')}
+        </button>
         <div className="toolbar-actions">
           <button
             type="button"

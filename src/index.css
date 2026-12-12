@@ -1200,6 +1200,25 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   color: var(--sidebar-muted);
 }
 
+.sidebar-label-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0.1rem 0.15rem;
+  margin: 0;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+
+.sidebar-label-btn:hover,
+.sidebar-label-btn.active {
+  color: var(--sidebar-text);
+}
+
 .sidebar .ghost {
   color: var(--sidebar-text);
   min-width: 1.4rem;
@@ -2977,6 +2996,74 @@ h2 {
   align-items: center;
   gap: 0.28rem;
   font-variant-numeric: tabular-nums;
+}
+
+.projects-list-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.projects-list-row .projects-tile-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.projects-tile-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.projects-tile-meta {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.projects-tile-hot {
+  display: inline-flex;
+  align-items: center;
+  color: var(--priority, #c44);
+}
+
+.projects-tile-hot .kind-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: inherit;
+}
+
+.projects-tile-time {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.projects-tile-clock {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--muted);
+  opacity: 0.9;
 }
 
 .archive-tile-clock {

@@ -11,6 +11,7 @@ export type DefaultPageKind =
   | 'lessons'
   | 'calendar'
   | 'accounts'
+  | 'projects'
   | 'workspaces'
   | 'settings'
 
@@ -26,6 +27,7 @@ const ALLOWED = new Set<DefaultPageKind>([
   'lessons',
   'calendar',
   'accounts',
+  'projects',
   'workspaces',
   'settings',
 ])
