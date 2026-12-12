@@ -108,6 +108,12 @@ const EN = {
   'settings.updates': 'Updates',
   'settings.data': 'Data',
   'settings.encrypt': 'Encrypt data',
+  'settings.exportAll': 'Export all workspaces…',
+  'settings.exportAllBusy': 'Exporting…',
+  'settings.exportAllHint':
+    'Download a .b64 (or encrypted) dump for every vault — USB / backup. Per-workspace import/export lives in Workspace settings.',
+  'settings.exportAllDone': 'Exported {n} workspace dump(s).',
+  'settings.exportAllEmpty': 'No workspace dumps found to export.',
 
   // Office arrival
   'officeArrival.title': 'Office arrival',
@@ -146,7 +152,7 @@ const EN = {
     'Daily and free notes (knowledge / question flags), Learn copies from knowledge notes or items, and Tema due dates.',
   'home.feature.workspaces.title': 'Workspaces & vault',
   'home.feature.workspaces.body':
-    'Local-only data. Manage vaults on the Workspaces page (sidebar grid); export/import a .b64 dump for USB moves. Optional encryption on Workspaces.',
+    'Local-only data. Manage vaults from Workspace settings (albums icon next to app Settings); export/import a .b64 dump there. Optional encryption per vault. App Settings can export all workspaces.',
 
   // Time tracker
   'timeTracker.title': 'Time tracker',
@@ -174,12 +180,26 @@ const EN = {
     'Off = solo projects (no Account required). Hides Account nav and account fields.',
   'workspaces.navAdditional': 'Additional navigation',
   'workspaces.navAdditionalHint':
-    'Core nav is always on: SAL, Pickup, Notes, Projects. Toggle the rest per workspace.',
+    'Core nav is always on: Home, Projects, SAL, Notes, Pickup. Toggle the rest per workspace.',
   'workspaces.nav.pipeline': 'Pipeline',
   'workspaces.nav.time': 'Time',
   'workspaces.nav.learn': 'Learn',
   'workspaces.nav.accounts': 'Account',
   'workspaces.nav.calendar': 'Calendar',
+  'workspaces.createTitle': 'New workspace',
+  'workspaces.createName': 'Workspace name',
+  'workspaces.createPlaceholder': 'e.g. Personal',
+  'workspaces.createConfirm': 'Create',
+  'workspaces.createImport': 'Import…',
+  'workspaces.createNavHint':
+    'Additional nav buttons start off. Turn on only what you need.',
+  'workspaces.importExportHint':
+    'Export or import this vault as a .b64 dump (encrypted when Encrypt data is on).',
+  'workspaces.export': 'Export',
+  'workspaces.import': 'Import',
+  'workspaces.manageVaults': 'Manage vaults…',
+  'workspaces.manageVaultsHint':
+    'Switch, rename, delete, or encrypt vaults on the Workspaces page.',
   'nav.workspacePick': 'Switch workspace',
   'nav.workspaceSettings': 'Workspace settings',
   'nav.workspaceAdd': '+ New workspace',
@@ -288,6 +308,12 @@ const IT: Record<MessageKey, string> = {
   'settings.updates': 'Aggiornamenti',
   'settings.data': 'Dati',
   'settings.encrypt': 'Cifra i dati',
+  'settings.exportAll': 'Esporta tutti i workspace…',
+  'settings.exportAllBusy': 'Esportazione…',
+  'settings.exportAllHint':
+    'Scarica un dump .b64 (o cifrato) per ogni vault — USB / backup. Import/export del singolo vault sta in Impostazioni workspace.',
+  'settings.exportAllDone': 'Esportati {n} dump di workspace.',
+  'settings.exportAllEmpty': 'Nessun dump di workspace da esportare.',
 
   'officeArrival.title': 'Ingresso ufficio',
   'officeArrival.lead':
@@ -325,7 +351,7 @@ const IT: Record<MessageKey, string> = {
     'Note giornaliere e libere (flag knowledge / question), copie Learn da note knowledge o item, e due date dei Temi.',
   'home.feature.workspaces.title': 'Workspace e vault',
   'home.feature.workspaces.body':
-    'Dati solo locali. Gestisci i vault dalla pagina Workspace (griglia sidebar); export/import .b64 per spostamenti USB. Cifratura opzionale.',
+    'Dati solo locali. Gestisci i vault dalle Impostazioni workspace (icona albums accanto a Impostazioni); export/import .b64 lì. Cifratura opzionale per vault. Da Impostazioni app puoi esportare tutti i workspace.',
 
   'timeTracker.title': 'Time tracker',
   'timeTracker.tracked': 'Tempo tracciato',
@@ -351,12 +377,26 @@ const IT: Record<MessageKey, string> = {
     'Off = progetti solo (niente Account obbligatorio). Nasconde nav Account e i campi account.',
   'workspaces.navAdditional': 'Navigazione aggiuntiva',
   'workspaces.navAdditionalHint':
-    'La nav core è sempre attiva: SAL, Pickup, Note, Progetti. Attiva/disattiva il resto per workspace.',
+    'La nav core è sempre attiva: Home, Progetti, SAL, Note, Pickup. Attiva/disattiva il resto per workspace.',
   'workspaces.nav.pipeline': 'Pipeline',
   'workspaces.nav.time': 'Tempo',
   'workspaces.nav.learn': 'Learn',
   'workspaces.nav.accounts': 'Account',
   'workspaces.nav.calendar': 'Calendario',
+  'workspaces.createTitle': 'Nuovo workspace',
+  'workspaces.createName': 'Nome workspace',
+  'workspaces.createPlaceholder': 'es. Personale',
+  'workspaces.createConfirm': 'Crea',
+  'workspaces.createImport': 'Importa…',
+  'workspaces.createNavHint':
+    'I pulsanti nav aggiuntivi partono disattivati. Accendi solo quelli che ti servono.',
+  'workspaces.importExportHint':
+    'Esporta o importa questo vault come dump .b64 (cifrato se Cifra i dati è attivo).',
+  'workspaces.export': 'Esporta',
+  'workspaces.import': 'Importa',
+  'workspaces.manageVaults': 'Gestisci vault…',
+  'workspaces.manageVaultsHint':
+    'Cambia, rinomina, elimina o cifra i vault dalla pagina Workspace.',
   'nav.workspacePick': 'Cambia workspace',
   'nav.workspaceSettings': 'Impostazioni workspace',
   'nav.workspaceAdd': '+ Nuovo workspace',

@@ -32,8 +32,8 @@ type Props = {
 
 /**
  * Dedicated Workspaces page — switch / create / rename / delete vaults,
- * plus Encrypt data for the active workspace. Export/Import stays on the
- * sidebar Import / Export control.
+ * plus Encrypt data for the active workspace. Export/Import lives in
+ * Workspace settings (also linked from this page when provided).
  */
 export function WorkspacesView({
   workspaces,
@@ -156,7 +156,7 @@ export function WorkspacesView({
                 ).
               </>
             ) : (
-              ' (sidebar Import / Export).'
+              ` (${t('workspaces.settings')}).`
             )}
           </>
         ) : (
@@ -177,7 +177,7 @@ export function WorkspacesView({
                 ).
               </>
             ) : (
-              '.'
+              ` (${t('workspaces.settings')}).`
             )}
           </>
         )}
