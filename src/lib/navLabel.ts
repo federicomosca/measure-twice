@@ -13,6 +13,9 @@ import { getLanguage, t } from './i18n'
 /** Stable key for equality / history dedupe. */
 export function navKey(sel: NavSelection): string {
   if ('id' in sel) return `${sel.kind}:${sel.id}`
+  if (sel.kind === 'new-project') {
+    return sel.accountId ? `new-project:${sel.accountId}` : 'new-project'
+  }
   return sel.kind
 }
 
@@ -56,6 +59,8 @@ export function navTitle(sel: NavSelection): string {
       return getAccount(sel.id)?.name || t('nav.account', lang)
     case 'archive':
       return t('nav.archive', lang)
+    case 'new-project':
+      return t('project.new', lang)
     case 'project':
       return getProject(sel.id)?.name || t('nav.project', lang)
     case 'tema':
