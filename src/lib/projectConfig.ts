@@ -61,8 +61,8 @@ const SOFTWARE_ITEM_TYPES: LabeledOption[] = [
 const DEFAULT_STATUSES: LabeledOption[] = [
   { id: 'todo', label_en: 'To do', label_it: 'To do' },
   { id: 'in_progress', label_en: 'In progress', label_it: 'In progress' },
-  { id: 'done', label_en: 'Done', label_it: 'Done' },
   { id: 'suspended', label_en: 'Suspended', label_it: 'Suspended' },
+  { id: 'done', label_en: 'Done', label_it: 'Done' },
 ]
 
 const SUPPORT_STATUSES: LabeledOption[] = [

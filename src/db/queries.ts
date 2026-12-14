@@ -7,7 +7,13 @@ import {
 import { getDatabase, persistDatabase } from './client'
 import { parseCrmArtifact } from '../lib/crmArtifact'
 import { intToPriority, priorityToInt } from '../lib/itemPriority'
-import { ITEM_LIST_ORDER_SQL, sortItems, stageSortKey } from '../lib/itemSort'
+import {
+  compareTemi,
+  ITEM_LIST_ORDER_SQL,
+  sortItems,
+  sortTemi,
+  sortTemiInProject,
+} from '../lib/itemSort'
 import {
   defaultItemTypeForTema,
   parseItemType,
@@ -257,13 +263,15 @@ function nestProject(
   const projectTemi = temi.filter((t) => t.project_id === project.id)
   return {
     ...project,
-    temi: projectTemi.map((tema) => ({
-      ...tema,
-      items: sortItems(
-        items.filter((i) => i.tema_id === tema.id),
-        () => tema.stage,
-      ),
-    })),
+    temi: sortTemiInProject(
+      projectTemi.map((tema) => ({
+        ...tema,
+        items: sortItems(
+          items.filter((i) => i.tema_id === tema.id),
+          () => tema.stage,
+        ),
+      })),
+    ),
     looseItems: sortItems(
       items.filter((i) => i.project_id === project.id && i.tema_id == null),
     ),
@@ -402,10 +410,12 @@ export function getItem(id: string): Item | null {
 }
 
 export function listTemiForProject(projectId: string): Tema[] {
-  return allRows(
-    `SELECT * FROM temi WHERE project_id = :pid ORDER BY created_at DESC`,
-    { ':pid': projectId },
-  ).map(mapTema)
+  return sortTemi(
+    allRows(
+      `SELECT * FROM temi WHERE project_id = :pid ORDER BY created_at DESC`,
+      { ':pid': projectId },
+    ).map(mapTema),
+  )
 }
 
 export function listItemsForProject(projectId: string): Item[] {
@@ -1632,6 +1642,8 @@ export type SchematicTemaSection = {
   temaTitle: string
   /** Tema type badge; null for Quick Items. */
   temaType: TemaType | null
+  /** 1 = top; list badge only when 1. Quick Items use default 2. */
+  temaPriority: ItemPriority
   openItems: Item[]
 }
 
@@ -1656,6 +1668,7 @@ function schematicSectionsForProject(
       temaId: tema.id,
       temaTitle: tema.title,
       temaType: tema.tema_type,
+      temaPriority: tema.priority,
       openItems,
     })
   }
@@ -1667,6 +1680,7 @@ function schematicSectionsForProject(
       temaId: null,
       temaTitle: 'Quick Items',
       temaType: null,
+      temaPriority: 2,
       openItems: looseOpen,
     })
   }
@@ -1676,8 +1690,7 @@ function schematicSectionsForProject(
     if (b.temaId == null) return -1
     const temaA = project.temi.find((t) => t.id === a.temaId)
     const temaB = project.temi.find((t) => t.id === b.temaId)
-    const byStage = stageSortKey(temaA?.stage) - stageSortKey(temaB?.stage)
-    if (byStage !== 0) return byStage
+    if (temaA && temaB) return compareTemi(temaA, temaB)
     return a.temaTitle.localeCompare(b.temaTitle, undefined, {
       sensitivity: 'base',
     })

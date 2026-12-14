@@ -50,8 +50,8 @@ type Props = {
 const FALLBACK_STATUSES: { value: ItemStatus; label: string }[] = [
   { value: 'todo', label: 'To do' },
   { value: 'in_progress', label: 'In progress' },
-  { value: 'done', label: 'Done' },
   { value: 'suspended', label: 'Suspended' },
+  { value: 'done', label: 'Done' },
 ]
 
 export function ItemEditor({

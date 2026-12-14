@@ -23,6 +23,21 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.1.1',
+    date: '2026-12-14',
+    summary: 'Item list status order and Tema priority lists.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Item lists (Pickup, project, Tema page, sidebar, and others) order by status: to do → in progress → suspended → done.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema lists use the same priority ranking as items (1 before 3). Lists show the priority badge only when priority is 1; levels 2 and 3 stay on the Tema page. The top-priority section hides when the Tema has only done/suspended items and returns on to do.',
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-14',
     summary:

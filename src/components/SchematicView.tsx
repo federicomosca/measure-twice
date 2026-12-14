@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import {
+  getWorkspaceEntityConfig,
   listSchematicOpenTasks,
   moveHotProject,
   setProjectHot,
@@ -8,6 +9,7 @@ import {
 } from '../db/queries'
 import { IconPlus } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
+import { ListPriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 
 type Props = {
@@ -231,6 +233,10 @@ function SchematicTemaBlock({
           onClick={() => onOpenTema(section.temaId!)}
         >
           <TemaTypeTag type={section.temaType} />
+          <ListPriorityMark
+            priority={section.temaPriority}
+            enabled={getWorkspaceEntityConfig().tema_priority}
+          />
           {section.temaTitle}
         </button>
       ) : (

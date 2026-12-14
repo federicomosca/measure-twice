@@ -1061,6 +1061,10 @@ a {
 }
 
 .schematic-tema-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.28rem;
   margin: 0 0 0.2rem;
   font-size: 0.78rem;
   font-weight: 650;
@@ -1068,7 +1072,7 @@ a {
 }
 
 button.schematic-tema-heading.schematic-tema-link {
-  display: block;
+  display: flex;
   width: 100%;
   padding: 0;
   border: none;
@@ -4163,6 +4167,24 @@ textarea.title-input {
 
 .status-priority-diamond {
   flex: 0 0 auto;
+}
+
+.list-priority-mark {
+  flex: 0 0 auto;
+}
+
+.moc-cluster strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.pipeline-item-text strong {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.28rem;
 }
 
 .item-type-tag {

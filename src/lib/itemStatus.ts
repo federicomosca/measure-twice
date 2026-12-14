@@ -1,23 +1,24 @@
 import type { ItemStatus } from '../db/types'
 
-/** Canonical item statuses (vault settings: labels only, no add/delete). */
+/**
+ * Canonical item statuses (vault settings: labels only, no add/delete).
+ * List order: to do → in progress → suspended → done.
+ */
 export const ITEM_STATUS_IDS: ItemStatus[] = [
   'todo',
   'in_progress',
-  'done',
   'suspended',
+  'done',
 ]
 
 /**
- * Tema page group order: To do → In progress → Suspended → Done
- * (Suspended stays above Done).
+ * Mixed item lists and Tema page groups:
+ * To do → In progress → Suspended → Done.
  */
-export const TEMA_STATUS_GROUP_ORDER: ItemStatus[] = [
-  'todo',
-  'in_progress',
-  'suspended',
-  'done',
-]
+export const ITEM_STATUS_LIST_ORDER: ItemStatus[] = ITEM_STATUS_IDS
+
+/** Tema page groups use the same status order as every other item list. */
+export const TEMA_STATUS_GROUP_ORDER: ItemStatus[] = ITEM_STATUS_LIST_ORDER
 
 /** Open work (project “open” counts, Pipeline). Pickup stays todo-only. */
 export function isOpenItemStatus(status: string): boolean {
@@ -27,4 +28,15 @@ export function isOpenItemStatus(status: string): boolean {
 /** Priority applies while the item is still in flight. */
 export function isActivePriorityStatus(status: string): boolean {
   return status === 'todo' || status === 'in_progress'
+}
+
+/**
+ * Tema list P1 badge: hide when every child item is done/suspended.
+ * Empty Temi still show P1; badge returns when any item is todo / in progress.
+ */
+export function isTemaListPriorityActive(
+  items: Array<{ status: string }>,
+): boolean {
+  if (items.length === 0) return true
+  return items.some((item) => isActivePriorityStatus(item.status))
 }

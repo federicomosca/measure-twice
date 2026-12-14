@@ -2,7 +2,7 @@ import type { ItemPriority } from '../db/types'
 import { DEFAULT_ITEM_PRIORITY, priorityLabel } from '../lib/itemPriority'
 import { isActivePriorityStatus } from '../lib/itemStatus'
 import { IconItem } from './KindIcons'
-import { PriorityMark } from './PriorityMark'
+import { ListPriorityMark } from './PriorityMark'
 
 const LABELS: Record<string, string> = {
   todo: 'to do',
@@ -28,7 +28,8 @@ export function StatusMark({
   className,
 }: Props) {
   const key = status in LABELS ? status : 'todo'
-  const showPriority = isActivePriorityStatus(key) && priority === 1
+  const active = isActivePriorityStatus(key)
+  const showPriority = active && priority === 1
   const label = showPriority
     ? `${LABELS[key]}, priority ${priorityLabel(priority)}`
     : LABELS[key]
@@ -45,13 +46,7 @@ export function StatusMark({
           .filter(Boolean)
           .join(' ')}
       />
-      {showPriority ? (
-        <PriorityMark
-          className="priority-mark status-priority-diamond"
-          size={12}
-          level={priority}
-        />
-      ) : null}
+      <ListPriorityMark priority={priority} active={active} />
     </span>
   )
 }

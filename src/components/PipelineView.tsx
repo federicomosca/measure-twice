@@ -1,10 +1,11 @@
 import type { Item, Tema, TemaStage, TreeAccount, TreeProject } from '../db/types'
 import { getWorkspaceEntityConfig } from '../db/queries'
-import { compareItems, sortItems } from '../lib/itemSort'
-import { isOpenItemStatus } from '../lib/itemStatus'
+import { compareTemi, sortItems } from '../lib/itemSort'
+import { isOpenItemStatus, isTemaListPriorityActive } from '../lib/itemStatus'
 import { optionLabel } from '../lib/projectConfig'
 import { IconTema } from './KindIcons'
 import { TemaTypeTag } from './ItemTypeTag'
+import { ListPriorityMark } from './PriorityMark'
 
 type Props = {
   tree: TreeAccount[]
@@ -20,6 +21,7 @@ const COLUMNS: { stage: TemaStage; label: string }[] = [
 ]
 
 type PipelineTema = Tema & {
+  items: Item[]
   projectName: string
   accountName: string
   openCount: number
@@ -63,17 +65,8 @@ function temiForStage(
   for (const project of unassigned) {
     pushTemiForProject(out, project, '', stage)
   }
-  // Same column ⇒ stage tied; order Temi by top open item (priority → time → name).
-  return out.sort((a, b) => {
-    const topA = a.openItems[0]
-    const topB = b.openItems[0]
-    if (topA && topB) {
-      const byItem = compareItems(topA, topB, a.stage, b.stage)
-      if (byItem !== 0) return byItem
-    } else if (topA && !topB) return -1
-    else if (!topA && topB) return 1
-    return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
-  })
+  // Same column ⇒ stage tied; order Temi by the same ranking as items.
+  return out.sort(compareTemi)
 }
 
 export function PipelineView({
@@ -124,6 +117,11 @@ export function PipelineView({
                       <span className="pipeline-item-text">
                         <strong>
                           <TemaTypeTag type={tema.tema_type} />
+                          <ListPriorityMark
+                            priority={tema.priority}
+                            enabled={getWorkspaceEntityConfig().tema_priority}
+                            active={isTemaListPriorityActive(tema.items)}
+                          />
                           {tema.title}
                         </strong>
                         <span className="muted small">

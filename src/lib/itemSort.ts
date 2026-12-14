@@ -1,6 +1,14 @@
 import { DEFAULT_ITEM_PRIORITY, priorityToInt } from './itemPriority'
+import { ITEM_STATUS_LIST_ORDER } from './itemStatus'
 import type { ItemListSortDir, ItemListSortField } from './itemListSortPref'
-import type { Item, ItemPriority, ItemStatus, ItemType, TemaStage } from '../db/types'
+import type {
+  Item,
+  ItemPriority,
+  ItemStatus,
+  ItemType,
+  Tema,
+  TemaStage,
+} from '../db/types'
 
 /** Pipeline stage order for item lists: Think → DEV → UAT → Prod → unset. */
 export function stageSortKey(stage: TemaStage | null | undefined): number {
@@ -34,12 +42,9 @@ export type ItemSortable = Pick<
   item_type?: Item['item_type']
 }
 
-const STATUS_RANK: Record<ItemStatus, number> = {
-  todo: 0,
-  in_progress: 1,
-  done: 2,
-  suspended: 3,
-}
+const STATUS_RANK: Record<ItemStatus, number> = Object.fromEntries(
+  ITEM_STATUS_LIST_ORDER.map((status, index) => [status, index]),
+) as Record<ItemStatus, number>
 
 const TYPE_RANK: Record<string, number> = {
   analysis: 0,
@@ -49,8 +54,8 @@ const TYPE_RANK: Record<string, number> = {
 }
 
 /**
- * Shared item order: priority (1→3) → stage → create/update time → name.
- * Status (todo → suspended → done) stays as an outer key when listing mixed statuses.
+ * Shared item order: status (todo → in progress → suspended → done)
+ * then priority (1→3) → stage → create/update time → name.
  */
 export function compareItems(
   a: ItemSortable,
@@ -145,12 +150,57 @@ export function sortItemsByField<T extends ItemSortable>(
   return [...items].sort((a, b) => compareItemsByField(a, b, field, dir))
 }
 
+export type TemaSortable = Pick<
+  Tema,
+  'title' | 'priority' | 'created_at' | 'updated_at' | 'stage'
+>
+
+/**
+ * Tema list order matches items (minus status): priority (1→3) → stage →
+ * create/update time → name.
+ */
+export function compareTemi(a: TemaSortable, b: TemaSortable): number {
+  const byPriority = prioritySortKey(a.priority) - prioritySortKey(b.priority)
+  if (byPriority !== 0) return byPriority
+
+  const byStage = stageSortKey(a.stage) - stageSortKey(b.stage)
+  if (byStage !== 0) return byStage
+
+  const actA = itemActivityAt(a)
+  const actB = itemActivityAt(b)
+  if (actA !== actB) return actB.localeCompare(actA)
+
+  return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+}
+
+export function sortTemi<T extends TemaSortable>(temi: T[]): T[] {
+  return [...temi].sort(compareTemi)
+}
+
+/**
+ * Project page + sidebar: Temi with ≥1 todo first, then the shared Tema ranking.
+ */
+export function compareTemiInProject<
+  T extends TemaSortable & { items: Array<{ status: string }> },
+>(a: T, b: T): number {
+  const aOpen = a.items.some((item) => item.status === 'todo')
+  const bOpen = b.items.some((item) => item.status === 'todo')
+  if (aOpen !== bOpen) return aOpen ? -1 : 1
+  return compareTemi(a, b)
+}
+
+export function sortTemiInProject<
+  T extends TemaSortable & { items: Array<{ status: string }> },
+>(temi: T[]): T[] {
+  return [...temi].sort(compareTemiInProject)
+}
+
 /**
  * SQL ORDER BY fragment for item lists (no tema join — stage applied in JS when known).
- * Priority ASC (1 top first) → activity time DESC → title ASC; status outer key.
+ * Status (todo → in progress → suspended → done) → priority ASC → activity DESC → title.
  */
 export const ITEM_LIST_ORDER_SQL = `
-  CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'done' THEN 2 WHEN 'suspended' THEN 3 ELSE 4 END,
+  CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'suspended' THEN 2 WHEN 'done' THEN 3 ELSE 4 END,
   priority ASC,
   CASE WHEN updated_at > created_at THEN updated_at ELSE created_at END DESC,
   title COLLATE NOCASE ASC

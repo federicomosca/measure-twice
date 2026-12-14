@@ -121,7 +121,10 @@ import {
 } from './db/timeAndActivity'
 import { startIdleTrackingNudge } from './lib/idleTrackingNudge'
 import { useIdleTaskbarFlash } from './hooks/useIdleTaskbarFlash'
-import { TEMA_STATUS_GROUP_ORDER } from './lib/itemStatus'
+import {
+  isTemaListPriorityActive,
+  TEMA_STATUS_GROUP_ORDER,
+} from './lib/itemStatus'
 import {
   setTimerTaskbarOverlay,
   syncTimerTaskbarOverlay,
@@ -205,7 +208,7 @@ import { optionLabel } from './lib/projectConfig'
 import { useI18n } from './hooks/useI18n'
 import { useOfficeArrivalPrompt } from './hooks/useOfficeArrivalPrompt'
 import { useWorkspaceMode } from './hooks/useWorkspaceMode'
-import { sortItems, sortItemsByField } from './lib/itemSort'
+import { sortItems, sortItemsByField, sortTemiInProject } from './lib/itemSort'
 import {
   loadItemListSortPref,
   saveItemListSortPref,
@@ -875,15 +878,17 @@ const handleRenameWorkspace = useCallback(
     // Archived projects are absent from the active tree — rebuild children.
     const temi =
       projectNode?.temi ??
-      allTemi.map((tema) => ({
-        ...tema,
-        items: sortItems(
-          listItemsForProject(project.id).filter(
-            (item) => item.tema_id === tema.id,
+      sortTemiInProject(
+        allTemi.map((tema) => ({
+          ...tema,
+          items: sortItems(
+            listItemsForProject(project.id).filter(
+              (item) => item.tema_id === tema.id,
+            ),
+            () => tema.stage,
           ),
-          () => tema.stage,
-        ),
-      }))
+        })),
+      )
     const looseItems =
       projectNode?.looseItems ??
       sortItems(
@@ -2137,6 +2142,12 @@ const handleRenameWorkspace = useCallback(
               )
               const stageOpts = temaCfg.stages
               const typeOpts = temaCfg.item_types.filter((t) => t.id !== 'mixed')
+              const temaChildItems =
+                projectBundle.temi.find((t) => t.id === selectedTema.id)
+                  ?.items ?? []
+              const showTemaPriority =
+                entity.tema_priority &&
+                isTemaListPriorityActive(temaChildItems)
               return (
                 <>
                   {entity.tema_due_dates ? (
@@ -2239,7 +2250,7 @@ const handleRenameWorkspace = useCallback(
                       </div>
                     </div>
                   ) : null}
-                  {entity.tema_priority ? (
+                  {showTemaPriority ? (
                     <div
                       className="prop-row tema-priority-row"
                       role="group"

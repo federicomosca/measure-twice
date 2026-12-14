@@ -5,7 +5,7 @@ import {
   listOfficeDaysBetween,
   upsertOfficeArrival,
 } from '../db/queries'
-import type { OfficeDay, Tema, TreeAccount, TreeProject } from '../db/types'
+import type { Item, OfficeDay, Tema, TreeAccount, TreeProject } from '../db/types'
 import {
   dayOfLocalDateTime,
   defaultOfficeArrival,
@@ -18,7 +18,11 @@ import {
   formatLocalDay,
   MONTH_ABBR,
 } from '../lib/formatDate'
+import { compareTemi } from '../lib/itemSort'
+import { isTemaListPriorityActive } from '../lib/itemStatus'
+import { getWorkspaceEntityConfig } from '../db/queries'
 import { IconTema } from './KindIcons'
+import { ListPriorityMark } from './PriorityMark'
 import { OfficeArrivalDialog } from './OfficeArrivalDialog'
 
 type Props = {
@@ -32,6 +36,7 @@ type Props = {
 }
 
 type CalendarTema = Tema & {
+  items: Item[]
   projectName: string
   accountName: string
   accountColor: string
@@ -139,7 +144,7 @@ function temiWithDue(
   return out.sort((a, b) => {
     const byDue = (a.due_at ?? '').localeCompare(b.due_at ?? '')
     if (byDue !== 0) return byDue
-    return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+    return compareTemi(a, b)
   })
 }
 
@@ -341,6 +346,11 @@ export function CalendarView({
                       title={`${tema.title} · ${tema.accountName}`}
                     >
                       <span className="cal-dot" aria-hidden />
+                      <ListPriorityMark
+                        priority={tema.priority}
+                        enabled={getWorkspaceEntityConfig().tema_priority}
+                        active={isTemaListPriorityActive(tema.items)}
+                      />
                       <span className="cal-cell-title">{tema.title}</span>
                     </li>
                   ))}
@@ -478,6 +488,11 @@ export function CalendarView({
                     aria-hidden
                   />
                   <IconTema className="kind-icon" />
+                  <ListPriorityMark
+                    priority={tema.priority}
+                    enabled={getWorkspaceEntityConfig().tema_priority}
+                    active={isTemaListPriorityActive(tema.items)}
+                  />
                   <span className="timeline-bucket">
                     <strong>{tema.title}</strong>
                     <span className="muted small">

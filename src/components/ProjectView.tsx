@@ -12,8 +12,9 @@ import {
 } from '../db/timeAndActivity'
 import type { ItemListSortPref } from '../lib/itemListSortPref'
 import type { ProjectConfig } from '../lib/projectConfig'
-import { isOpenItemStatus } from '../lib/itemStatus'
-import { sortItemsByField } from '../lib/itemSort'
+import { getWorkspaceEntityConfig } from '../db/queries'
+import { isOpenItemStatus, isTemaListPriorityActive } from '../lib/itemStatus'
+import { compareTemiInProject, sortItemsByField } from '../lib/itemSort'
 import {
   IconHotFlame,
   IconPlus,
@@ -30,6 +31,7 @@ import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { ProjectDocumentsSection } from './ProjectDocumentsSection'
 import { SettingsChipGroup } from './SettingsChips'
+import { ListPriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 import { TitleInput } from './TitleInput'
 
@@ -125,19 +127,15 @@ export function ProjectView({
   ).length
   const projectTrackedMs = sumTrackedMsForProject(project.id)
   const showTypeTags = projectConfig.dimensions.type
-  /** Temi with ≥1 todo first; relative order otherwise preserved. */
+  const temaPriorityEnabled = getWorkspaceEntityConfig().tema_priority
+  /** Temi with ≥1 todo first, then the same ranking as items. */
   const sortedTemi = useMemo(() => {
     return [...temi]
       .map((tema) => ({
         ...tema,
         items: sortItemsByField(tema.items, itemSort.field, itemSort.dir),
       }))
-      .sort((a, b) => {
-        const aOpen = a.items.some((i) => i.status === 'todo')
-        const bOpen = b.items.some((i) => i.status === 'todo')
-        if (aOpen === bOpen) return 0
-        return aOpen ? -1 : 1
-      })
+      .sort(compareTemiInProject)
   }, [temi, itemSort])
   const sortedLooseItems = useMemo(
     () => sortItemsByField(looseItems, itemSort.field, itemSort.dir),
@@ -372,6 +370,11 @@ export function ProjectView({
                       {showTypeTags ? (
                         <TemaTypeTag type={tema.tema_type} />
                       ) : null}
+                      <ListPriorityMark
+                        priority={tema.priority}
+                        enabled={temaPriorityEnabled}
+                        active={isTemaListPriorityActive(tema.items)}
+                      />
                       {tema.title}
                     </strong>
                     <span>

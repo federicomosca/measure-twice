@@ -6,6 +6,13 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.1.1 — 2026-12-14
+
+Item list status order and Tema priority lists.
+
+- **Improved** Item lists (Pickup, project, Tema page, sidebar, and others) order by status: to do → in progress → suspended → done.
+- **Improved** Tema lists use the same priority ranking as items (1 before 3). Lists show the priority badge only when priority is 1; levels 2 and 3 stay on the Tema page. The top-priority section hides when the Tema has only done/suspended items and returns on to do.
+
 ## 1.1.0 — 2026-12-14
 
 Vault settings entity tables, idle-flash toggle, per-project sections, and export encryption.

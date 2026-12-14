@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from 'react'
-import { compareHotProjects } from '../db/queries'
+import { compareHotProjects, getWorkspaceEntityConfig } from '../db/queries'
 import type {
   ItemPriority,
   NavSelection,
@@ -46,7 +46,10 @@ import {
   IconPropertiesEditor,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
+import { ListPriorityMark } from './PriorityMark'
 import { useI18n } from '../hooks/useI18n'
+import { isActivePriorityStatus, isTemaListPriorityActive } from '../lib/itemStatus'
+import { compareTemiInProject } from '../lib/itemSort'
 
 type FlatProject = TreeProject
 
@@ -223,15 +226,12 @@ function ProjectBranch({
 }: ProjectBranchProps) {
   const projectOpen = expanded(project.id)
   const projectDrop = dropTarget === `project:${project.id}`
-  /** Temi with ≥1 todo first; relative order otherwise preserved (same as Project page). */
-  const sortedTemi = useMemo(() => {
-    return [...project.temi].sort((a, b) => {
-      const aOpen = a.items.some((i) => i.status === 'todo')
-      const bOpen = b.items.some((i) => i.status === 'todo')
-      if (aOpen === bOpen) return 0
-      return aOpen ? -1 : 1
-    })
-  }, [project.temi])
+  const entity = getWorkspaceEntityConfig()
+  /** Temi with ≥1 todo first, then the same ranking as items (same as Project page). */
+  const sortedTemi = useMemo(
+    () => [...project.temi].sort(compareTemiInProject),
+    [project.temi],
+  )
   return (
     <div className="tree-project">
       <div
@@ -308,6 +308,11 @@ function ProjectBranch({
                     onClick={() => selectAndToggle('tema', tema.id)}
                   >
                     <IconTema className="kind-icon" />
+                    <ListPriorityMark
+                      priority={tema.priority}
+                      enabled={entity.tema_priority}
+                      active={isTemaListPriorityActive(tema.items)}
+                    />
                     <span className="tree-label">
                       <TemaTypeTag type={tema.tema_type} />
                       {tema.title}
@@ -344,6 +349,11 @@ function ProjectBranch({
                         <ItemStatusIcon
                           status={item.status}
                           priority={item.priority}
+                        />
+                        <ListPriorityMark
+                          priority={item.priority}
+                          enabled={entity.dimensions.priority}
+                          active={isActivePriorityStatus(item.status)}
                         />
                         <ItemTypeTag type={item.item_type} />
                         <span className="item-title">{item.title}</span>
@@ -401,6 +411,11 @@ function ProjectBranch({
                     <ItemStatusIcon
                       status={item.status}
                       priority={item.priority}
+                    />
+                    <ListPriorityMark
+                      priority={item.priority}
+                      enabled={entity.dimensions.priority}
+                      active={isActivePriorityStatus(item.status)}
                     />
                     <ItemTypeTag type={item.item_type} />
                     <span className="item-title">{item.title}</span>
