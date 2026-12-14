@@ -1,4 +1,4 @@
-export type ItemStatus = 'todo' | 'done' | 'suspended'
+export type ItemStatus = 'todo' | 'in_progress' | 'done' | 'suspended'
 
 /** Item urgency — 1 = top, 2 = default, 3 = lowest. Diamond icons in UI. */
 export type ItemPriority = 1 | 2 | 3
@@ -295,6 +295,8 @@ export type NavSelection =
   | { kind: 'settings' }
   /** Settings for the active workspace vault (not app Settings). */
   | { kind: 'workspace-settings' }
+  /** Entity label tables (stages, types, statuses, artifacts, priorities). */
+  | { kind: 'properties-editor' }
   | { kind: 'workspaces' }
   | { kind: 'notes' }
   | { kind: 'note'; id: string }

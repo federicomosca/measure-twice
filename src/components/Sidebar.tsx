@@ -43,6 +43,7 @@ import {
   IconTreeExpanded,
   IconUpdateAvailable,
   IconWorkspaceSettings,
+  IconPropertiesEditor,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { useI18n } from '../hooks/useI18n'
@@ -98,6 +99,7 @@ const DND_MIME = 'application/x-mtco-tree'
 function itemIconClass(status: string): string {
   if (status === 'done') return 'kind-icon item-icon done'
   if (status === 'suspended') return 'kind-icon item-icon suspended'
+  if (status === 'in_progress') return 'kind-icon item-icon in_progress'
   return 'kind-icon item-icon todo'
 }
 
@@ -552,6 +554,7 @@ export function Sidebar({
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'workspace-settings' ||
+      kind === 'properties-editor' ||
       kind === 'workspaces' ||
       kind === 'notes' ||
       kind === 'lessons' ||
@@ -661,6 +664,17 @@ export function Sidebar({
               <IconUpdateAvailable />
             </button>
           ) : null}
+          <button
+            type="button"
+            className={`nav-icon-btn ${
+              selection.kind === 'properties-editor' ? 'active' : ''
+            }`}
+            onClick={() => onSelect({ kind: 'properties-editor' })}
+            title={t('nav.propertiesEditor')}
+            aria-label={t('nav.propertiesEditor')}
+          >
+            <IconPropertiesEditor />
+          </button>
           <button
             type="button"
             className={`nav-icon-btn ${

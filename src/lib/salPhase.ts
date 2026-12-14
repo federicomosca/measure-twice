@@ -1,7 +1,34 @@
 import type { SalEntry } from '../db/types'
+import { optionLabel, type LabeledOption } from './projectConfig'
 
 /** Mutually exclusive SAL lifecycle phase (Think / DEV / UAT / PROD). */
 export type SalPhase = 'think' | 'developments' | 'uat' | 'in_production'
+
+/** Vault stage id that backs each SAL radio. */
+export const SAL_PHASE_STAGE_ID: Record<SalPhase, string> = {
+  think: 'think',
+  developments: 'sviluppo',
+  uat: 'collaudo',
+  in_production: 'produzione',
+}
+
+const SAL_PHASE_FALLBACK: Record<SalPhase, string> = {
+  think: 'THINK',
+  developments: 'DEV',
+  uat: 'UAT',
+  in_production: 'PROD',
+}
+
+/** SAL radio label from vault stage labels (edits apply here). */
+export function salPhaseLabel(
+  phase: SalPhase,
+  stages: LabeledOption[],
+): string {
+  const id = SAL_PHASE_STAGE_ID[phase]
+  const opt = stages.find((s) => s.id === id)
+  const label = opt ? optionLabel(opt, id).trim() : ''
+  return label || SAL_PHASE_FALLBACK[phase]
+}
 
 export type SalPhaseFlags = Pick<
   SalEntry,

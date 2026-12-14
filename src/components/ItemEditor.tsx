@@ -1,16 +1,15 @@
 import { formatDateTime } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
+import { isActivePriorityStatus } from '../lib/itemStatus'
 import { parseCrmArtifact } from '../lib/crmArtifact'
 import {
   ITEM_PRIORITIES,
   nextPriority,
   priorityLabel,
 } from '../lib/itemPriority'
-import { getWorkspaceEntityConfig } from '../db/queries'
-import {
-  optionLabel,
-  projectConfigFromProject,
-} from '../lib/projectConfig'
+import { getProjectConfig, getWorkspaceEntityConfig } from '../db/queries'
+import { optionLabel } from '../lib/projectConfig'
+import { projectConfigFromEntity } from '../lib/workspaceEntityConfig'
 import { EntityLinksSection } from './EntityLinksSection'
 import { IconItem, IconTrash } from './KindIcons'
 import { ItemTypeIcon } from './ItemTypeTag'
@@ -50,6 +49,7 @@ type Props = {
 
 const FALLBACK_STATUSES: { value: ItemStatus; label: string }[] = [
   { value: 'todo', label: 'To do' },
+  { value: 'in_progress', label: 'In progress' },
   { value: 'done', label: 'Done' },
   { value: 'suspended', label: 'Suspended' },
 ]
@@ -77,10 +77,10 @@ export function ItemEditor({
   onFlash,
 }: Props) {
   const config = project
-    ? projectConfigFromProject(project)
-    : projectConfigFromProject({ project_type: 'software_dev' })
+    ? getProjectConfig(project)
+    : projectConfigFromEntity(getWorkspaceEntityConfig())
   const showPriorityDim = config.dimensions.priority
-  const showPriority = item.status === 'todo' && showPriorityDim
+  const showPriority = isActivePriorityStatus(item.status) && showPriorityDim
   const showStatus = config.dimensions.status
   const showType = config.dimensions.type
   const showArtifact = config.dimensions.artifact
@@ -285,19 +285,22 @@ export function ItemEditor({
         ) : null}
 
         {showType ? (
-          <div className="prop-row">
+          <div className="prop-row" role="radiogroup" aria-label="Type">
             <div className="prop-key">type</div>
             <div className="prop-val">
               {typeOptions.map((t) => (
                 <label key={t.id} className="check item-type-option">
                   <input
-                    type="checkbox"
+                    type="radio"
+                    name={`item-type-${item.id}`}
                     checked={item.item_type === t.id}
-                    onChange={() =>
-                      onChange({
-                        item_type: item.item_type === t.id ? null : t.id,
-                      })
-                    }
+                    onChange={() => onChange({ item_type: t.id })}
+                    onClick={(e) => {
+                      if (item.item_type === t.id) {
+                        e.preventDefault()
+                        onChange({ item_type: null })
+                      }
+                    }}
                   />
                   <ItemTypeIcon type={t.id} />
                   {optionLabel(t, t.id)}
@@ -363,7 +366,14 @@ export function ItemEditor({
           >
             <div className="prop-key">priority</div>
             <div className="prop-val">
-              {ITEM_PRIORITIES.map((p) => (
+              {(config.priorities.length > 0
+                ? config.priorities
+                : ITEM_PRIORITIES.map((p) => ({
+                    value: p.value,
+                    label_en: p.label,
+                    label_it: p.label,
+                  }))
+              ).map((p) => (
                 <label key={p.value} className="check item-priority-option">
                   <input
                     type="radio"
@@ -376,7 +386,7 @@ export function ItemEditor({
                     size={14}
                     level={p.value}
                   />
-                  {p.label}
+                  {optionLabel(p, String(p.value))}
                 </label>
               ))}
             </div>

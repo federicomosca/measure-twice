@@ -48,11 +48,16 @@ import { HomeView } from './components/HomeView'
 import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
 import { WorkspaceSettingsView } from './components/WorkspaceSettingsView'
-import { parseWorkspaceEntityConfig } from './lib/workspaceEntityConfig'
+import { PropertiesEditorView } from './components/PropertiesEditorView'
+import {
+  parseWorkspaceEntityConfig,
+  type WorkspaceEntityConfig,
+} from './lib/workspaceEntityConfig'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemListSortControls } from './components/ItemListSortControls'
 import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
+import { PriorityMark } from './components/PriorityMark'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TimeTracker } from './components/TimeTracker'
@@ -82,6 +87,7 @@ import {
   type WorkspaceMeta,
 } from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
+import { applyStoredOpenAtLogin } from './lib/openAtLogin'
 import { looksLikeEncryptedVault } from './lib/vaultCrypto'
 import { resolveRunningAppVersion } from './lib/changelogNotes'
 import {
@@ -114,6 +120,8 @@ import {
   sumTrackedMsForTema,
 } from './db/timeAndActivity'
 import { startIdleTrackingNudge } from './lib/idleTrackingNudge'
+import { useIdleTaskbarFlash } from './hooks/useIdleTaskbarFlash'
+import { TEMA_STATUS_GROUP_ORDER } from './lib/itemStatus'
 import {
   setTimerTaskbarOverlay,
   syncTimerTaskbarOverlay,
@@ -143,6 +151,7 @@ import {
   getOrCreateTodaySal,
   getProject,
   getProjectConfig,
+  updateProjectSectionFlags,
   getSal,
   getTema,
   getTodayOfficeDay,
@@ -270,6 +279,10 @@ function selectionAllowedBySettings(
 export default function App() {
   const { t: tr } = useI18n()
   const { workspaceMode } = useWorkspaceMode()
+  const { idleTaskbarFlash } = useIdleTaskbarFlash()
+  useEffect(() => {
+    void applyStoredOpenAtLogin()
+  }, [])
   const [workspaceSettings, setWorkspaceSettings] = useState<WorkspaceSettings>(
     () => ({ ...DEFAULT_WORKSPACE_SETTINGS }),
   )
@@ -448,6 +461,23 @@ export default function App() {
     }, ms)
   }, [])
 
+  const applyEntityConfig = useCallback(
+    (patch: Partial<WorkspaceEntityConfig>) => {
+      try {
+        updateWorkspaceEntityConfig(patch)
+        setWorkspaceSettings(getWorkspaceSettings())
+        refresh()
+      } catch (err) {
+        showFlash(
+          err instanceof Error
+            ? err.message
+            : 'Could not update entity config',
+        )
+      }
+    },
+    [refresh, showFlash],
+  )
+
   const handleSwitchWorkspace = useCallback(
     async (id: string) => {
       if (id === activeWorkspaceId || workspaceBusy) return
@@ -469,7 +499,9 @@ export default function App() {
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : undefined
+              : selectionRef.current.kind === 'properties-editor'
+                ? ({ kind: 'properties-editor' } as const)
+                : undefined
         reloadWorkspaceUi(id, stayOnWorkspaces)
         setLocked(false)
         setReady(true)
@@ -593,7 +625,9 @@ const handleRenameWorkspace = useCallback(
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : undefined
+              : selectionRef.current.kind === 'properties-editor'
+                ? ({ kind: 'properties-editor' } as const)
+                : undefined
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
           // Switch away before wiping the active vault.
@@ -762,11 +796,11 @@ const handleRenameWorkspace = useCallback(
     }
   }, [ready])
 
-  // Hidden idle nudge: 23m without an active timer → taskbar flashes 5× (no toast).
+  // Idle nudge: 23m without an active timer → taskbar flashes 5× (no toast).
   useEffect(() => {
-    if (!ready || locked || !showTimeTrackingUi) return
+    if (!ready || locked || !showTimeTrackingUi || !idleTaskbarFlash) return
     return startIdleTrackingNudge()
-  }, [ready, locked, showTimeTrackingUi])
+  }, [ready, locked, showTimeTrackingUi, idleTaskbarFlash])
 
   // Leave disabled pages / clear tray overlay when workspace settings change.
   useEffect(() => {
@@ -1466,19 +1500,7 @@ const handleRenameWorkspace = useCallback(
             settings={workspaceSettings}
             busy={workspaceBusy}
             onChange={applyWorkspaceSettingsPatch}
-            onChangeEntityConfig={(patch) => {
-              try {
-                updateWorkspaceEntityConfig(patch)
-                setWorkspaceSettings(getWorkspaceSettings())
-                refresh()
-              } catch (err) {
-                showFlash(
-                  err instanceof Error
-                    ? err.message
-                    : 'Could not update entity config',
-                )
-              }
-            }}
+            onChangeEntityConfig={applyEntityConfig}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onExport={() => {
@@ -1488,7 +1510,19 @@ const handleRenameWorkspace = useCallback(
               pendingCreateNavRef.current = null
               openImportPicker()
             }}
+            workspaceMode={workspaceMode}
             onOpenWorkspaces={() => navigate({ kind: 'workspaces' })}
+          />
+        )}
+
+        {selection.kind === 'properties-editor' && (
+          <PropertiesEditorView
+            key={activeWorkspaceId}
+            settings={workspaceSettings}
+            busy={workspaceBusy}
+            onChangeEntityConfig={applyEntityConfig}
+            backLabel={historyBackLabel ?? tr('nav.home')}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
           />
         )}
 
@@ -1967,15 +2001,25 @@ const handleRenameWorkspace = useCallback(
             }}
             showTimeTrackingUi={showTimeTrackingUi}
             {...(() => {
-              const entity = parseWorkspaceEntityConfig(
-                workspaceSettings.entity_config_json,
-              )
+              const cfg = getProjectConfig(projectBundle.project)
               return {
-                showUrls: entity.project_urls,
-                showLocalPaths: entity.project_local_paths,
-                showDocuments: entity.project_documents,
+                showUrls: Boolean(cfg.project_urls),
+                showLocalPaths: Boolean(cfg.project_local_paths),
+                showDocuments: Boolean(cfg.project_documents),
               }
             })()}
+            onSectionFlagsChange={(patch) => {
+              try {
+                updateProjectSectionFlags(projectBundle.project.id, patch)
+                refresh()
+              } catch (err) {
+                showFlash(
+                  err instanceof Error
+                    ? err.message
+                    : 'Could not update project sections',
+                )
+              }
+            }}
             linksTick={tick}
             onLinksChanged={refresh}
             onFlash={showFlash}
@@ -2158,7 +2202,7 @@ const handleRenameWorkspace = useCallback(
                   {temaCfg.dimensions.type ? (
                     <div
                       className="prop-row tema-type-row"
-                      role="group"
+                      role="radiogroup"
                       aria-label="Type"
                     >
                       <div className="prop-key">type</div>
@@ -2169,16 +2213,23 @@ const handleRenameWorkspace = useCallback(
                             className="check item-type-option"
                           >
                             <input
-                              type="checkbox"
+                              type="radio"
+                              name={`tema-type-${selectedTema.id}`}
                               checked={selectedTema.tema_type === t.id}
                               onChange={() => {
                                 updateTema(selectedTema.id, {
-                                  tema_type:
-                                    selectedTema.tema_type === t.id
-                                      ? null
-                                      : t.id,
+                                  tema_type: t.id,
                                 })
                                 refresh()
+                              }}
+                              onClick={(e) => {
+                                if (selectedTema.tema_type === t.id) {
+                                  e.preventDefault()
+                                  updateTema(selectedTema.id, {
+                                    tema_type: null,
+                                  })
+                                  refresh()
+                                }
                               }}
                             />
                             <TemaTypeIcon type={t.id} />
@@ -2196,18 +2247,28 @@ const handleRenameWorkspace = useCallback(
                     >
                       <div className="prop-key">priority</div>
                       <div className="prop-val">
-                        {([1, 2, 3] as const).map((p) => (
-                          <label key={p} className="check">
+                        {temaCfg.priorities.map((p) => (
+                          <label
+                            key={p.value}
+                            className="check item-priority-option"
+                          >
                             <input
                               type="radio"
                               name={`tema-priority-${selectedTema.id}`}
-                              checked={selectedTema.priority === p}
+                              checked={selectedTema.priority === p.value}
                               onChange={() => {
-                                updateTema(selectedTema.id, { priority: p })
+                                updateTema(selectedTema.id, {
+                                  priority: p.value,
+                                })
                                 refresh()
                               }}
                             />
-                            {p === 1 ? 'High' : p === 2 ? 'Normal' : 'Low'}
+                            <PriorityMark
+                              className="priority-mark inline"
+                              size={14}
+                              level={p.value}
+                            />
+                            {optionLabel(p, String(p.value))}
                           </label>
                         ))}
                       </div>
@@ -2262,14 +2323,24 @@ const handleRenameWorkspace = useCallback(
               const temaItems =
                 projectBundle.temi.find((t) => t.id === selectedTema.id)
                   ?.items ?? []
-              const groups: Array<{
-                status: 'todo' | 'done' | 'suspended'
-                label: string
-              }> = [
-                { status: 'todo', label: 'To do' },
-                { status: 'suspended', label: 'Suspended' },
-                { status: 'done', label: 'Done' },
-              ]
+              const statusOpts = getProjectConfig(
+                projectBundle.project,
+              ).statuses
+              const groups = TEMA_STATUS_GROUP_ORDER.map((status) => {
+                const opt = statusOpts.find((s) => s.id === status)
+                return {
+                  status,
+                  label: opt
+                    ? optionLabel(opt, status)
+                    : status === 'in_progress'
+                      ? 'In progress'
+                      : status === 'todo'
+                        ? 'To do'
+                        : status === 'suspended'
+                          ? 'Suspended'
+                          : 'Done',
+                }
+              })
               return (
                 <>
                   <div className="item-list-sort-bar">

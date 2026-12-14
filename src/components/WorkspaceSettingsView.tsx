@@ -1,218 +1,62 @@
 import { useMemo } from 'react'
 import type { WorkspaceSettings } from '../db/types'
-import {
-  optionLabel,
-  type LabeledOption,
-} from '../lib/projectConfig'
-import {
-  parseWorkspaceEntityConfig,
-  type WorkspaceEntityConfig,
-} from '../lib/workspaceEntityConfig'
+import type { WorkspaceMode } from '../lib/workspaceModePref'
+import { parseWorkspaceEntityConfig } from '../lib/workspaceEntityConfig'
 import { useI18n } from '../hooks/useI18n'
 import type { MessageKey } from '../lib/i18n'
 import {
   IconExport,
   IconImport,
-  IconPlus,
   IconWorkspace,
 } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { SettingsChipGroup } from './SettingsChips'
+import { SettingsSectionCard, useSectionDraft } from './settingsSection'
+import { VaultEncryptSection } from './VaultEncryptSection'
 
 type Props = {
   workspaceName: string
   settings: WorkspaceSettings
   busy?: boolean
+  workspaceMode?: WorkspaceMode
   onChange: (patch: Partial<WorkspaceSettings>) => void
-  onChangeEntityConfig: (patch: Partial<WorkspaceEntityConfig>) => void
+  onChangeEntityConfig: (
+    patch: Partial<ReturnType<typeof parseWorkspaceEntityConfig>>,
+  ) => void
   onBack: () => void
   backLabel?: string
   onExport?: () => void
   onImport?: () => void
   onOpenWorkspaces?: () => void
+  onEncryptionChange?: (encrypted: boolean) => void
 }
 
-function newOptionId(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`
+type NavDraft = {
+  show_time_tracking: boolean
+  nav_time: boolean
+  nav_pipeline: boolean
+  nav_learn: boolean
+  accounts_enabled: boolean
+  nav_accounts: boolean
+  nav_calendar: boolean
 }
 
-/** Config table: editable labels only (ids stay stable / auto-generated). */
-function OptionListEditor({
-  title,
-  options,
-  onChange,
-  idPrefix,
-  disabled,
-  addLabel = 'Add',
-}: {
-  title: string
-  options: LabeledOption[]
-  onChange: (next: LabeledOption[]) => void
-  idPrefix: string
-  disabled?: boolean
-  addLabel?: string
-}) {
-  return (
-    <div className="project-config-list">
-      <div className="project-config-list-head">
-        <strong>{title}</strong>
-        <button
-          type="button"
-          className="ghost add-action"
-          disabled={disabled}
-          onClick={() =>
-            onChange([
-              ...options,
-              {
-                id: newOptionId(idPrefix),
-                label_en: 'New',
-                label_it: 'New',
-              },
-            ])
-          }
-        >
-          <IconPlus className="kind-icon" />
-          {addLabel}
-        </button>
-      </div>
-      <ul className="project-config-options">
-        {options.map((opt, index) => (
-          <li key={`${opt.id}-${index}`}>
-            <input
-              value={optionLabel(opt)}
-              disabled={disabled}
-              aria-label={`${title} label`}
-              onChange={(e) => {
-                const label = e.target.value
-                onChange(
-                  options.map((o, i) =>
-                    i === index
-                      ? { ...o, label_it: label, label_en: label }
-                      : o,
-                  ),
-                )
-              }}
-            />
-            <button
-              type="button"
-              className="ghost danger"
-              disabled={disabled}
-              aria-label={`Remove ${optionLabel(opt)}`}
-              onClick={() =>
-                onChange(options.filter((_, i) => i !== index))
-              }
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+type ProjectDraft = {
+  project_urls: boolean
+  project_local_paths: boolean
+  project_documents: boolean
 }
 
-/** Artifacts with category assignment (group id). */
-function ArtifactListEditor({
-  title,
-  options,
-  categories,
-  onChange,
-  disabled,
-}: {
-  title: string
-  options: LabeledOption[]
-  categories: LabeledOption[]
-  onChange: (next: LabeledOption[]) => void
-  disabled?: boolean
-}) {
-  const defaultGroup = categories[0]?.id
-  return (
-    <div className="project-config-list">
-      <div className="project-config-list-head">
-        <strong>{title}</strong>
-        <button
-          type="button"
-          className="ghost add-action"
-          disabled={disabled || categories.length === 0}
-          onClick={() =>
-            onChange([
-              ...options,
-              {
-                id: newOptionId('artifact'),
-                label_en: 'New',
-                label_it: 'New',
-                group: defaultGroup,
-              },
-            ])
-          }
-        >
-          <IconPlus className="kind-icon" />
-          Add
-        </button>
-      </div>
-      <ul className="project-config-options project-config-artifacts">
-        {options.map((opt, index) => (
-          <li key={`${opt.id}-${index}`}>
-            <input
-              value={optionLabel(opt)}
-              disabled={disabled}
-              aria-label={`${title} label`}
-              onChange={(e) => {
-                const label = e.target.value
-                onChange(
-                  options.map((o, i) =>
-                    i === index
-                      ? { ...o, label_it: label, label_en: label }
-                      : o,
-                  ),
-                )
-              }}
-            />
-            <select
-              value={opt.group ?? ''}
-              disabled={disabled || categories.length === 0}
-              aria-label={`${optionLabel(opt)} category`}
-              onChange={(e) => {
-                const group = e.target.value || undefined
-                onChange(
-                  options.map((o, i) =>
-                    i === index ? { ...o, group } : o,
-                  ),
-                )
-              }}
-            >
-              {categories.length === 0 ? (
-                <option value="">—</option>
-              ) : null}
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {optionLabel(c)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="ghost danger"
-              disabled={disabled}
-              aria-label={`Remove ${optionLabel(opt)}`}
-              onClick={() =>
-                onChange(options.filter((_, i) => i !== index))
-              }
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+type TemaDraft = {
+  tema_due_dates: boolean
+  tema_priority: boolean
 }
 
 type FeatureRow =
   | {
       kind: 'paired'
-      key: keyof WorkspaceSettings
-      pairedNav: keyof WorkspaceSettings
+      key: 'show_time_tracking' | 'accounts_enabled'
+      pairedNav: 'nav_time' | 'nav_accounts'
       label: string
       hintKey: MessageKey
     }
@@ -224,13 +68,14 @@ type FeatureRow =
     }
 
 /**
- * Settings for the active vault — features, nav, and entity config
- * (Project / Tema / Item). Manage vaults lives at the top.
+ * Settings for the active vault — features, nav, and Project / Tema
+ * toggles. Entity label tables live on Properties Editor.
  */
 export function WorkspaceSettingsView({
   workspaceName,
   settings,
   busy = false,
+  workspaceMode = 'single',
   onChange,
   onChangeEntityConfig,
   onBack,
@@ -238,12 +83,37 @@ export function WorkspaceSettingsView({
   onExport,
   onImport,
   onOpenWorkspaces,
+  onEncryptionChange,
 }: Props) {
   const { t } = useI18n()
   const entity = useMemo(
     () => parseWorkspaceEntityConfig(settings.entity_config_json),
     [settings.entity_config_json],
   )
+  const multi = workspaceMode === 'multi'
+
+  const savedNav: NavDraft = {
+    show_time_tracking: settings.show_time_tracking,
+    nav_time: settings.nav_time,
+    nav_pipeline: settings.nav_pipeline,
+    nav_learn: settings.nav_learn,
+    accounts_enabled: settings.accounts_enabled,
+    nav_accounts: settings.nav_accounts,
+    nav_calendar: settings.nav_calendar,
+  }
+  const savedProject: ProjectDraft = {
+    project_urls: entity.project_urls,
+    project_local_paths: entity.project_local_paths,
+    project_documents: entity.project_documents,
+  }
+  const savedTema: TemaDraft = {
+    tema_due_dates: entity.tema_due_dates,
+    tema_priority: entity.tema_priority,
+  }
+
+  const nav = useSectionDraft(savedNav)
+  const project = useSectionDraft(savedProject)
+  const tema = useSectionDraft(savedTema)
 
   /** Order: Time tracking, Pipeline, Learn, Accounts, Calendar. */
   const featureRows: FeatureRow[] = [
@@ -296,19 +166,6 @@ export function WorkspaceSettingsView({
     },
   ]
 
-  const onCategoriesChange = (next: LabeledOption[]) => {
-    const ids = new Set(next.map((c) => c.id))
-    const fallback = next[0]?.id
-    const artifacts = entity.artifacts.map((a) => {
-      if (a.group && ids.has(a.group)) return a
-      return { ...a, group: fallback }
-    })
-    onChangeEntityConfig({
-      artifact_categories: next,
-      artifacts,
-    })
-  }
-
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
       <header className="pane-header">
@@ -329,32 +186,31 @@ export function WorkspaceSettingsView({
         . {t('workspaces.settingsHint')}
       </p>
 
-      <section
-        className="moc-section workspaces-settings-section"
-        aria-label={t('workspaces.settings')}
+      {multi && onOpenWorkspaces ? (
+        <SettingsSectionCard
+          title={t('workspaces.manageVaults')}
+          hint={t('workspaces.manageVaultsHint')}
+          showActions={false}
+        >
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={onOpenWorkspaces}
+          >
+            {t('workspaces.manageVaults')}
+          </button>
+        </SettingsSectionCard>
+      ) : null}
+
+      <SettingsSectionCard
+        title={t('workspaces.navAdditional')}
+        hint={t('workspaces.navAdditionalHint')}
+        dirty={nav.dirty}
+        busy={busy}
+        onSave={() => nav.save((d) => onChange(d))}
+        onCancel={nav.cancel}
       >
-        {onOpenWorkspaces ? (
-          <>
-            <h3 className="workspaces-settings-sub">
-              {t('workspaces.manageVaults')}
-            </h3>
-            <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
-            <button
-              type="button"
-              className="ghost"
-              disabled={busy}
-              onClick={onOpenWorkspaces}
-            >
-              {t('workspaces.manageVaults')}
-            </button>
-          </>
-        ) : null}
-
-        <h3 className="workspaces-settings-sub">
-          {t('workspaces.navAdditional')}
-        </h3>
-        <p className="muted small">{t('workspaces.navAdditionalHint')}</p>
-
         {featureRows.map((row) => (
           <div key={String(row.key)} className="workspaces-nav-toggle-row">
             <div className="workspaces-nav-toggle-copy">
@@ -365,18 +221,18 @@ export function WorkspaceSettingsView({
             </div>
             <SettingsChipGroup
               label={row.label}
-              value={Boolean(settings[row.key])}
+              value={Boolean(nav.draft[row.key])}
               disabled={busy}
               onChange={(on) => {
                 if (row.kind === 'paired') {
-                  const patch: Partial<WorkspaceSettings> = {
+                  nav.setDraft({
+                    ...nav.draft,
                     [row.key]: on,
                     [row.pairedNav]: on,
-                  }
-                  onChange(patch)
+                  })
                   return
                 }
-                onChange({ [row.key]: on })
+                nav.setDraft({ ...nav.draft, [row.key]: on })
               }}
               options={
                 [
@@ -387,11 +243,16 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
+      </SettingsSectionCard>
 
-        <h3 className="workspaces-settings-sub">
-          {t('workspaces.entity.project')}
-        </h3>
-        <p className="muted small">{t('workspaces.entity.projectHint')}</p>
+      <SettingsSectionCard
+        title={t('workspaces.entity.project')}
+        hint={t('workspaces.entity.projectHint')}
+        dirty={project.dirty}
+        busy={busy}
+        onSave={() => project.save((d) => onChangeEntityConfig(d))}
+        onCancel={project.cancel}
+      >
         {projectToggles.map((row) => (
           <div key={row.key} className="workspaces-nav-toggle-row">
             <div className="workspaces-nav-toggle-copy">
@@ -399,9 +260,11 @@ export function WorkspaceSettingsView({
             </div>
             <SettingsChipGroup
               label={row.label}
-              value={Boolean(entity[row.key])}
+              value={Boolean(project.draft[row.key])}
               disabled={busy}
-              onChange={(on) => onChangeEntityConfig({ [row.key]: on })}
+              onChange={(on) =>
+                project.setDraft({ ...project.draft, [row.key]: on })
+              }
               options={
                 [
                   { value: true, label: t('common.on') },
@@ -411,9 +274,16 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
+      </SettingsSectionCard>
 
-        <h3 className="workspaces-settings-sub">{t('workspaces.entity.tema')}</h3>
-        <p className="muted small">{t('workspaces.entity.temaHint')}</p>
+      <SettingsSectionCard
+        title={t('workspaces.entity.tema')}
+        hint={t('workspaces.entity.temaHint')}
+        dirty={tema.dirty}
+        busy={busy}
+        onSave={() => tema.save((d) => onChangeEntityConfig(d))}
+        onCancel={tema.cancel}
+      >
         <div className="workspaces-nav-toggle-row">
           <div className="workspaces-nav-toggle-copy">
             <span className="workspaces-nav-toggle-label">
@@ -422,9 +292,11 @@ export function WorkspaceSettingsView({
           </div>
           <SettingsChipGroup
             label={t('workspaces.entity.dueDates')}
-            value={entity.tema_due_dates}
+            value={tema.draft.tema_due_dates}
             disabled={busy}
-            onChange={(on) => onChangeEntityConfig({ tema_due_dates: on })}
+            onChange={(on) =>
+              tema.setDraft({ ...tema.draft, tema_due_dates: on })
+            }
             options={
               [
                 { value: true, label: t('common.on') },
@@ -441,9 +313,11 @@ export function WorkspaceSettingsView({
           </div>
           <SettingsChipGroup
             label={t('workspaces.entity.priority')}
-            value={entity.tema_priority}
+            value={tema.draft.tema_priority}
             disabled={busy}
-            onChange={(on) => onChangeEntityConfig({ tema_priority: on })}
+            onChange={(on) =>
+              tema.setDraft({ ...tema.draft, tema_priority: on })
+            }
             options={
               [
                 { value: true, label: t('common.on') },
@@ -452,51 +326,25 @@ export function WorkspaceSettingsView({
             }
           />
         </div>
-        <OptionListEditor
-          title={t('workspaces.entity.stages')}
-          idPrefix="stage"
-          options={entity.stages}
-          disabled={busy}
-          onChange={(stages) => onChangeEntityConfig({ stages })}
-        />
-        <OptionListEditor
-          title={t('workspaces.entity.types')}
-          idPrefix="type"
-          options={entity.item_types}
-          disabled={busy}
-          onChange={(item_types) =>
-            onChangeEntityConfig({
-              item_types: item_types.filter((x) => x.id !== 'mixed'),
-            })
-          }
-        />
+      </SettingsSectionCard>
 
-        <h3 className="workspaces-settings-sub">{t('workspaces.entity.item')}</h3>
-        <p className="muted small">{t('workspaces.entity.itemHint')}</p>
-        <OptionListEditor
-          title={t('workspaces.entity.statuses')}
-          idPrefix="status"
-          options={entity.statuses}
-          disabled={busy}
-          onChange={(statuses) => onChangeEntityConfig({ statuses })}
+      <SettingsSectionCard
+        title={t('settings.encrypt')}
+        showActions={false}
+        hideHeading
+      >
+        <VaultEncryptSection
+          workspaceName={workspaceName}
+          busy={busy}
+          onEncryptionChange={onEncryptionChange}
         />
-        <OptionListEditor
-          title={t('workspaces.entity.artifactCategories')}
-          idPrefix="artifact_cat"
-          options={entity.artifact_categories}
-          disabled={busy}
-          onChange={onCategoriesChange}
-        />
-        <ArtifactListEditor
-          title={t('workspaces.entity.artifacts')}
-          options={entity.artifacts}
-          categories={entity.artifact_categories}
-          disabled={busy}
-          onChange={(artifacts) => onChangeEntityConfig({ artifacts })}
-        />
+      </SettingsSectionCard>
 
-        <h3 className="workspaces-settings-sub">{t('nav.importExport')}</h3>
-        <p className="muted small">{t('workspaces.importExportHint')}</p>
+      <SettingsSectionCard
+        title={t('nav.importExport')}
+        hint={t('workspaces.importExportHint')}
+        showActions={false}
+      >
         <div className="workspaces-io-actions">
           {onExport ? (
             <button
@@ -521,7 +369,7 @@ export function WorkspaceSettingsView({
             </button>
           ) : null}
         </div>
-      </section>
+      </SettingsSectionCard>
     </div>
   )
 }

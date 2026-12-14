@@ -5,6 +5,7 @@ export type PasswordDialogMode =
   | 'enable'
   | 'disable'
   | 'import'
+  | 'exportAll'
 
 type Props = {
   mode: PasswordDialogMode
@@ -43,6 +44,12 @@ const COPY: Record<
     lead: 'This file is encrypted. Enter the password used when it was exported. Wrong password cannot be recovered.',
     confirmLabel: 'Import',
     needConfirm: false,
+  },
+  exportAll: {
+    title: 'Encrypt all-vaults export',
+    lead: 'Choose a password to encrypt plaintext vault dumps in this export (AES-GCM). Vaults already encrypted stay as they are. There is no recovery without the password.',
+    confirmLabel: 'Encrypt and export',
+    needConfirm: true,
   },
 }
 

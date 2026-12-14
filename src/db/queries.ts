@@ -15,8 +15,12 @@ import {
 } from '../lib/itemType'
 import { formatNoteTitleNow } from '../lib/formatDate'
 import {
+  canonicalItemStatuses,
+  canonicalItemTypes,
   defaultConfigForType,
   parseProjectConfig,
+  pinLabeledOptions,
+  pinPriorities,
   serializeProjectConfig,
   type ProjectConfig,
 } from '../lib/projectConfig'
@@ -130,8 +134,45 @@ function mapProject(r: Record<string, SqlValue>): Project {
  */
 export function getProjectConfig(project: Project): ProjectConfig {
   const entity = getWorkspaceEntityConfig()
-  if (entity) return projectConfigFromEntity(entity)
-  return parseProjectConfig(project.config_json, project.project_type)
+  const fromEntity = projectConfigFromEntity(entity)
+  const snap = parseProjectConfig(project.config_json, project.project_type)
+  return {
+    ...fromEntity,
+    project_urls: snap.project_urls ?? entity.project_urls,
+    project_local_paths:
+      snap.project_local_paths ?? entity.project_local_paths,
+    project_documents: snap.project_documents ?? entity.project_documents,
+  }
+}
+
+/** Per-project URLs / Local paths / Documents overlays (vault defaults otherwise). */
+export function updateProjectSectionFlags(
+  projectId: string,
+  patch: Partial<{
+    project_urls: boolean
+    project_local_paths: boolean
+    project_documents: boolean
+  }>,
+): Project {
+  const project = getProject(projectId)
+  if (!project) throw new Error('Project not found')
+  const entity = getWorkspaceEntityConfig()
+  const snap = parseProjectConfig(project.config_json, project.project_type)
+  const next = {
+    ...snap,
+    project_urls: patch.project_urls ?? snap.project_urls ?? entity.project_urls,
+    project_local_paths:
+      patch.project_local_paths ??
+      snap.project_local_paths ??
+      entity.project_local_paths,
+    project_documents:
+      patch.project_documents ??
+      snap.project_documents ??
+      entity.project_documents,
+  }
+  return updateProject(projectId, {
+    config_json: serializeProjectConfig(next),
+  })
 }
 
 /** Workspace-scoped Project / Tema / Item entity config. */
@@ -154,9 +195,15 @@ export function updateWorkspaceEntityConfig(
       type: true,
       status: true,
     },
-    item_types: (patch.item_types ?? current.item_types).filter(
-      (t) => t.id !== 'mixed',
+    item_types: pinLabeledOptions(
+      (patch.item_types ?? current.item_types).filter((t) => t.id !== 'mixed'),
+      canonicalItemTypes(),
     ),
+    statuses: pinLabeledOptions(
+      patch.statuses ?? current.statuses,
+      canonicalItemStatuses(),
+    ),
+    priorities: pinPriorities(patch.priorities ?? current.priorities),
   }
   updateWorkspaceSettings({
     entity_config_json: serializeWorkspaceEntityConfig(next),

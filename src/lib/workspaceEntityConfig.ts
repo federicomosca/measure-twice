@@ -1,6 +1,10 @@
 import {
+  canonicalItemStatuses,
+  canonicalItemTypes,
   defaultConfigForType,
   parseProjectConfig,
+  pinLabeledOptions,
+  pinPriorities,
   serializeProjectConfig,
   softwareDevConfig,
   type LabeledOption,
@@ -136,9 +140,12 @@ export function parseWorkspaceEntityConfig(
 
   return {
     stages: asProject.stages,
-    item_types: asProject.item_types.filter((t) => t.id !== 'mixed'),
-    statuses: asProject.statuses,
-    priorities: asProject.priorities,
+    item_types: pinLabeledOptions(
+      asProject.item_types.filter((t) => t.id !== 'mixed'),
+      canonicalItemTypes(),
+    ),
+    statuses: pinLabeledOptions(asProject.statuses, canonicalItemStatuses()),
+    priorities: pinPriorities(asProject.priorities),
     artifact_categories,
     artifacts: asProject.artifacts,
     tema_due_dates: asBool(obj.tema_due_dates, fallback.tema_due_dates),
@@ -181,6 +188,9 @@ export function projectConfigFromEntity(
     statuses: entity.statuses,
     artifacts: entity.artifacts,
     priorities: entity.priorities,
+    project_urls: entity.project_urls,
+    project_local_paths: entity.project_local_paths,
+    project_documents: entity.project_documents,
   }
 }
 
@@ -208,9 +218,12 @@ export function entityConfigFromLegacyProjectConfig(
   }
   return {
     stages: parsed.stages,
-    item_types: parsed.item_types.filter((t) => t.id !== 'mixed'),
-    statuses: parsed.statuses,
-    priorities: parsed.priorities,
+    item_types: pinLabeledOptions(
+      parsed.item_types.filter((t) => t.id !== 'mixed'),
+      canonicalItemTypes(),
+    ),
+    statuses: pinLabeledOptions(parsed.statuses, canonicalItemStatuses()),
+    priorities: pinPriorities(parsed.priorities),
     artifact_categories: derived.length
       ? derived
       : fallback.artifact_categories,

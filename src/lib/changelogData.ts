@@ -23,6 +23,82 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-14',
+    summary:
+      'Vault settings entity tables, idle-flash toggle, per-project sections, and export encryption.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'App Settings toggle for the 23-minute idle taskbar flash (no toast).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Vault settings entity tables: logical name (read-only) + label for type, stage, status, artifact, and priority.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Item statuses are exactly four (To do, In progress, Done, Suspended) — labels only, no add/delete.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Types are exactly four (Analysis, Bug fix, CR, Evo), shared by Tema and Item; new items inherit Tema type.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Priority labels (3 min → 2 → 1 max) are editable and shared by Tema and Item. Artifacts remain add/remove tags.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Stage label edits apply on Tema, Pipeline, and SAL radios.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Single-vault mode hides Manage vaults… in Vault settings. Sections have borders.',
+      },
+      {
+        kind: 'feature',
+        text: 'Encrypt data restored on Vault settings (per vault). App Settings Encrypt data wraps Export all vaults.',
+      },
+      {
+        kind: 'feature',
+        text: 'Project page toggles URLs / Local paths / Documents per project (defaults from Vault settings).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Vault settings: Save and Cancel per section; headings Project / Tema / Item Editor.',
+      },
+      {
+        kind: 'improvement',
+        text: 'App Settings uses the same section card background as Vault settings.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Project page: URLs / Local paths / Documents chips on the Account/Start row.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema page priority uses the same colored badges as items.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Type on Tema and Item is a radio (circles, single select).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Vault settings: Project Settings and Tema Settings are toggles only. Label tables live on Properties Editor.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Properties Editor is an icon in the sidebar chrome (next to Vault settings), not a button on the Vault settings page.',
+      },
+      {
+        kind: 'feature',
+        text: 'App Settings toggle to open Measure Twice at Windows login (this user). Off by default.',
+      },
+    ],
+  },
+  {
     version: '1.0.6',
     date: '2026-12-12',
     summary:

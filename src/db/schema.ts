@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS items (
   tema_id TEXT REFERENCES temi(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL CHECK (status IN ('todo', 'done', 'suspended')),
+  status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'done', 'suspended')),
   /** Type id from project template (builtin or custom). */
   item_type TEXT,
   /** Artifact id from project template (Dynamics set or custom). */

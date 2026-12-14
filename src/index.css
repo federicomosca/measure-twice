@@ -21,6 +21,7 @@
   --sidebar-guide: #c9c9c9;
   --danger: #a94442;
   --priority: #c0392b;
+  --in-progress: #3d6ea8;
   --prop-label: #6e6e6e;
   --font-ui: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   --radius: 4px;
@@ -49,6 +50,7 @@
   --sidebar-guide: #3a3a3a;
   --danger: #d07070;
   --priority: #e26a5c;
+  --in-progress: #6a9bd1;
   --prop-label: #9a9a9a;
   color-scheme: dark;
 }
@@ -456,6 +458,86 @@ a {
 
 .workspaces-settings-section {
   margin-top: 1.25rem;
+}
+
+.workspaces-settings-card {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 4%);
+}
+
+.workspaces-settings-card .workspaces-settings-sub {
+  margin-top: 0;
+}
+
+.settings-section-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.settings-one-col .workspaces-settings-card {
+  margin-top: 1rem;
+}
+
+.settings-one-col .workspaces-settings-card:first-child {
+  margin-top: 0;
+}
+
+.settings-one-col .workspaces-settings-card > h2 {
+  margin-top: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.entity-config-table-wrap {
+  overflow-x: auto;
+}
+
+.entity-config-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+.entity-config-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.25rem 0.35rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.entity-config-table td {
+  padding: 0.25rem 0.35rem 0.25rem 0;
+  vertical-align: middle;
+}
+
+.entity-config-table input,
+.entity-config-table select {
+  width: 100%;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.meta-row .project-flag-inline .settings-chips {
+  margin-top: 0;
+}
+
+.meta-row .project-flag-inline .settings-chip {
+  padding: 0.18rem 0.5rem;
+  font-size: 0.76rem;
 }
 
 .templates-pane .workspace-template-editor {
@@ -1418,6 +1500,10 @@ button.schematic-tema-heading.schematic-tema-link:hover {
 
 .kind-icon.item-icon.suspended {
   color: var(--suspended);
+}
+
+.kind-icon.item-icon.in_progress {
+  color: var(--in-progress);
 }
 
 .tree-label {
@@ -3672,6 +3758,10 @@ textarea {
   color: var(--priority);
 }
 
+.tema-item-group.status-in_progress .tema-item-group-heading {
+  color: var(--in-progress);
+}
+
 .tema-item-group.status-done .tema-item-group-heading {
   color: var(--done);
 }
@@ -4396,6 +4486,13 @@ button.pane-crumb:hover {
   gap: 0.3rem;
   font-size: 0.82rem;
   color: var(--ink-soft);
+}
+
+.prop-val .check input[type='radio'] {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
 }
 
 .tracked-total {

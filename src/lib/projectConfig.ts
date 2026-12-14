@@ -38,6 +38,10 @@ export type ProjectConfig = {
   statuses: LabeledOption[]
   artifacts: LabeledOption[]
   priorities: PriorityOption[]
+  /** Per-project overlay; undefined = inherit vault setting. */
+  project_urls?: boolean
+  project_local_paths?: boolean
+  project_documents?: boolean
 }
 
 const SOFTWARE_STAGES: LabeledOption[] = [
@@ -48,16 +52,17 @@ const SOFTWARE_STAGES: LabeledOption[] = [
 ]
 
 const SOFTWARE_ITEM_TYPES: LabeledOption[] = [
+  { id: 'analysis', label_en: 'Analysis', label_it: 'Analysis' },
   { id: 'bug_fix', label_en: 'Bug fix', label_it: 'Bug fix' },
-  { id: 'evo', label_en: 'Evo', label_it: 'Evo' },
   { id: 'cr', label_en: 'CR', label_it: 'CR' },
-  { id: 'analysis', label_en: 'Analysis', label_it: 'Analisi' },
+  { id: 'evo', label_en: 'Evo', label_it: 'Evo' },
 ]
 
 const DEFAULT_STATUSES: LabeledOption[] = [
-  { id: 'todo', label_en: 'To do', label_it: 'Da fare' },
-  { id: 'suspended', label_en: 'Suspended', label_it: 'Sospeso' },
-  { id: 'done', label_en: 'Done', label_it: 'Fatto' },
+  { id: 'todo', label_en: 'To do', label_it: 'To do' },
+  { id: 'in_progress', label_en: 'In progress', label_it: 'In progress' },
+  { id: 'done', label_en: 'Done', label_it: 'Done' },
+  { id: 'suspended', label_en: 'Suspended', label_it: 'Suspended' },
 ]
 
 const SUPPORT_STATUSES: LabeledOption[] = [
@@ -66,10 +71,57 @@ const SUPPORT_STATUSES: LabeledOption[] = [
 ]
 
 const DEFAULT_PRIORITIES: PriorityOption[] = [
-  { value: 1, label_en: 'High', label_it: 'Alta' },
-  { value: 2, label_en: 'Normal', label_it: 'Normale' },
-  { value: 3, label_en: 'Low', label_it: 'Bassa' },
+  { value: 3, label_en: 'Low', label_it: 'Low' },
+  { value: 2, label_en: 'Normal', label_it: 'Normal' },
+  { value: 1, label_en: 'High', label_it: 'High' },
 ]
+
+/** Canonical Tema/Item types — labels editable, ids fixed. */
+export function canonicalItemTypes(): LabeledOption[] {
+  return SOFTWARE_ITEM_TYPES.map((t) => ({ ...t }))
+}
+
+/** Canonical item statuses — labels editable, ids fixed, settings table order. */
+export function canonicalItemStatuses(): LabeledOption[] {
+  return DEFAULT_STATUSES.map((s) => ({ ...s }))
+}
+
+/** Canonical priorities — 3 (min) → 2 → 1 (max); labels editable. */
+export function canonicalPriorities(): PriorityOption[] {
+  return DEFAULT_PRIORITIES.map((p) => ({ ...p }))
+}
+
+/** Keep existing labels for canonical ids; drop extras; fill missing. */
+export function pinLabeledOptions(
+  existing: LabeledOption[],
+  canonical: LabeledOption[],
+): LabeledOption[] {
+  const byId = new Map(existing.map((o) => [o.id, o]))
+  return canonical.map((c) => {
+    const prev = byId.get(c.id)
+    if (!prev) return { ...c }
+    return {
+      ...c,
+      label_en: prev.label_en || c.label_en,
+      label_it: prev.label_it || prev.label_en || c.label_it,
+      group: prev.group,
+    }
+  })
+}
+
+export function pinPriorities(existing: PriorityOption[]): PriorityOption[] {
+  const canonical = canonicalPriorities()
+  const byVal = new Map(existing.map((p) => [p.value, p]))
+  return canonical.map((c) => {
+    const prev = byVal.get(c.value)
+    if (!prev) return { ...c }
+    return {
+      ...c,
+      label_en: prev.label_en || c.label_en,
+      label_it: prev.label_it || prev.label_en || c.label_it,
+    }
+  })
+}
 
 function crmArtifacts(): LabeledOption[] {
   return CRM_ARTIFACT_GROUPS.flatMap((g) =>
@@ -326,7 +378,7 @@ function parsePriorities(raw: unknown): PriorityOption[] {
       label_it: String(r.label_it ?? r.label_en ?? r.label ?? value),
     })
   }
-  return out.length ? out : DEFAULT_PRIORITIES
+  return pinPriorities(out.length ? out : DEFAULT_PRIORITIES)
 }
 
 /** Parse project config_json; fall back to type defaults when missing/invalid. */
@@ -376,6 +428,16 @@ export function parseProjectConfig(
       ? artifacts
       : fallback.artifacts,
     priorities: parsePriorities(obj.priorities),
+    project_urls:
+      'project_urls' in obj ? asBool(obj.project_urls, true) : undefined,
+    project_local_paths:
+      'project_local_paths' in obj
+        ? asBool(obj.project_local_paths, true)
+        : undefined,
+    project_documents:
+      'project_documents' in obj
+        ? asBool(obj.project_documents, true)
+        : undefined,
   }
 }
 

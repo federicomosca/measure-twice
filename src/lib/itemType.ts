@@ -1,10 +1,10 @@
 import type { ItemType, TemaType } from '../db/types'
 
 export const ITEM_TYPES: { value: ItemType; label: string }[] = [
-  { value: 'bug_fix', label: 'Bug fix' },
-  { value: 'evo', label: 'Evo' },
-  { value: 'cr', label: 'CR' },
   { value: 'analysis', label: 'Analysis' },
+  { value: 'bug_fix', label: 'Bug fix' },
+  { value: 'cr', label: 'CR' },
+  { value: 'evo', label: 'Evo' },
 ]
 
 /** Tema types = item types + Mixed (Tema only). */

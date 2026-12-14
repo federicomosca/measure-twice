@@ -12,6 +12,7 @@ import {
 } from '../db/timeAndActivity'
 import type { ItemListSortPref } from '../lib/itemListSortPref'
 import type { ProjectConfig } from '../lib/projectConfig'
+import { isOpenItemStatus } from '../lib/itemStatus'
 import { sortItemsByField } from '../lib/itemSort'
 import {
   IconHotFlame,
@@ -28,6 +29,7 @@ import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { ProjectDocumentsSection } from './ProjectDocumentsSection'
+import { SettingsChipGroup } from './SettingsChips'
 import { StatusMark } from './StatusMark'
 import { TitleInput } from './TitleInput'
 
@@ -67,6 +69,12 @@ type Props = {
   showLocalPaths?: boolean
   /** Vault settings: show documents on the project page. */
   showDocuments?: boolean
+  /** Per-project overlays for URLs / paths / documents. */
+  onSectionFlagsChange?: (patch: {
+    project_urls?: boolean
+    project_local_paths?: boolean
+    project_documents?: boolean
+  }) => void
   linksTick?: number
   onLinksChanged?: () => void
   onFlash?: (message: string) => void
@@ -107,12 +115,13 @@ export function ProjectView({
   showUrls = true,
   showLocalPaths = true,
   showDocuments = true,
+  onSectionFlagsChange,
   linksTick,
   onLinksChanged,
   onFlash,
 }: Props) {
   const openCount = [...temi.flatMap((t) => t.items), ...looseItems].filter(
-    (i) => i.status === 'todo',
+    (i) => isOpenItemStatus(i.status),
   ).length
   const projectTrackedMs = sumTrackedMsForProject(project.id)
   const showTypeTags = projectConfig.dimensions.type
@@ -239,6 +248,42 @@ export function ProjectView({
             onChange={(e) => onStartDateChange(e.target.value)}
           />
         </label>
+        {onSectionFlagsChange
+          ? (
+              [
+                {
+                  key: 'project_urls' as const,
+                  label: 'URLs',
+                  value: showUrls,
+                },
+                {
+                  key: 'project_local_paths' as const,
+                  label: 'Local paths',
+                  value: showLocalPaths,
+                },
+                {
+                  key: 'project_documents' as const,
+                  label: 'Documents',
+                  value: showDocuments,
+                },
+              ] as const
+            ).map((row) => (
+              <div key={row.key} className="inline-field project-flag-inline">
+                <span>{row.label}</span>
+                <SettingsChipGroup
+                  label={row.label}
+                  value={row.value}
+                  onChange={(on) => onSectionFlagsChange({ [row.key]: on })}
+                  options={
+                    [
+                      { value: true, label: 'On' },
+                      { value: false, label: 'Off' },
+                    ] as const
+                  }
+                />
+              </div>
+            ))
+          : null}
         <span>{openCount} open</span>
         {showTimeTrackingUi ? (
           <span className="tracked-total">
@@ -296,7 +341,9 @@ export function ProjectView({
 
         <ul className="moc-list">
           {sortedTemi.map((tema) => {
-            const open = tema.items.filter((i) => i.status === 'todo').length
+            const open = tema.items.filter((i) =>
+              isOpenItemStatus(i.status),
+            ).length
             const temaMs = sumTrackedMsForTema(tema.id)
             const itemsOpen = temaExpanded(tema.id)
             return (
