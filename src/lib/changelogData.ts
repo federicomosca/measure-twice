@@ -80,6 +80,14 @@ export const CHANGELOG: ChangelogEntry[] = [
         kind: 'improvement',
         text: 'Tema page priority uses the same colored badges as items.',
       },
+      {
+        kind: 'improvement',
+        text: 'Type on Tema and Item is a radio (circles, single select).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Vault settings: Project Settings and Tema Settings are toggles only. Label tables live on Properties Editor.',
+      },
     ],
   },
   {

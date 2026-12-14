@@ -23,6 +23,8 @@ Vault settings entity tables, idle-flash toggle, per-project sections, and expor
 - **Improved** App Settings uses the same section card background as Vault settings.
 - **Improved** Project page: URLs / Local paths / Documents chips on the Account/Start row.
 - **Improved** Tema page priority uses the same colored badges as items.
+- **Improved** Type on Tema and Item is a radio (circles, single select).
+- **Improved** Vault settings: Project Settings and Tema Settings are toggles only. Label tables live on Properties Editor.
 
 ## 1.0.6 — 2026-12-12
 

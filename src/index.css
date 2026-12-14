@@ -4488,6 +4488,13 @@ button.pane-crumb:hover {
   color: var(--ink-soft);
 }
 
+.prop-val .check input[type='radio'] {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
 .tracked-total {
   font-variant-numeric: tabular-nums;
 }

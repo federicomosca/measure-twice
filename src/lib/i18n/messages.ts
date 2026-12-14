@@ -171,7 +171,7 @@ const EN = {
     'Single-vault mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
   'workspaces.settings': 'Vault settings',
   'workspaces.settingsHint':
-    'Settings for this vault: time tracking, accounts, additional nav, Tema / Item labels, and encryption.',
+    'Settings for this vault: time tracking, accounts, additional nav, Project / Tema toggles, Properties Editor, and encryption.',
   'workspaces.encryptHint':
     'Encrypt this vault at rest (password → PBKDF2 + AES-GCM). Unlock, export/import, and delete of an encrypted vault require the password. There is no recovery without it.',
   'workspaces.defaultTemplate': 'Default project template',
@@ -217,18 +217,21 @@ const EN = {
   'workspaces.manageVaults': 'Manage vaults…',
   'workspaces.manageVaultsHint':
     'Switch, rename, delete, or encrypt vaults on the Vaults page.',
-  'workspaces.entity.project': 'Project Editor',
+  'workspaces.entity.project': 'Project Settings',
   'workspaces.entity.projectHint':
     'Default show/hide for URLs, local paths, and documents on new projects. Each project can override these on its page.',
   'workspaces.entity.projectUrls': 'URLs',
   'workspaces.entity.projectLocalPaths': 'Local paths',
   'workspaces.entity.projectDocuments': 'Documents',
-  'workspaces.entity.tema': 'Tema Editor',
+  'workspaces.entity.tema': 'Tema Settings',
   'workspaces.entity.temaHint':
-    'Stages (add/remove), types, due dates, and priority for Temi. Types and priority labels are shared with items. Mixed type is not offered.',
+    'Due dates and priority on Temi. Stage, type, status, artifact, and priority labels are in Properties Editor.',
   'workspaces.entity.item': 'Item Editor',
   'workspaces.entity.itemHint':
     'Four statuses (labels only). Types and priority labels match Tema. Artifacts are tags you can add or remove. New items inherit Tema type (still editable).',
+  'workspaces.entity.propertiesEditor': 'Properties Editor',
+  'workspaces.entity.propertiesEditorHint':
+    'Edit labels for stages, types, statuses, artifacts, and priorities. Logical names stay fixed. Save or Cancel before leaving.',
   'workspaces.entity.logicalName': 'Logical name',
   'workspaces.entity.label': 'Label',
   'workspaces.entity.dueDates': 'Due dates',

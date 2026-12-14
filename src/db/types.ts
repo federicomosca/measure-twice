@@ -295,6 +295,8 @@ export type NavSelection =
   | { kind: 'settings' }
   /** Settings for the active workspace vault (not app Settings). */
   | { kind: 'workspace-settings' }
+  /** Entity label tables (stages, types, statuses, artifacts, priorities). */
+  | { kind: 'properties-editor' }
   | { kind: 'workspaces' }
   | { kind: 'notes' }
   | { kind: 'note'; id: string }

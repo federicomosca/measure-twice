@@ -1,33 +1,18 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from 'react'
+import { useMemo } from 'react'
 import type { WorkspaceSettings } from '../db/types'
 import type { WorkspaceMode } from '../lib/workspaceModePref'
-import {
-  optionLabel,
-  type LabeledOption,
-  type PriorityOption,
-} from '../lib/projectConfig'
-import {
-  parseWorkspaceEntityConfig,
-  type WorkspaceEntityConfig,
-} from '../lib/workspaceEntityConfig'
+import { parseWorkspaceEntityConfig } from '../lib/workspaceEntityConfig'
 import { useI18n } from '../hooks/useI18n'
 import type { MessageKey } from '../lib/i18n'
 import {
   IconExport,
   IconImport,
-  IconPlus,
+  IconPenLine,
   IconWorkspace,
 } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { SettingsChipGroup } from './SettingsChips'
+import { SettingsSectionCard, useSectionDraft } from './settingsSection'
 import { VaultEncryptSection } from './VaultEncryptSection'
 
 type Props = {
@@ -36,296 +21,16 @@ type Props = {
   busy?: boolean
   workspaceMode?: WorkspaceMode
   onChange: (patch: Partial<WorkspaceSettings>) => void
-  onChangeEntityConfig: (patch: Partial<WorkspaceEntityConfig>) => void
+  onChangeEntityConfig: (
+    patch: Partial<ReturnType<typeof parseWorkspaceEntityConfig>>,
+  ) => void
   onBack: () => void
   backLabel?: string
   onExport?: () => void
   onImport?: () => void
   onOpenWorkspaces?: () => void
+  onOpenPropertiesEditor?: () => void
   onEncryptionChange?: (encrypted: boolean) => void
-}
-
-function newOptionId(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`
-}
-
-type EntityRow = {
-  logicalName: string
-  label: string
-  group?: string
-}
-
-/**
- * Vault settings table: logical name (read-only) + label (editable).
- * Add/remove only when the list is user-managed (stages, artifacts).
- */
-function EntityOptionTable({
-  title,
-  rows,
-  onChange,
-  disabled,
-  allowAdd = false,
-  allowRemove = false,
-  idPrefix,
-  addLabel = 'Add',
-  categories,
-}: {
-  title: string
-  rows: EntityRow[]
-  onChange: (next: EntityRow[]) => void
-  disabled?: boolean
-  allowAdd?: boolean
-  allowRemove?: boolean
-  idPrefix?: string
-  addLabel?: string
-  categories?: LabeledOption[]
-}) {
-  const { t } = useI18n()
-  const defaultGroup = categories?.[0]?.id
-  return (
-    <div className="project-config-list entity-config-table-wrap">
-      <div className="project-config-list-head">
-        <strong>{title}</strong>
-        {allowAdd ? (
-          <button
-            type="button"
-            className="ghost add-action"
-            disabled={disabled || (categories && categories.length === 0)}
-            onClick={() =>
-              onChange([
-                ...rows,
-                {
-                  logicalName: newOptionId(idPrefix || 'opt'),
-                  label: 'New',
-                  group: defaultGroup,
-                },
-              ])
-            }
-          >
-            <IconPlus className="kind-icon" />
-            {addLabel}
-          </button>
-        ) : null}
-      </div>
-      <table className="entity-config-table">
-        <thead>
-          <tr>
-            <th>{t('workspaces.entity.logicalName')}</th>
-            <th>{t('workspaces.entity.label')}</th>
-            {categories ? (
-              <th>{t('workspaces.entity.artifactCategories')}</th>
-            ) : null}
-            {allowRemove ? <th /> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={`${row.logicalName}-${index}`}>
-              <td>
-                <code className="project-config-id">{row.logicalName}</code>
-              </td>
-              <td>
-                <input
-                  value={row.label}
-                  disabled={disabled}
-                  aria-label={`${title} ${t('workspaces.entity.label')}`}
-                  onChange={(e) => {
-                    const label = e.target.value
-                    onChange(
-                      rows.map((r, i) =>
-                        i === index ? { ...r, label } : r,
-                      ),
-                    )
-                  }}
-                />
-              </td>
-              {categories ? (
-                <td>
-                  <select
-                    value={row.group ?? ''}
-                    disabled={disabled || categories.length === 0}
-                    aria-label={`${row.label} category`}
-                    onChange={(e) => {
-                      const group = e.target.value || undefined
-                      onChange(
-                        rows.map((r, i) =>
-                          i === index ? { ...r, group } : r,
-                        ),
-                      )
-                    }}
-                  >
-                    {categories.length === 0 ? (
-                      <option value="">—</option>
-                    ) : null}
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {optionLabel(c)}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-              ) : null}
-              {allowRemove ? (
-                <td>
-                  <button
-                    type="button"
-                    className="ghost danger"
-                    disabled={disabled}
-                    aria-label={`Remove ${row.label}`}
-                    onClick={() =>
-                      onChange(rows.filter((_, i) => i !== index))
-                    }
-                  >
-                    ×
-                  </button>
-                </td>
-              ) : null}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function labeledToRows(options: LabeledOption[]): EntityRow[] {
-  return options.map((o) => ({
-    logicalName: o.id,
-    label: optionLabel(o, o.id),
-    group: o.group,
-  }))
-}
-
-function rowsToLabeled(rows: EntityRow[], previous: LabeledOption[]): LabeledOption[] {
-  return rows.map((row) => {
-    const prev = previous.find((o) => o.id === row.logicalName)
-    return {
-      id: row.logicalName,
-      label_en: row.label,
-      label_it: row.label,
-      group: row.group ?? prev?.group,
-    }
-  })
-}
-
-function prioritiesToRows(options: PriorityOption[]): EntityRow[] {
-  return options.map((o) => ({
-    logicalName: String(o.value),
-    label: optionLabel(o, String(o.value)),
-  }))
-}
-
-function rowsToPriorities(
-  rows: EntityRow[],
-  previous: PriorityOption[],
-): PriorityOption[] {
-  const out: PriorityOption[] = []
-  for (const row of rows) {
-    const value = Number(row.logicalName)
-    if (value !== 1 && value !== 2 && value !== 3) continue
-    const prev = previous.find((p) => p.value === value)
-    out.push({
-      value,
-      label_en: row.label || prev?.label_en || String(value),
-      label_it: row.label || prev?.label_it || row.label || String(value),
-    })
-  }
-  return out
-}
-
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
-}
-
-function sameJson(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
-}
-
-function useSectionDraft<T>(saved: T): {
-  draft: T
-  setDraft: Dispatch<SetStateAction<T>>
-  dirty: boolean
-  save: (persist: (draft: T) => void) => void
-  cancel: () => void
-} {
-  const savedJson = JSON.stringify(saved)
-  const [draft, setDraft] = useState(() => cloneJson(saved))
-  const dirty = !sameJson(draft, saved)
-  const justSaved = useRef(false)
-
-  useEffect(() => {
-    if (justSaved.current) {
-      setDraft(cloneJson(saved))
-      justSaved.current = false
-      return
-    }
-    if (!dirty) setDraft(cloneJson(saved))
-    // Intentionally ignore `dirty` as a dep — only follow external `saved`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedJson])
-
-  return {
-    draft,
-    setDraft,
-    dirty,
-    save: (persist) => {
-      persist(draft)
-      justSaved.current = true
-    },
-    cancel: () => setDraft(cloneJson(saved)),
-  }
-}
-
-function SettingsSectionCard({
-  title,
-  hint,
-  dirty,
-  busy,
-  onSave,
-  onCancel,
-  showActions = true,
-  hideHeading = false,
-  children,
-}: {
-  title: string
-  hint?: string
-  dirty?: boolean
-  busy?: boolean
-  onSave?: () => void
-  onCancel?: () => void
-  showActions?: boolean
-  hideHeading?: boolean
-  children: ReactNode
-}) {
-  const { t } = useI18n()
-  return (
-    <section className="workspaces-settings-card" aria-label={title}>
-      {hideHeading ? null : (
-        <h3 className="workspaces-settings-sub">{title}</h3>
-      )}
-      {hint ? <p className="muted small">{hint}</p> : null}
-      {children}
-      {showActions ? (
-        <div className="settings-section-actions">
-          <button
-            type="button"
-            className="ghost"
-            disabled={!dirty || busy}
-            onClick={onCancel}
-          >
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            disabled={!dirty || busy}
-            onClick={onSave}
-          >
-            {t('common.save')}
-          </button>
-        </div>
-      ) : null}
-    </section>
-  )
 }
 
 type NavDraft = {
@@ -347,17 +52,6 @@ type ProjectDraft = {
 type TemaDraft = {
   tema_due_dates: boolean
   tema_priority: boolean
-  stages: LabeledOption[]
-  item_types: LabeledOption[]
-  priorities: PriorityOption[]
-}
-
-type ItemDraft = {
-  statuses: LabeledOption[]
-  item_types: LabeledOption[]
-  priorities: PriorityOption[]
-  artifact_categories: LabeledOption[]
-  artifacts: LabeledOption[]
 }
 
 type FeatureRow =
@@ -376,8 +70,8 @@ type FeatureRow =
     }
 
 /**
- * Settings for the active vault — features, nav, and entity config
- * (Project / Tema / Item). Manage vaults is multi-vault only.
+ * Settings for the active vault — features, nav, and Project / Tema
+ * toggles. Entity label tables live on Properties Editor.
  */
 export function WorkspaceSettingsView({
   workspaceName,
@@ -391,6 +85,7 @@ export function WorkspaceSettingsView({
   onExport,
   onImport,
   onOpenWorkspaces,
+  onOpenPropertiesEditor,
   onEncryptionChange,
 }: Props) {
   const { t } = useI18n()
@@ -417,22 +112,11 @@ export function WorkspaceSettingsView({
   const savedTema: TemaDraft = {
     tema_due_dates: entity.tema_due_dates,
     tema_priority: entity.tema_priority,
-    stages: entity.stages,
-    item_types: entity.item_types,
-    priorities: entity.priorities,
-  }
-  const savedItem: ItemDraft = {
-    statuses: entity.statuses,
-    item_types: entity.item_types,
-    priorities: entity.priorities,
-    artifact_categories: entity.artifact_categories,
-    artifacts: entity.artifacts,
   }
 
   const nav = useSectionDraft(savedNav)
   const project = useSectionDraft(savedProject)
   const tema = useSectionDraft(savedTema)
-  const item = useSectionDraft(savedItem)
 
   /** Order: Time tracking, Pipeline, Learn, Accounts, Calendar. */
   const featureRows: FeatureRow[] = [
@@ -484,44 +168,6 @@ export function WorkspaceSettingsView({
       label: t('workspaces.entity.projectDocuments'),
     },
   ]
-
-  const onItemCategoriesChange = (next: LabeledOption[]) => {
-    const ids = new Set(next.map((c) => c.id))
-    const fallback = next[0]?.id
-    const artifacts = item.draft.artifacts.map((a) => {
-      if (a.group && ids.has(a.group)) return a
-      return { ...a, group: fallback }
-    })
-    item.setDraft({
-      ...item.draft,
-      artifact_categories: next,
-      artifacts,
-    })
-  }
-
-  const renderTypesTable = (
-    types: LabeledOption[],
-    onTypes: (next: LabeledOption[]) => void,
-  ) => (
-    <EntityOptionTable
-      title={t('workspaces.entity.types')}
-      rows={labeledToRows(types)}
-      disabled={busy}
-      onChange={(rows) => onTypes(rowsToLabeled(rows, types))}
-    />
-  )
-
-  const renderPriorityTable = (
-    priorities: PriorityOption[],
-    onPriorities: (next: PriorityOption[]) => void,
-  ) => (
-    <EntityOptionTable
-      title={t('workspaces.entity.priority')}
-      rows={prioritiesToRows(priorities)}
-      disabled={busy}
-      onChange={(rows) => onPriorities(rowsToPriorities(rows, priorities))}
-    />
-  )
 
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
@@ -683,83 +329,25 @@ export function WorkspaceSettingsView({
             }
           />
         </div>
-        <EntityOptionTable
-          title={t('workspaces.entity.stages')}
-          idPrefix="stage"
-          rows={labeledToRows(tema.draft.stages)}
-          disabled={busy}
-          allowAdd
-          allowRemove
-          addLabel="Add"
-          onChange={(rows) =>
-            tema.setDraft({
-              ...tema.draft,
-              stages: rowsToLabeled(rows, tema.draft.stages),
-            })
-          }
-        />
-        {renderTypesTable(tema.draft.item_types, (item_types) =>
-          tema.setDraft({ ...tema.draft, item_types }),
-        )}
-        {renderPriorityTable(tema.draft.priorities, (priorities) =>
-          tema.setDraft({ ...tema.draft, priorities }),
-        )}
       </SettingsSectionCard>
 
-      <SettingsSectionCard
-        title={t('workspaces.entity.item')}
-        hint={t('workspaces.entity.itemHint')}
-        dirty={item.dirty}
-        busy={busy}
-        onSave={() => item.save((d) => onChangeEntityConfig(d))}
-        onCancel={item.cancel}
-      >
-        <EntityOptionTable
-          title={t('workspaces.entity.statuses')}
-          rows={labeledToRows(item.draft.statuses)}
-          disabled={busy}
-          onChange={(rows) =>
-            item.setDraft({
-              ...item.draft,
-              statuses: rowsToLabeled(rows, item.draft.statuses),
-            })
-          }
-        />
-        {renderTypesTable(item.draft.item_types, (item_types) =>
-          item.setDraft({ ...item.draft, item_types }),
-        )}
-        {renderPriorityTable(item.draft.priorities, (priorities) =>
-          item.setDraft({ ...item.draft, priorities }),
-        )}
-        <EntityOptionTable
-          title={t('workspaces.entity.artifactCategories')}
-          idPrefix="artifact_cat"
-          rows={labeledToRows(item.draft.artifact_categories)}
-          disabled={busy}
-          allowAdd
-          allowRemove
-          onChange={(rows) =>
-            onItemCategoriesChange(
-              rowsToLabeled(rows, item.draft.artifact_categories),
-            )
-          }
-        />
-        <EntityOptionTable
-          title={t('workspaces.entity.artifacts')}
-          idPrefix="artifact"
-          rows={labeledToRows(item.draft.artifacts)}
-          categories={item.draft.artifact_categories}
-          disabled={busy}
-          allowAdd
-          allowRemove
-          onChange={(rows) =>
-            item.setDraft({
-              ...item.draft,
-              artifacts: rowsToLabeled(rows, item.draft.artifacts),
-            })
-          }
-        />
-      </SettingsSectionCard>
+      {onOpenPropertiesEditor ? (
+        <SettingsSectionCard
+          title={t('workspaces.entity.propertiesEditor')}
+          hint={t('workspaces.entity.propertiesEditorHint')}
+          showActions={false}
+        >
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={onOpenPropertiesEditor}
+          >
+            <IconPenLine className="kind-icon" />
+            {t('workspaces.entity.propertiesEditor')}
+          </button>
+        </SettingsSectionCard>
+      ) : null}
 
       <SettingsSectionCard
         title={t('settings.encrypt')}

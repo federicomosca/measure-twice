@@ -285,19 +285,22 @@ export function ItemEditor({
         ) : null}
 
         {showType ? (
-          <div className="prop-row">
+          <div className="prop-row" role="radiogroup" aria-label="Type">
             <div className="prop-key">type</div>
             <div className="prop-val">
               {typeOptions.map((t) => (
                 <label key={t.id} className="check item-type-option">
                   <input
-                    type="checkbox"
+                    type="radio"
+                    name={`item-type-${item.id}`}
                     checked={item.item_type === t.id}
-                    onChange={() =>
-                      onChange({
-                        item_type: item.item_type === t.id ? null : t.id,
-                      })
-                    }
+                    onChange={() => onChange({ item_type: t.id })}
+                    onClick={(e) => {
+                      if (item.item_type === t.id) {
+                        e.preventDefault()
+                        onChange({ item_type: null })
+                      }
+                    }}
                   />
                   <ItemTypeIcon type={t.id} />
                   {optionLabel(t, t.id)}

@@ -553,6 +553,7 @@ export function Sidebar({
       kind === 'timeline' ||
       kind === 'settings' ||
       kind === 'workspace-settings' ||
+      kind === 'properties-editor' ||
       kind === 'workspaces' ||
       kind === 'notes' ||
       kind === 'lessons' ||
@@ -665,7 +666,10 @@ export function Sidebar({
           <button
             type="button"
             className={`nav-icon-btn ${
-              selection.kind === 'workspace-settings' ? 'active' : ''
+              selection.kind === 'workspace-settings' ||
+              selection.kind === 'properties-editor'
+                ? 'active'
+                : ''
             }`}
             onClick={() => onSelect({ kind: 'workspace-settings' })}
             title={t('nav.workspaceSettings')}

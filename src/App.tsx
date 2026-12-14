@@ -48,7 +48,11 @@ import { HomeView } from './components/HomeView'
 import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
 import { WorkspaceSettingsView } from './components/WorkspaceSettingsView'
-import { parseWorkspaceEntityConfig } from './lib/workspaceEntityConfig'
+import { PropertiesEditorView } from './components/PropertiesEditorView'
+import {
+  parseWorkspaceEntityConfig,
+  type WorkspaceEntityConfig,
+} from './lib/workspaceEntityConfig'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemListSortControls } from './components/ItemListSortControls'
@@ -453,6 +457,23 @@ export default function App() {
     }, ms)
   }, [])
 
+  const applyEntityConfig = useCallback(
+    (patch: Partial<WorkspaceEntityConfig>) => {
+      try {
+        updateWorkspaceEntityConfig(patch)
+        setWorkspaceSettings(getWorkspaceSettings())
+        refresh()
+      } catch (err) {
+        showFlash(
+          err instanceof Error
+            ? err.message
+            : 'Could not update entity config',
+        )
+      }
+    },
+    [refresh, showFlash],
+  )
+
   const handleSwitchWorkspace = useCallback(
     async (id: string) => {
       if (id === activeWorkspaceId || workspaceBusy) return
@@ -474,7 +495,9 @@ export default function App() {
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : undefined
+              : selectionRef.current.kind === 'properties-editor'
+                ? ({ kind: 'properties-editor' } as const)
+                : undefined
         reloadWorkspaceUi(id, stayOnWorkspaces)
         setLocked(false)
         setReady(true)
@@ -598,7 +621,9 @@ const handleRenameWorkspace = useCallback(
             ? ({ kind: 'workspaces' } as const)
             : selectionRef.current.kind === 'workspace-settings'
               ? ({ kind: 'workspace-settings' } as const)
-              : undefined
+              : selectionRef.current.kind === 'properties-editor'
+                ? ({ kind: 'properties-editor' } as const)
+                : undefined
         const { nextActiveId } = deleteWorkspace(id)
         if (wasActive) {
           // Switch away before wiping the active vault.
@@ -1471,19 +1496,7 @@ const handleRenameWorkspace = useCallback(
             settings={workspaceSettings}
             busy={workspaceBusy}
             onChange={applyWorkspaceSettingsPatch}
-            onChangeEntityConfig={(patch) => {
-              try {
-                updateWorkspaceEntityConfig(patch)
-                setWorkspaceSettings(getWorkspaceSettings())
-                refresh()
-              } catch (err) {
-                showFlash(
-                  err instanceof Error
-                    ? err.message
-                    : 'Could not update entity config',
-                )
-              }
-            }}
+            onChangeEntityConfig={applyEntityConfig}
             backLabel={historyBackLabel ?? tr('nav.home')}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onExport={() => {
@@ -1495,6 +1508,22 @@ const handleRenameWorkspace = useCallback(
             }}
             workspaceMode={workspaceMode}
             onOpenWorkspaces={() => navigate({ kind: 'workspaces' })}
+            onOpenPropertiesEditor={() =>
+              navigate({ kind: 'properties-editor' })
+            }
+          />
+        )}
+
+        {selection.kind === 'properties-editor' && (
+          <PropertiesEditorView
+            key={activeWorkspaceId}
+            settings={workspaceSettings}
+            busy={workspaceBusy}
+            onChangeEntityConfig={applyEntityConfig}
+            backLabel={historyBackLabel ?? tr('workspaces.settings')}
+            onBack={() =>
+              goBack(() => replaceNav({ kind: 'workspace-settings' }))
+            }
           />
         )}
 
@@ -2174,7 +2203,7 @@ const handleRenameWorkspace = useCallback(
                   {temaCfg.dimensions.type ? (
                     <div
                       className="prop-row tema-type-row"
-                      role="group"
+                      role="radiogroup"
                       aria-label="Type"
                     >
                       <div className="prop-key">type</div>
@@ -2185,16 +2214,23 @@ const handleRenameWorkspace = useCallback(
                             className="check item-type-option"
                           >
                             <input
-                              type="checkbox"
+                              type="radio"
+                              name={`tema-type-${selectedTema.id}`}
                               checked={selectedTema.tema_type === t.id}
                               onChange={() => {
                                 updateTema(selectedTema.id, {
-                                  tema_type:
-                                    selectedTema.tema_type === t.id
-                                      ? null
-                                      : t.id,
+                                  tema_type: t.id,
                                 })
                                 refresh()
+                              }}
+                              onClick={(e) => {
+                                if (selectedTema.tema_type === t.id) {
+                                  e.preventDefault()
+                                  updateTema(selectedTema.id, {
+                                    tema_type: null,
+                                  })
+                                  refresh()
+                                }
                               }}
                             />
                             <TemaTypeIcon type={t.id} />
