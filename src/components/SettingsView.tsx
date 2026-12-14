@@ -428,23 +428,21 @@ export function SettingsView({
             />
           </div>
 
-          {desktop ? (
-            <div className="settings-block workspaces-settings-card">
-              <h2>{t('settings.openAtLogin')}</h2>
-              <p className="muted small">{t('settings.openAtLoginHint')}</p>
-              <SettingsChipGroup
-                label={t('settings.openAtLogin')}
-                value={openAtLogin}
-                onChange={setOpenAtLogin}
-                options={
-                  [
-                    { value: true, label: t('common.on') },
-                    { value: false, label: t('common.off') },
-                  ] as const
-                }
-              />
-            </div>
-          ) : null}
+          <div className="settings-block workspaces-settings-card">
+            <h2>{t('settings.openAtLogin')}</h2>
+            <p className="muted small">{t('settings.openAtLoginHint')}</p>
+            <SettingsChipGroup
+              label={t('settings.openAtLogin')}
+              value={openAtLogin}
+              onChange={setOpenAtLogin}
+              options={
+                [
+                  { value: true, label: t('common.on') },
+                  { value: false, label: t('common.off') },
+                ] as const
+              }
+            />
+          </div>
 
           {desktop ? (
             <div className="settings-block workspaces-settings-card">

@@ -104,7 +104,7 @@ const EN = {
   'settings.spellcheck.onTitle': 'Use the browser dictionary',
   'settings.openAtLogin': 'Open at Windows login',
   'settings.openAtLoginHint':
-    'When on, start Measure Twice when you sign in to Windows (this user only). Off by default.',
+    'When on, the desktop app starts at Windows sign-in (this user). Saved here; applied when Measure Twice runs as the desktop app. Off by default.',
   'settings.closeWindow': 'Close window',
   'settings.closeWindowHint':
     'When you close the main window: keep Measure Twice in the system tray, or quit completely. First close asks if you have not chosen yet.',
