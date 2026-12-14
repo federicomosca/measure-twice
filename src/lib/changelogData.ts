@@ -92,6 +92,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         kind: 'improvement',
         text: 'Properties Editor is an icon in the sidebar chrome (next to Vault settings), not a button on the Vault settings page.',
       },
+      {
+        kind: 'feature',
+        text: 'App Settings toggle to open Measure Twice at Windows login (this user). Off by default.',
+      },
     ],
   },
   {

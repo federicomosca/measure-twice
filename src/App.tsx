@@ -87,6 +87,7 @@ import {
   type WorkspaceMeta,
 } from './lib/workspaces'
 import { appendCrashLog } from './lib/crashLog'
+import { applyStoredOpenAtLogin } from './lib/openAtLogin'
 import { looksLikeEncryptedVault } from './lib/vaultCrypto'
 import { resolveRunningAppVersion } from './lib/changelogNotes'
 import {
@@ -279,6 +280,9 @@ export default function App() {
   const { t: tr } = useI18n()
   const { workspaceMode } = useWorkspaceMode()
   const { idleTaskbarFlash } = useIdleTaskbarFlash()
+  useEffect(() => {
+    void applyStoredOpenAtLogin()
+  }, [])
   const [workspaceSettings, setWorkspaceSettings] = useState<WorkspaceSettings>(
     () => ({ ...DEFAULT_WORKSPACE_SETTINGS }),
   )

@@ -26,6 +26,7 @@ Vault settings entity tables, idle-flash toggle, per-project sections, and expor
 - **Improved** Type on Tema and Item is a radio (circles, single select).
 - **Improved** Vault settings: Project Settings and Tema Settings are toggles only. Label tables live on Properties Editor.
 - **Improved** Properties Editor is an icon in the sidebar chrome (next to Vault settings), not a button on the Vault settings page.
+- **New** App Settings toggle to open Measure Twice at Windows login (this user). Off by default.
 
 ## 1.0.6 — 2026-12-12
 

@@ -667,17 +667,6 @@ export function Sidebar({
           <button
             type="button"
             className={`nav-icon-btn ${
-              selection.kind === 'workspace-settings' ? 'active' : ''
-            }`}
-            onClick={() => onSelect({ kind: 'workspace-settings' })}
-            title={t('nav.workspaceSettings')}
-            aria-label={t('nav.workspaceSettings')}
-          >
-            <IconWorkspaceSettings />
-          </button>
-          <button
-            type="button"
-            className={`nav-icon-btn ${
               selection.kind === 'properties-editor' ? 'active' : ''
             }`}
             onClick={() => onSelect({ kind: 'properties-editor' })}
@@ -685,6 +674,17 @@ export function Sidebar({
             aria-label={t('nav.propertiesEditor')}
           >
             <IconPropertiesEditor />
+          </button>
+          <button
+            type="button"
+            className={`nav-icon-btn ${
+              selection.kind === 'workspace-settings' ? 'active' : ''
+            }`}
+            onClick={() => onSelect({ kind: 'workspace-settings' })}
+            title={t('nav.workspaceSettings')}
+            aria-label={t('nav.workspaceSettings')}
+          >
+            <IconWorkspaceSettings />
           </button>
           <button
             type="button"

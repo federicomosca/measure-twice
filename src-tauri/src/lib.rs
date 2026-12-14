@@ -664,6 +664,78 @@ fn open_vault_document(
     Ok(path.to_string_lossy().into_owned())
 }
 
+#[cfg(windows)]
+const OPEN_AT_LOGIN_VALUE: &str = "Measure Twice";
+#[cfg(windows)]
+const HKCU_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+#[cfg(windows)]
+fn current_exe_quoted() -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let mut s = exe.to_string_lossy().into_owned();
+    if let Some(rest) = s.strip_prefix(r"\\?\") {
+        s = rest.to_string();
+    }
+    Ok(format!("\"{s}\""))
+}
+
+#[cfg(windows)]
+fn reg_no_window(args: &[&str]) -> Result<std::process::Output, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new("reg")
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("reg: {e}"))
+}
+
+/// Enable or disable HKCU Run so Measure Twice starts at Windows login.
+#[cfg(windows)]
+fn set_hkcu_run(enable: bool) -> Result<(), String> {
+    if enable {
+        let exe = current_exe_quoted()?;
+        let out = reg_no_window(&[
+            "add",
+            HKCU_RUN_KEY,
+            "/v",
+            OPEN_AT_LOGIN_VALUE,
+            "/t",
+            "REG_SZ",
+            "/d",
+            &exe,
+            "/f",
+        ])?;
+        if !out.status.success() {
+            let err = String::from_utf8_lossy(&out.stderr);
+            let err = err.trim();
+            return Err(if err.is_empty() {
+                "enable open-at-login failed".into()
+            } else {
+                format!("enable open-at-login: {err}")
+            });
+        }
+        return Ok(());
+    }
+    // Missing value is already off.
+    let _ = reg_no_window(&["delete", HKCU_RUN_KEY, "/v", OPEN_AT_LOGIN_VALUE, "/f"]);
+    Ok(())
+}
+
+/// Open Measure Twice when this Windows user signs in (HKCU Run).
+#[tauri::command]
+fn set_open_at_login(enable: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        return set_hkcu_run(enable);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = enable;
+        Ok(())
+    }
+}
+
 /// Sync close preference from the webview (`ask` | `background` | `quit`).
 #[tauri::command]
 fn set_close_behavior(app: AppHandle, mode: String) -> Result<(), String> {
@@ -816,6 +888,7 @@ pub fn run() {
             open_vault_document,
             set_timer_taskbar_overlay,
             flash_taskbar_icon,
+            set_open_at_login,
             set_close_behavior,
             clear_close_ask,
             hide_main_window,

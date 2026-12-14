@@ -31,6 +31,7 @@ import {
 import { useCloseBehavior } from '../hooks/useCloseBehavior'
 import { useDefaultPage } from '../hooks/useDefaultPage'
 import { useIdleTaskbarFlash } from '../hooks/useIdleTaskbarFlash'
+import { useOpenAtLogin } from '../hooks/useOpenAtLogin'
 import { useI18n } from '../hooks/useI18n'
 import { useOfficeArrivalPrompt } from '../hooks/useOfficeArrivalPrompt'
 import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
@@ -88,6 +89,7 @@ export function SettingsView({
   const { defaultPage, setDefaultPage } = useDefaultPage()
   const { workspaceMode, setWorkspaceMode } = useWorkspaceMode()
   const { idleTaskbarFlash, setIdleTaskbarFlash } = useIdleTaskbarFlash()
+  const { openAtLogin, setOpenAtLogin } = useOpenAtLogin()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
@@ -425,6 +427,24 @@ export function SettingsView({
               }
             />
           </div>
+
+          {desktop ? (
+            <div className="settings-block workspaces-settings-card">
+              <h2>{t('settings.openAtLogin')}</h2>
+              <p className="muted small">{t('settings.openAtLoginHint')}</p>
+              <SettingsChipGroup
+                label={t('settings.openAtLogin')}
+                value={openAtLogin}
+                onChange={setOpenAtLogin}
+                options={
+                  [
+                    { value: true, label: t('common.on') },
+                    { value: false, label: t('common.off') },
+                  ] as const
+                }
+              />
+            </div>
+          ) : null}
 
           {desktop ? (
             <div className="settings-block workspaces-settings-card">
