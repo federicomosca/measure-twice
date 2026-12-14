@@ -36,15 +36,16 @@ export type ItemSortable = Pick<
 
 const STATUS_RANK: Record<ItemStatus, number> = {
   todo: 0,
-  suspended: 1,
+  in_progress: 1,
   done: 2,
+  suspended: 3,
 }
 
 const TYPE_RANK: Record<string, number> = {
-  bug_fix: 0,
-  evo: 1,
+  analysis: 0,
+  bug_fix: 1,
   cr: 2,
-  analysis: 3,
+  evo: 3,
 }
 
 /**
@@ -149,7 +150,7 @@ export function sortItemsByField<T extends ItemSortable>(
  * Priority ASC (1 top first) → activity time DESC → title ASC; status outer key.
  */
 export const ITEM_LIST_ORDER_SQL = `
-  CASE status WHEN 'todo' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END,
+  CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'done' THEN 2 WHEN 'suspended' THEN 3 ELSE 4 END,
   priority ASC,
   CASE WHEN updated_at > created_at THEN updated_at ELSE created_at END DESC,
   title COLLATE NOCASE ASC

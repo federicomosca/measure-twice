@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react'
-import {
-  disableVaultEncryption,
-  enableVaultEncryption,
-  isActiveVaultEncrypted,
-  isWorkspaceEncrypted,
-} from '../db/client'
+import { isActiveVaultEncrypted, isWorkspaceEncrypted } from '../db/client'
 import { isDesktopApp } from '../db/desktopStore'
 import type { WorkspaceMeta } from '../lib/workspaces'
 import type { WorkspaceMode } from '../lib/workspaceModePref'
 import { useI18n } from '../hooks/useI18n'
 import { IconPlus, IconRename, IconTrash, IconWorkspace } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
-import { PasswordDialog, type PasswordDialogMode } from './PasswordDialog'
-import { SettingsChipGroup } from './SettingsChips'
+import { VaultEncryptSection } from './VaultEncryptSection'
 
 type Props = {
   workspaces: WorkspaceMeta[]
@@ -59,46 +53,10 @@ export function WorkspacesView({
   const desktop = isDesktopApp()
 
   const [encrypted, setEncrypted] = useState(() => isActiveVaultEncrypted())
-  const [cryptoBusy, setCryptoBusy] = useState(false)
-  const [passwordMode, setPasswordMode] = useState<PasswordDialogMode | null>(
-    null,
-  )
-  const [passwordError, setPasswordError] = useState<string | null>(null)
-  const [cryptoMsg, setCryptoMsg] = useState<string | null>(null)
 
-  // Per-vault encryption — refresh when switching the active workspace.
   useEffect(() => {
     setEncrypted(isActiveVaultEncrypted())
-    setCryptoMsg(null)
-    setPasswordMode(null)
-    setPasswordError(null)
   }, [activeId])
-
-  const onPasswordSubmit = async (password: string) => {
-    if (!passwordMode) return
-    setCryptoBusy(true)
-    setPasswordError(null)
-    try {
-      if (passwordMode === 'enable') {
-        await enableVaultEncryption(password)
-        setEncrypted(true)
-        setCryptoMsg('Vault encrypted at rest. Exports will be ciphertext.')
-        onEncryptionChange?.(true)
-      } else if (passwordMode === 'disable') {
-        await disableVaultEncryption(password)
-        setEncrypted(false)
-        setCryptoMsg('Encryption turned off. Vault stored as plaintext.')
-        onEncryptionChange?.(false)
-      }
-      setPasswordMode(null)
-    } catch (err) {
-      setPasswordError(
-        err instanceof Error ? err.message : 'Password action failed',
-      )
-    } finally {
-      setCryptoBusy(false)
-    }
-  }
 
   return (
     <div className="pane workspaces-pane">
@@ -126,22 +84,6 @@ export function WorkspacesView({
           </div>
         ) : null}
       </header>
-
-      {passwordMode ? (
-        <PasswordDialog
-          mode={passwordMode}
-          busy={cryptoBusy}
-          error={passwordError}
-          onSubmit={(pw) => {
-            void onPasswordSubmit(pw)
-          }}
-          onCancel={() => {
-            if (cryptoBusy) return
-            setPasswordMode(null)
-            setPasswordError(null)
-          }}
-        />
-      ) : null}
 
       <p className="muted small workspaces-lead">
         {multi ? (
@@ -285,40 +227,16 @@ export function WorkspacesView({
 
       <section
         className="moc-section workspaces-encrypt-section"
-        aria-labelledby="workspaces-encrypt-title"
+        aria-labelledby="vault-encrypt-title"
       >
-        <h2 id="workspaces-encrypt-title">{t('settings.encrypt')}</h2>
-        <p className="muted small">
-          Encrypt this vault only (
-          <strong>{active?.name ?? t('nav.workspace')}</strong>
-          ) — each vault has its own password and ciphertext. PBKDF2 +
-          AES-GCM at rest; only salt and a verifier are stored — never the
-          password. Unlock, export/import, and delete of an encrypted vault
-          require the password. There is no recovery without it. Switch vaults
-          above to encrypt another one.
-        </p>
-        <p className="muted small" style={{ marginTop: '0.75rem' }}>
-          {encrypted
-            ? 'On — this vault stored as ciphertext; Export needs the same password to Import.'
-            : 'Off — this vault stored as plaintext dump.'}
-        </p>
-        <SettingsChipGroup
-          label={t('settings.encrypt')}
-          value={encrypted}
-          disabled={cryptoBusy || busy}
-          onChange={(on) => {
-            setPasswordError(null)
-            if (on) setPasswordMode('enable')
-            else setPasswordMode('disable')
+        <VaultEncryptSection
+          workspaceName={active?.name ?? ''}
+          busy={busy}
+          onEncryptionChange={(on) => {
+            setEncrypted(on)
+            onEncryptionChange?.(on)
           }}
-          options={
-            [
-              { value: true, label: t('common.on') },
-              { value: false, label: t('common.off') },
-            ] as const
-          }
         />
-        {cryptoMsg ? <p className="muted small">{cryptoMsg}</p> : null}
       </section>
     </div>
   )

@@ -80,6 +80,11 @@ const EN = {
     'Single (mono) keeps one vault in the UI. Multi lets you create and switch vaults.',
   'settings.workspaceMode.single': 'Single',
   'settings.workspaceMode.multi': 'Multi',
+  'settings.idleFlash': 'Taskbar idle flash',
+  'settings.idleFlashHint':
+    'When Time tracking is on, flash the Windows taskbar 5 times after 23 minutes with no running timer. No toast.',
+  'settings.encryptAllHint':
+    'When on, Export all vaults asks for a password and encrypts plaintext dumps (AES-GCM). Vaults already encrypted stay as they are. Per-vault Encrypt data lives in Vault settings.',
   'settings.officeArrival': 'Office arrival prompt',
   'settings.officeArrivalHint':
     'Off by default. When on, first open of a weekday asks for office arrival time (Calendar markers only).',
@@ -165,7 +170,9 @@ const EN = {
     'Single-vault mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
   'workspaces.settings': 'Vault settings',
   'workspaces.settingsHint':
-    'Settings for this vault: time tracking, accounts, additional nav, and Tema / Item labels.',
+    'Settings for this vault: time tracking, accounts, additional nav, Tema / Item labels, and encryption.',
+  'workspaces.encryptHint':
+    'Encrypt this vault at rest (password → PBKDF2 + AES-GCM). Unlock, export/import, and delete of an encrypted vault require the password. There is no recovery without it.',
   'workspaces.defaultTemplate': 'Default project template',
   'workspaces.defaultTemplateHint':
     'Applied when you create a new project (unless you choose another type later).',
@@ -211,16 +218,18 @@ const EN = {
     'Switch, rename, delete, or encrypt vaults on the Vaults page.',
   'workspaces.entity.project': 'Project',
   'workspaces.entity.projectHint':
-    'Show or hide URLs, local paths, and documents on the project page.',
+    'Default show/hide for URLs, local paths, and documents on new projects. Each project can override these on its page.',
   'workspaces.entity.projectUrls': 'URLs',
   'workspaces.entity.projectLocalPaths': 'Local paths',
   'workspaces.entity.projectDocuments': 'Documents',
   'workspaces.entity.tema': 'Tema',
   'workspaces.entity.temaHint':
-    'Stages, types, due dates, and priority for Temi. Mixed type is not offered.',
+    'Stages (add/remove), types, due dates, and priority for Temi. Types and priority labels are shared with items. Mixed type is not offered.',
   'workspaces.entity.item': 'Item',
   'workspaces.entity.itemHint':
-    'Statuses, artifact categories, and artifact labels for items. Type is inherited from Tema; priority is inherited when Tema priority is on (still editable).',
+    'Four statuses (labels only). Types and priority labels match Tema. Artifacts are tags you can add or remove. New items inherit Tema type (still editable).',
+  'workspaces.entity.logicalName': 'Logical name',
+  'workspaces.entity.label': 'Label',
   'workspaces.entity.dueDates': 'Due dates',
   'workspaces.entity.priority': 'Priority',
   'workspaces.entity.stages': 'Stages',

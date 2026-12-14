@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import type { WorkspaceSettings } from '../db/types'
+import type { WorkspaceMode } from '../lib/workspaceModePref'
 import {
   optionLabel,
   type LabeledOption,
+  type PriorityOption,
 } from '../lib/projectConfig'
 import {
   parseWorkspaceEntityConfig,
@@ -18,11 +20,13 @@ import {
 } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { SettingsChipGroup } from './SettingsChips'
+import { VaultEncryptSection } from './VaultEncryptSection'
 
 type Props = {
   workspaceName: string
   settings: WorkspaceSettings
   busy?: boolean
+  workspaceMode?: WorkspaceMode
   onChange: (patch: Partial<WorkspaceSettings>) => void
   onChangeEntityConfig: (patch: Partial<WorkspaceEntityConfig>) => void
   onBack: () => void
@@ -30,182 +34,195 @@ type Props = {
   onExport?: () => void
   onImport?: () => void
   onOpenWorkspaces?: () => void
+  onEncryptionChange?: (encrypted: boolean) => void
 }
 
 function newOptionId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}`
 }
 
-/** Config table: editable labels only (ids stay stable / auto-generated). */
-function OptionListEditor({
+type EntityRow = {
+  logicalName: string
+  label: string
+  group?: string
+}
+
+/**
+ * Vault settings table: logical name (read-only) + label (editable).
+ * Add/remove only when the list is user-managed (stages, artifacts).
+ */
+function EntityOptionTable({
   title,
-  options,
+  rows,
   onChange,
-  idPrefix,
   disabled,
+  allowAdd = false,
+  allowRemove = false,
+  idPrefix,
   addLabel = 'Add',
+  categories,
 }: {
   title: string
-  options: LabeledOption[]
-  onChange: (next: LabeledOption[]) => void
-  idPrefix: string
+  rows: EntityRow[]
+  onChange: (next: EntityRow[]) => void
   disabled?: boolean
+  allowAdd?: boolean
+  allowRemove?: boolean
+  idPrefix?: string
   addLabel?: string
+  categories?: LabeledOption[]
 }) {
+  const { t } = useI18n()
+  const defaultGroup = categories?.[0]?.id
   return (
-    <div className="project-config-list">
+    <div className="project-config-list entity-config-table-wrap">
       <div className="project-config-list-head">
         <strong>{title}</strong>
-        <button
-          type="button"
-          className="ghost add-action"
-          disabled={disabled}
-          onClick={() =>
-            onChange([
-              ...options,
-              {
-                id: newOptionId(idPrefix),
-                label_en: 'New',
-                label_it: 'New',
-              },
-            ])
-          }
-        >
-          <IconPlus className="kind-icon" />
-          {addLabel}
-        </button>
+        {allowAdd ? (
+          <button
+            type="button"
+            className="ghost add-action"
+            disabled={disabled || (categories && categories.length === 0)}
+            onClick={() =>
+              onChange([
+                ...rows,
+                {
+                  logicalName: newOptionId(idPrefix || 'opt'),
+                  label: 'New',
+                  group: defaultGroup,
+                },
+              ])
+            }
+          >
+            <IconPlus className="kind-icon" />
+            {addLabel}
+          </button>
+        ) : null}
       </div>
-      <ul className="project-config-options">
-        {options.map((opt, index) => (
-          <li key={`${opt.id}-${index}`}>
-            <input
-              value={optionLabel(opt)}
-              disabled={disabled}
-              aria-label={`${title} label`}
-              onChange={(e) => {
-                const label = e.target.value
-                onChange(
-                  options.map((o, i) =>
-                    i === index
-                      ? { ...o, label_it: label, label_en: label }
-                      : o,
-                  ),
-                )
-              }}
-            />
-            <button
-              type="button"
-              className="ghost danger"
-              disabled={disabled}
-              aria-label={`Remove ${optionLabel(opt)}`}
-              onClick={() =>
-                onChange(options.filter((_, i) => i !== index))
-              }
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
+      <table className="entity-config-table">
+        <thead>
+          <tr>
+            <th>{t('workspaces.entity.logicalName')}</th>
+            <th>{t('workspaces.entity.label')}</th>
+            {categories ? (
+              <th>{t('workspaces.entity.artifactCategories')}</th>
+            ) : null}
+            {allowRemove ? <th /> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={`${row.logicalName}-${index}`}>
+              <td>
+                <code className="project-config-id">{row.logicalName}</code>
+              </td>
+              <td>
+                <input
+                  value={row.label}
+                  disabled={disabled}
+                  aria-label={`${title} ${t('workspaces.entity.label')}`}
+                  onChange={(e) => {
+                    const label = e.target.value
+                    onChange(
+                      rows.map((r, i) =>
+                        i === index ? { ...r, label } : r,
+                      ),
+                    )
+                  }}
+                />
+              </td>
+              {categories ? (
+                <td>
+                  <select
+                    value={row.group ?? ''}
+                    disabled={disabled || categories.length === 0}
+                    aria-label={`${row.label} category`}
+                    onChange={(e) => {
+                      const group = e.target.value || undefined
+                      onChange(
+                        rows.map((r, i) =>
+                          i === index ? { ...r, group } : r,
+                        ),
+                      )
+                    }}
+                  >
+                    {categories.length === 0 ? (
+                      <option value="">—</option>
+                    ) : null}
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {optionLabel(c)}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+              ) : null}
+              {allowRemove ? (
+                <td>
+                  <button
+                    type="button"
+                    className="ghost danger"
+                    disabled={disabled}
+                    aria-label={`Remove ${row.label}`}
+                    onClick={() =>
+                      onChange(rows.filter((_, i) => i !== index))
+                    }
+                  >
+                    ×
+                  </button>
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
-/** Artifacts with category assignment (group id). */
-function ArtifactListEditor({
-  title,
-  options,
-  categories,
-  onChange,
-  disabled,
-}: {
-  title: string
-  options: LabeledOption[]
-  categories: LabeledOption[]
-  onChange: (next: LabeledOption[]) => void
-  disabled?: boolean
-}) {
-  const defaultGroup = categories[0]?.id
-  return (
-    <div className="project-config-list">
-      <div className="project-config-list-head">
-        <strong>{title}</strong>
-        <button
-          type="button"
-          className="ghost add-action"
-          disabled={disabled || categories.length === 0}
-          onClick={() =>
-            onChange([
-              ...options,
-              {
-                id: newOptionId('artifact'),
-                label_en: 'New',
-                label_it: 'New',
-                group: defaultGroup,
-              },
-            ])
-          }
-        >
-          <IconPlus className="kind-icon" />
-          Add
-        </button>
-      </div>
-      <ul className="project-config-options project-config-artifacts">
-        {options.map((opt, index) => (
-          <li key={`${opt.id}-${index}`}>
-            <input
-              value={optionLabel(opt)}
-              disabled={disabled}
-              aria-label={`${title} label`}
-              onChange={(e) => {
-                const label = e.target.value
-                onChange(
-                  options.map((o, i) =>
-                    i === index
-                      ? { ...o, label_it: label, label_en: label }
-                      : o,
-                  ),
-                )
-              }}
-            />
-            <select
-              value={opt.group ?? ''}
-              disabled={disabled || categories.length === 0}
-              aria-label={`${optionLabel(opt)} category`}
-              onChange={(e) => {
-                const group = e.target.value || undefined
-                onChange(
-                  options.map((o, i) =>
-                    i === index ? { ...o, group } : o,
-                  ),
-                )
-              }}
-            >
-              {categories.length === 0 ? (
-                <option value="">—</option>
-              ) : null}
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {optionLabel(c)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="ghost danger"
-              disabled={disabled}
-              aria-label={`Remove ${optionLabel(opt)}`}
-              onClick={() =>
-                onChange(options.filter((_, i) => i !== index))
-              }
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+function labeledToRows(options: LabeledOption[]): EntityRow[] {
+  return options.map((o) => ({
+    logicalName: o.id,
+    label: optionLabel(o, o.id),
+    group: o.group,
+  }))
+}
+
+function rowsToLabeled(rows: EntityRow[], previous: LabeledOption[]): LabeledOption[] {
+  return rows.map((row) => {
+    const prev = previous.find((o) => o.id === row.logicalName)
+    return {
+      id: row.logicalName,
+      label_en: row.label,
+      label_it: row.label,
+      group: row.group ?? prev?.group,
+    }
+  })
+}
+
+function prioritiesToRows(options: PriorityOption[]): EntityRow[] {
+  return options.map((o) => ({
+    logicalName: String(o.value),
+    label: optionLabel(o, String(o.value)),
+  }))
+}
+
+function rowsToPriorities(
+  rows: EntityRow[],
+  previous: PriorityOption[],
+): PriorityOption[] {
+  const out: PriorityOption[] = []
+  for (const row of rows) {
+    const value = Number(row.logicalName)
+    if (value !== 1 && value !== 2 && value !== 3) continue
+    const prev = previous.find((p) => p.value === value)
+    out.push({
+      value,
+      label_en: row.label || prev?.label_en || String(value),
+      label_it: row.label || prev?.label_it || row.label || String(value),
+    })
+  }
+  return out
 }
 
 type FeatureRow =
@@ -225,12 +242,13 @@ type FeatureRow =
 
 /**
  * Settings for the active vault — features, nav, and entity config
- * (Project / Tema / Item). Manage vaults lives at the top.
+ * (Project / Tema / Item). Manage vaults is multi-vault only.
  */
 export function WorkspaceSettingsView({
   workspaceName,
   settings,
   busy = false,
+  workspaceMode = 'single',
   onChange,
   onChangeEntityConfig,
   onBack,
@@ -238,12 +256,14 @@ export function WorkspaceSettingsView({
   onExport,
   onImport,
   onOpenWorkspaces,
+  onEncryptionChange,
 }: Props) {
   const { t } = useI18n()
   const entity = useMemo(
     () => parseWorkspaceEntityConfig(settings.entity_config_json),
     [settings.entity_config_json],
   )
+  const multi = workspaceMode === 'multi'
 
   /** Order: Time tracking, Pipeline, Learn, Accounts, Calendar. */
   const featureRows: FeatureRow[] = [
@@ -309,6 +329,32 @@ export function WorkspaceSettingsView({
     })
   }
 
+  const renderTypesTable = () => (
+    <EntityOptionTable
+      title={t('workspaces.entity.types')}
+      rows={labeledToRows(entity.item_types)}
+      disabled={busy}
+      onChange={(rows) =>
+        onChangeEntityConfig({
+          item_types: rowsToLabeled(rows, entity.item_types),
+        })
+      }
+    />
+  )
+
+  const renderPriorityTable = () => (
+    <EntityOptionTable
+      title={t('workspaces.entity.priority')}
+      rows={prioritiesToRows(entity.priorities)}
+      disabled={busy}
+      onChange={(rows) =>
+        onChangeEntityConfig({
+          priorities: rowsToPriorities(rows, entity.priorities),
+        })
+      }
+    />
+  )
+
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
       <header className="pane-header">
@@ -329,27 +375,30 @@ export function WorkspaceSettingsView({
         . {t('workspaces.settingsHint')}
       </p>
 
-      <section
-        className="moc-section workspaces-settings-section"
-        aria-label={t('workspaces.settings')}
-      >
-        {onOpenWorkspaces ? (
-          <>
-            <h3 className="workspaces-settings-sub">
-              {t('workspaces.manageVaults')}
-            </h3>
-            <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
-            <button
-              type="button"
-              className="ghost"
-              disabled={busy}
-              onClick={onOpenWorkspaces}
-            >
-              {t('workspaces.manageVaults')}
-            </button>
-          </>
-        ) : null}
+      {multi && onOpenWorkspaces ? (
+        <section
+          className="workspaces-settings-card"
+          aria-label={t('workspaces.manageVaults')}
+        >
+          <h3 className="workspaces-settings-sub">
+            {t('workspaces.manageVaults')}
+          </h3>
+          <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={onOpenWorkspaces}
+          >
+            {t('workspaces.manageVaults')}
+          </button>
+        </section>
+      ) : null}
 
+      <section
+        className="workspaces-settings-card"
+        aria-label={t('workspaces.navAdditional')}
+      >
         <h3 className="workspaces-settings-sub">
           {t('workspaces.navAdditional')}
         </h3>
@@ -387,7 +436,12 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
+      </section>
 
+      <section
+        className="workspaces-settings-card"
+        aria-label={t('workspaces.entity.project')}
+      >
         <h3 className="workspaces-settings-sub">
           {t('workspaces.entity.project')}
         </h3>
@@ -411,7 +465,12 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
+      </section>
 
+      <section
+        className="workspaces-settings-card"
+        aria-label={t('workspaces.entity.tema')}
+      >
         <h3 className="workspaces-settings-sub">{t('workspaces.entity.tema')}</h3>
         <p className="muted small">{t('workspaces.entity.temaHint')}</p>
         <div className="workspaces-nav-toggle-row">
@@ -452,49 +511,86 @@ export function WorkspaceSettingsView({
             }
           />
         </div>
-        <OptionListEditor
+        <EntityOptionTable
           title={t('workspaces.entity.stages')}
           idPrefix="stage"
-          options={entity.stages}
+          rows={labeledToRows(entity.stages)}
           disabled={busy}
-          onChange={(stages) => onChangeEntityConfig({ stages })}
-        />
-        <OptionListEditor
-          title={t('workspaces.entity.types')}
-          idPrefix="type"
-          options={entity.item_types}
-          disabled={busy}
-          onChange={(item_types) =>
+          allowAdd
+          allowRemove
+          addLabel="Add"
+          onChange={(rows) =>
             onChangeEntityConfig({
-              item_types: item_types.filter((x) => x.id !== 'mixed'),
+              stages: rowsToLabeled(rows, entity.stages),
             })
           }
         />
+        {renderTypesTable()}
+        {renderPriorityTable()}
+      </section>
 
+      <section
+        className="workspaces-settings-card"
+        aria-label={t('workspaces.entity.item')}
+      >
         <h3 className="workspaces-settings-sub">{t('workspaces.entity.item')}</h3>
         <p className="muted small">{t('workspaces.entity.itemHint')}</p>
-        <OptionListEditor
+        <EntityOptionTable
           title={t('workspaces.entity.statuses')}
-          idPrefix="status"
-          options={entity.statuses}
+          rows={labeledToRows(entity.statuses)}
           disabled={busy}
-          onChange={(statuses) => onChangeEntityConfig({ statuses })}
+          onChange={(rows) =>
+            onChangeEntityConfig({
+              statuses: rowsToLabeled(rows, entity.statuses),
+            })
+          }
         />
-        <OptionListEditor
+        {renderTypesTable()}
+        {renderPriorityTable()}
+        <EntityOptionTable
           title={t('workspaces.entity.artifactCategories')}
           idPrefix="artifact_cat"
-          options={entity.artifact_categories}
+          rows={labeledToRows(entity.artifact_categories)}
           disabled={busy}
-          onChange={onCategoriesChange}
+          allowAdd
+          allowRemove
+          onChange={(rows) =>
+            onCategoriesChange(
+              rowsToLabeled(rows, entity.artifact_categories),
+            )
+          }
         />
-        <ArtifactListEditor
+        <EntityOptionTable
           title={t('workspaces.entity.artifacts')}
-          options={entity.artifacts}
+          idPrefix="artifact"
+          rows={labeledToRows(entity.artifacts)}
           categories={entity.artifact_categories}
           disabled={busy}
-          onChange={(artifacts) => onChangeEntityConfig({ artifacts })}
+          allowAdd
+          allowRemove
+          onChange={(rows) =>
+            onChangeEntityConfig({
+              artifacts: rowsToLabeled(rows, entity.artifacts),
+            })
+          }
         />
+      </section>
 
+      <section
+        className="workspaces-settings-card"
+        aria-labelledby="vault-encrypt-title"
+      >
+        <VaultEncryptSection
+          workspaceName={workspaceName}
+          busy={busy}
+          onEncryptionChange={onEncryptionChange}
+        />
+      </section>
+
+      <section
+        className="workspaces-settings-card"
+        aria-label={t('nav.importExport')}
+      >
         <h3 className="workspaces-settings-sub">{t('nav.importExport')}</h3>
         <p className="muted small">{t('workspaces.importExportHint')}</p>
         <div className="workspaces-io-actions">

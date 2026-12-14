@@ -30,11 +30,22 @@ import {
 } from '../lib/updaterPrefs'
 import { useCloseBehavior } from '../hooks/useCloseBehavior'
 import { useDefaultPage } from '../hooks/useDefaultPage'
+import { useIdleTaskbarFlash } from '../hooks/useIdleTaskbarFlash'
 import { useI18n } from '../hooks/useI18n'
 import { useOfficeArrivalPrompt } from '../hooks/useOfficeArrivalPrompt'
 import { useOpenOnCreate } from '../hooks/useOpenOnCreate'
 import { useSpellcheck } from '../hooks/useSpellcheck'
 import { useWorkspaceMode } from '../hooks/useWorkspaceMode'
+import {
+  loadExportAllEncryptPref,
+  saveExportAllEncryptPref,
+} from '../lib/exportAllEncryptPref'
+import {
+  createCryptoFromPassword,
+  encryptPlainDump,
+  looksLikeEncryptedVault,
+} from '../lib/vaultCrypto'
+import { PasswordDialog } from './PasswordDialog'
 import type { ThemeMode } from '../hooks/useTheme'
 import type { CloseBehavior } from '../lib/closeBehaviorPref'
 import {
@@ -76,6 +87,7 @@ export function SettingsView({
     useOfficeArrivalPrompt()
   const { defaultPage, setDefaultPage } = useDefaultPage()
   const { workspaceMode, setWorkspaceMode } = useWorkspaceMode()
+  const { idleTaskbarFlash, setIdleTaskbarFlash } = useIdleTaskbarFlash()
   const [loadMsg, setLoadMsg] = useState<string | null>(null)
   const [dataDir, setDataDir] = useState<string | null>(null)
   const [logPath, setLogPath] = useState<string | null>(null)
@@ -84,6 +96,13 @@ export function SettingsView({
   const [updateBusy, setUpdateBusy] = useState(false)
   const [updateMsg, setUpdateMsg] = useState<string | null>(null)
   const [exportBusy, setExportBusy] = useState(false)
+  const [exportAllEncrypt, setExportAllEncrypt] = useState(() =>
+    loadExportAllEncryptPref(),
+  )
+  const [exportPasswordOpen, setExportPasswordOpen] = useState(false)
+  const [exportPasswordError, setExportPasswordError] = useState<string | null>(
+    null,
+  )
   const [pendingUpdate, setPendingUpdate] = useState<UpdateCheckResult | null>(
     null,
   )
@@ -128,13 +147,17 @@ export function SettingsView({
     // On success the app relaunches.
   }
 
-  const exportAllWorkspaces = async () => {
+  const exportAllWorkspaces = async (exportPassword?: string) => {
     setExportBusy(true)
     setLoadMsg(null)
     try {
       const workspaces = listWorkspaces()
       const active = getActiveWorkspace()
       const stamp = new Date().toISOString().slice(0, 10)
+      const wrap =
+        exportPassword && exportPassword.length > 0
+          ? await createCryptoFromPassword(exportPassword)
+          : null
       let count = 0
       for (const w of workspaces) {
         let content: string | null = null
@@ -157,6 +180,10 @@ export function SettingsView({
           }
         }
         if (!content) continue
+        if (wrap && !looksLikeEncryptedVault(content)) {
+          content = await encryptPlainDump(content, wrap.key, wrap.meta)
+          filename = `mtco-${w.id}-${stamp}.mtcoenc.json`
+        }
         if (desktop) {
           await saveExportFile(filename, content)
         } else {
@@ -188,6 +215,23 @@ export function SettingsView({
 
   return (
     <div className="pane settings-pane">
+      {exportPasswordOpen ? (
+        <PasswordDialog
+          mode="exportAll"
+          busy={exportBusy}
+          error={exportPasswordError}
+          onSubmit={(pw) => {
+            setExportPasswordError(null)
+            setExportPasswordOpen(false)
+            void exportAllWorkspaces(pw)
+          }}
+          onCancel={() => {
+            if (exportBusy) return
+            setExportPasswordOpen(false)
+            setExportPasswordError(null)
+          }}
+        />
+      ) : null}
       <header className="pane-header">
         <div>
           <button type="button" className="linkish" onClick={onBack}>
@@ -297,6 +341,22 @@ export function SettingsView({
                     value: 'multi' as WorkspaceMode,
                     label: t('settings.workspaceMode.multi'),
                   },
+                ] as const
+              }
+            />
+          </div>
+
+          <div className="settings-block">
+            <h2>{t('settings.idleFlash')}</h2>
+            <p className="muted small">{t('settings.idleFlashHint')}</p>
+            <SettingsChipGroup
+              label={t('settings.idleFlash')}
+              value={idleTaskbarFlash}
+              onChange={setIdleTaskbarFlash}
+              options={
+                [
+                  { value: true, label: t('common.on') },
+                  { value: false, label: t('common.off') },
                 ] as const
               }
             />
@@ -483,6 +543,23 @@ export function SettingsView({
             ) : null}
 
             <p className="muted small" style={{ marginTop: '1rem' }}>
+              {t('settings.encryptAllHint')}
+            </p>
+            <SettingsChipGroup
+              label={t('settings.encrypt')}
+              value={exportAllEncrypt}
+              onChange={(on) => {
+                setExportAllEncrypt(on)
+                saveExportAllEncryptPref(on)
+              }}
+              options={
+                [
+                  { value: true, label: t('common.on') },
+                  { value: false, label: t('common.off') },
+                ] as const
+              }
+            />
+            <p className="muted small" style={{ marginTop: '1rem' }}>
               {t('settings.exportAllHint')}
             </p>
             <div className="settings-data-actions">
@@ -490,6 +567,11 @@ export function SettingsView({
                 type="button"
                 disabled={exportBusy}
                 onClick={() => {
+                  if (exportAllEncrypt) {
+                    setExportPasswordError(null)
+                    setExportPasswordOpen(true)
+                    return
+                  }
                   void exportAllWorkspaces()
                 }}
               >

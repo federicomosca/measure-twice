@@ -6,6 +6,20 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.1.0 — 2026-12-14
+
+Vault settings entity tables, idle-flash toggle, per-project sections, and export encryption.
+
+- **New** App Settings toggle for the 23-minute idle taskbar flash (no toast).
+- **Improved** Vault settings entity tables: logical name (read-only) + label for type, stage, status, artifact, and priority.
+- **Improved** Item statuses are exactly four (To do, In progress, Done, Suspended) — labels only, no add/delete.
+- **Improved** Types are exactly four (Analysis, Bug fix, CR, Evo), shared by Tema and Item; new items inherit Tema type.
+- **Improved** Priority labels (3 min → 2 → 1 max) are editable and shared by Tema and Item. Artifacts remain add/remove tags.
+- **Improved** Stage label edits apply on Tema, Pipeline, and SAL radios.
+- **Improved** Single-vault mode hides **Manage vaults…** in Vault settings. Sections have borders.
+- **New** Encrypt data restored on Vault settings (per vault). App Settings Encrypt data wraps Export all vaults.
+- **New** Project page toggles URLs / Local paths / Documents per project (defaults from Vault settings).
+
 ## 1.0.6 — 2026-12-12
 
 Batch Dec 12-h: Vault settings polish, artifact categories, project section toggles.

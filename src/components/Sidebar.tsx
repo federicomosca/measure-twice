@@ -98,6 +98,7 @@ const DND_MIME = 'application/x-mtco-tree'
 function itemIconClass(status: string): string {
   if (status === 'done') return 'kind-icon item-icon done'
   if (status === 'suspended') return 'kind-icon item-icon suspended'
+  if (status === 'in_progress') return 'kind-icon item-icon in_progress'
   return 'kind-icon item-icon todo'
 }
 

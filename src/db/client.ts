@@ -29,6 +29,7 @@ import {
 import {
   defaultWorkspaceEntityConfig,
   entityConfigFromLegacyProjectConfig,
+  parseWorkspaceEntityConfig,
   serializeWorkspaceEntityConfig,
 } from '../lib/workspaceEntityConfig'
 import {
@@ -205,7 +206,117 @@ function migrateSchema(database: Database): void {
   relaxTemplateDimensionChecks(database)
   ensureWorkspaceSettings(database)
   ensureWorkspaceEntityConfig(database)
+  expandItemStatusInProgress(database)
+  normalizeWorkspaceEntityLists(database)
   ensureSalThinkColumn(database)
+}
+
+/**
+ * Allow item status `in_progress` (To do / In progress / Done / Suspended).
+ * Older dumps CHECK only todo|done|suspended.
+ */
+function expandItemStatusInProgress(database: Database): void {
+  const FLAG = 'item_status_in_progress_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'items', 'status')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+
+    database.run(`PRAGMA foreign_keys = OFF`)
+    database.run(`
+      CREATE TABLE items__status_v2 (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        tema_id TEXT REFERENCES temi(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL CHECK (
+          status IN ('todo', 'in_progress', 'done', 'suspended')
+        ),
+        item_type TEXT,
+        crm_artifact TEXT,
+        priority INTEGER NOT NULL DEFAULT 2,
+        source_item_id TEXT,
+        start_at TEXT,
+        end_at TEXT,
+        due_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `)
+    const hasItemType = tableHasColumn(database, 'items', 'item_type')
+    const hasArtifact = tableHasColumn(database, 'items', 'crm_artifact')
+    const hasPriority = tableHasColumn(database, 'items', 'priority')
+    const hasSource = tableHasColumn(database, 'items', 'source_item_id')
+    const hasDue = tableHasColumn(database, 'items', 'due_at')
+    database.run(`
+      INSERT INTO items__status_v2 (
+        id, project_id, tema_id, title, body, status,
+        item_type, crm_artifact, priority, source_item_id,
+        start_at, end_at, due_at, created_at, updated_at
+      )
+      SELECT
+        id, project_id, tema_id, title, body, status,
+        ${hasItemType ? 'item_type' : 'NULL'},
+        ${hasArtifact ? 'crm_artifact' : 'NULL'},
+        ${hasPriority ? 'priority' : '2'},
+        ${hasSource ? 'source_item_id' : 'NULL'},
+        start_at, end_at,
+        ${hasDue ? 'due_at' : 'NULL'},
+        created_at, updated_at
+      FROM items
+    `)
+    database.run(`DROP TABLE items`)
+    database.run(`ALTER TABLE items__status_v2 RENAME TO items`)
+    database.run(
+      `CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id)`,
+    )
+    database.run(`CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id)`)
+    database.run(
+      `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
+    )
+    database.run(`PRAGMA foreign_keys = ON`)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    try {
+      database.run(`PRAGMA foreign_keys = ON`)
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/** Persist pinned type/status/priority lists onto workspace entity_config_json. */
+function normalizeWorkspaceEntityLists(database: Database): void {
+  const FLAG = 'entity_canonical_lists_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'workspace_settings', 'entity_config_json')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+    const row = database.exec(
+      `SELECT entity_config_json FROM workspace_settings WHERE id = 1 LIMIT 1`,
+    )
+    const raw =
+      row.length && row[0]!.values.length
+        ? String(row[0]!.values[0]![0] ?? '')
+        : ''
+    const next = serializeWorkspaceEntityConfig(
+      parseWorkspaceEntityConfig(raw),
+    )
+    database.run(
+      `UPDATE workspace_settings SET entity_config_json = :cfg WHERE id = 1`,
+      { ':cfg': next },
+    )
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore */
+  }
 }
 
 /** SAL phase Think (before DEV) — additive column on existing vaults. */

@@ -37,6 +37,13 @@ function stripExt(name: string): string {
 function statusFromTags(tags: string[]): ItemStatus {
   if (tags.includes('done')) return 'done'
   if (tags.includes('suspended')) return 'suspended'
+  if (
+    tags.includes('in_progress') ||
+    tags.includes('in-progress') ||
+    tags.includes('doing')
+  ) {
+    return 'in_progress'
+  }
   return 'todo'
 }
 

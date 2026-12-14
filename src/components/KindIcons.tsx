@@ -117,7 +117,7 @@ export function IconTema(props: IconProps) {
 
 /**
  * Item status icon — always a circle (no priority rings).
- * todo: red ring; done: grey filled; suspended: amber ring.
+ * todo: red ring; in_progress: blue ring; done: grey filled; suspended: amber ring.
  * Priority uses IconPriority1/2/3 diamonds instead.
  */
 export function IconItem({

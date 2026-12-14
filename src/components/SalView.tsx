@@ -11,7 +11,9 @@ import {
 } from '../db/queries'
 import type { Sal, SalEntry, TreeAccount } from '../db/types'
 import { formatDate } from '../lib/formatDate'
+import { getWorkspaceEntityConfig } from '../db/queries'
 import { projectConfigFromProject } from '../lib/projectConfig'
+import { salPhaseLabel, type SalPhase } from '../lib/salPhase'
 import { NotesEditor } from './NotesEditor'
 import { PaneBackNav } from './PaneBackNav'
 import {
@@ -82,13 +84,12 @@ export function SalListView({
 }
 
 const PHASE_FLAGS: Array<{
-  key: 'think' | 'developments' | 'uat' | 'in_production'
-  label: string
+  key: SalPhase
 }> = [
-  { key: 'think', label: 'THINK' },
-  { key: 'developments', label: 'DEV' },
-  { key: 'uat', label: 'UAT' },
-  { key: 'in_production', label: 'PROD' },
+  { key: 'think' },
+  { key: 'developments' },
+  { key: 'uat' },
+  { key: 'in_production' },
 ]
 
 type EditorProps = {
@@ -148,6 +149,7 @@ export function SalEditorView({
       ? `${account?.name ? `${account.name} - ` : ''}${project.name}`
       : entry.project_id
     const bannerColor = account?.color ?? entry.color
+    const stageLabels = getWorkspaceEntityConfig().stages
     return (
       <article
         key={entry.id}
@@ -226,7 +228,7 @@ export function SalEditorView({
                     }
                   }}
                 />
-                <strong>{f.label}</strong>
+                <strong>{salPhaseLabel(f.key, stageLabels)}</strong>
               </label>
             ))}
           </div>

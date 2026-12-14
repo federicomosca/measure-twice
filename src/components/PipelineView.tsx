@@ -1,5 +1,8 @@
 import type { Item, Tema, TemaStage, TreeAccount, TreeProject } from '../db/types'
+import { getWorkspaceEntityConfig } from '../db/queries'
 import { compareItems, sortItems } from '../lib/itemSort'
+import { isOpenItemStatus } from '../lib/itemStatus'
+import { optionLabel } from '../lib/projectConfig'
 import { IconTema } from './KindIcons'
 import { TemaTypeTag } from './ItemTypeTag'
 
@@ -32,7 +35,7 @@ function pushTemiForProject(
   for (const tema of project.temi) {
     if (tema.stage !== stage) continue
     const openItems = sortItems(
-      tema.items.filter((item) => item.status === 'todo'),
+      tema.items.filter((item) => isOpenItemStatus(item.status)),
       () => tema.stage,
     )
     out.push({
@@ -79,6 +82,11 @@ export function PipelineView({
   onOpenTema,
   onBack,
 }: Props) {
+  const stages = getWorkspaceEntityConfig().stages
+  const columnLabel = (stage: TemaStage, fallback: string) => {
+    const opt = stages.find((s) => s.id === stage)
+    return opt ? optionLabel(opt, stage) : fallback
+  }
   return (
     <div className="pane pipeline-pane">
       <header className="pane-header">
@@ -88,7 +96,9 @@ export function PipelineView({
           </button>
           <h1>Pipeline</h1>
           <p className="muted small">
-            Temi by stage · Think → DEV → UAT — change stage on the Tema page
+            Temi by stage · {columnLabel('think', 'Think')} →{' '}
+            {columnLabel('sviluppo', 'DEV')} → {columnLabel('collaudo', 'UAT')}{' '}
+            — change stage on the Tema page
           </p>
         </div>
       </header>
@@ -103,7 +113,7 @@ export function PipelineView({
               data-stage={col.stage}
             >
               <header>
-                <h2>{col.label}</h2>
+                <h2>{columnLabel(col.stage, col.label)}</h2>
                 <span className="muted small">{temi.length}</span>
               </header>
               <ul>

@@ -21,6 +21,7 @@
   --sidebar-guide: #c9c9c9;
   --danger: #a94442;
   --priority: #c0392b;
+  --in-progress: #3d6ea8;
   --prop-label: #6e6e6e;
   --font-ui: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   --radius: 4px;
@@ -49,6 +50,7 @@
   --sidebar-guide: #3a3a3a;
   --danger: #d07070;
   --priority: #e26a5c;
+  --in-progress: #6a9bd1;
   --prop-label: #9a9a9a;
   color-scheme: dark;
 }
@@ -456,6 +458,76 @@ a {
 
 .workspaces-settings-section {
   margin-top: 1.25rem;
+}
+
+.workspaces-settings-card {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 4%);
+}
+
+.workspaces-settings-card .workspaces-settings-sub {
+  margin-top: 0;
+}
+
+.entity-config-table-wrap {
+  overflow-x: auto;
+}
+
+.entity-config-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+.entity-config-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.25rem 0.35rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.entity-config-table td {
+  padding: 0.25rem 0.35rem 0.25rem 0;
+  vertical-align: middle;
+}
+
+.entity-config-table input,
+.entity-config-table select {
+  width: 100%;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.project-section-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.project-section-flag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.project-section-flag-label {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .templates-pane .workspace-template-editor {
@@ -1418,6 +1490,10 @@ button.schematic-tema-heading.schematic-tema-link:hover {
 
 .kind-icon.item-icon.suspended {
   color: var(--suspended);
+}
+
+.kind-icon.item-icon.in_progress {
+  color: var(--in-progress);
 }
 
 .tree-label {
@@ -3670,6 +3746,10 @@ textarea {
 .tema-item-group.status-todo .tema-item-group-heading {
   /* Match item todo circle red (--priority), not the green --todo token */
   color: var(--priority);
+}
+
+.tema-item-group.status-in_progress .tema-item-group-heading {
+  color: var(--in-progress);
 }
 
 .tema-item-group.status-done .tema-item-group-heading {
