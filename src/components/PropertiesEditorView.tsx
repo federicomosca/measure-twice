@@ -7,7 +7,7 @@ import {
 } from '../lib/projectConfig'
 import { parseWorkspaceEntityConfig } from '../lib/workspaceEntityConfig'
 import { useI18n } from '../hooks/useI18n'
-import { IconPenLine, IconPlus } from './KindIcons'
+import { IconPlus, IconPropertiesEditor } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { SettingsSectionCard, useSectionDraft } from './settingsSection'
 
@@ -266,7 +266,7 @@ export function PropertiesEditorView({
         <div>
           <PaneBackNav
             kind={t('workspaces.entity.propertiesEditor')}
-            kindIcon={<IconPenLine className="kind-icon" />}
+            kindIcon={<IconPropertiesEditor className="kind-icon" />}
             backLabel={backLabel}
             onBack={onBack}
           />

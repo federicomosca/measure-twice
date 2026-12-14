@@ -657,6 +657,61 @@ export function IconQuestion(props: IconProps) {
   )
 }
 
+/**
+ * Properties Editor — Federico (properties-editor-icon-user.png).
+ * Rounded document, plus in the top-right of the header, four list bars.
+ */
+export function IconPropertiesEditor(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect
+        x="1"
+        y="1"
+        width="14"
+        height="14"
+        rx="2.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.05"
+      />
+      <rect x="1" y="3.45" width="14" height="1.05" fill="currentColor" />
+      <rect x="11.45" y="1" width="1.05" height="3.5" fill="currentColor" />
+      <rect
+        x="2.5"
+        y="6.5"
+        width="2.9"
+        height="0.95"
+        rx="0.47"
+        fill="currentColor"
+      />
+      <rect
+        x="2.5"
+        y="8.5"
+        width="8.9"
+        height="0.95"
+        rx="0.47"
+        fill="currentColor"
+      />
+      <rect
+        x="2.5"
+        y="10.5"
+        width="5.9"
+        height="0.95"
+        rx="0.47"
+        fill="currentColor"
+      />
+      <rect
+        x="2.5"
+        y="12.5"
+        width="2.9"
+        height="0.95"
+        rx="0.47"
+        fill="currentColor"
+      />
+    </Svg>
+  )
+}
+
 /** Daily Note — Federico’s dog-ear page (quicknote-icon-user.png) */
 export function IconPenLine(props: IconProps) {
   return (

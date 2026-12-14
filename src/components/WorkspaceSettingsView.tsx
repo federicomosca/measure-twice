@@ -7,7 +7,7 @@ import type { MessageKey } from '../lib/i18n'
 import {
   IconExport,
   IconImport,
-  IconPenLine,
+  IconPropertiesEditor,
   IconWorkspace,
 } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
@@ -343,7 +343,7 @@ export function WorkspaceSettingsView({
             disabled={busy}
             onClick={onOpenPropertiesEditor}
           >
-            <IconPenLine className="kind-icon" />
+            <IconPropertiesEditor className="kind-icon" />
             {t('workspaces.entity.propertiesEditor')}
           </button>
         </SettingsSectionCard>
