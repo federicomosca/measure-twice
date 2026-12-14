@@ -1,4 +1,12 @@
-import { useMemo } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react'
 import type { WorkspaceSettings } from '../db/types'
 import type { WorkspaceMode } from '../lib/workspaceModePref'
 import {
@@ -225,11 +233,138 @@ function rowsToPriorities(
   return out
 }
 
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+function useSectionDraft<T>(saved: T): {
+  draft: T
+  setDraft: Dispatch<SetStateAction<T>>
+  dirty: boolean
+  save: (persist: (draft: T) => void) => void
+  cancel: () => void
+} {
+  const savedJson = JSON.stringify(saved)
+  const [draft, setDraft] = useState(() => cloneJson(saved))
+  const dirty = !sameJson(draft, saved)
+  const justSaved = useRef(false)
+
+  useEffect(() => {
+    if (justSaved.current) {
+      setDraft(cloneJson(saved))
+      justSaved.current = false
+      return
+    }
+    if (!dirty) setDraft(cloneJson(saved))
+    // Intentionally ignore `dirty` as a dep — only follow external `saved`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedJson])
+
+  return {
+    draft,
+    setDraft,
+    dirty,
+    save: (persist) => {
+      persist(draft)
+      justSaved.current = true
+    },
+    cancel: () => setDraft(cloneJson(saved)),
+  }
+}
+
+function SettingsSectionCard({
+  title,
+  hint,
+  dirty,
+  busy,
+  onSave,
+  onCancel,
+  showActions = true,
+  hideHeading = false,
+  children,
+}: {
+  title: string
+  hint?: string
+  dirty?: boolean
+  busy?: boolean
+  onSave?: () => void
+  onCancel?: () => void
+  showActions?: boolean
+  hideHeading?: boolean
+  children: ReactNode
+}) {
+  const { t } = useI18n()
+  return (
+    <section className="workspaces-settings-card" aria-label={title}>
+      {hideHeading ? null : (
+        <h3 className="workspaces-settings-sub">{title}</h3>
+      )}
+      {hint ? <p className="muted small">{hint}</p> : null}
+      {children}
+      {showActions ? (
+        <div className="settings-section-actions">
+          <button
+            type="button"
+            className="ghost"
+            disabled={!dirty || busy}
+            onClick={onCancel}
+          >
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            disabled={!dirty || busy}
+            onClick={onSave}
+          >
+            {t('common.save')}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+type NavDraft = {
+  show_time_tracking: boolean
+  nav_time: boolean
+  nav_pipeline: boolean
+  nav_learn: boolean
+  accounts_enabled: boolean
+  nav_accounts: boolean
+  nav_calendar: boolean
+}
+
+type ProjectDraft = {
+  project_urls: boolean
+  project_local_paths: boolean
+  project_documents: boolean
+}
+
+type TemaDraft = {
+  tema_due_dates: boolean
+  tema_priority: boolean
+  stages: LabeledOption[]
+  item_types: LabeledOption[]
+  priorities: PriorityOption[]
+}
+
+type ItemDraft = {
+  statuses: LabeledOption[]
+  item_types: LabeledOption[]
+  priorities: PriorityOption[]
+  artifact_categories: LabeledOption[]
+  artifacts: LabeledOption[]
+}
+
 type FeatureRow =
   | {
       kind: 'paired'
-      key: keyof WorkspaceSettings
-      pairedNav: keyof WorkspaceSettings
+      key: 'show_time_tracking' | 'accounts_enabled'
+      pairedNav: 'nav_time' | 'nav_accounts'
       label: string
       hintKey: MessageKey
     }
@@ -264,6 +399,40 @@ export function WorkspaceSettingsView({
     [settings.entity_config_json],
   )
   const multi = workspaceMode === 'multi'
+
+  const savedNav: NavDraft = {
+    show_time_tracking: settings.show_time_tracking,
+    nav_time: settings.nav_time,
+    nav_pipeline: settings.nav_pipeline,
+    nav_learn: settings.nav_learn,
+    accounts_enabled: settings.accounts_enabled,
+    nav_accounts: settings.nav_accounts,
+    nav_calendar: settings.nav_calendar,
+  }
+  const savedProject: ProjectDraft = {
+    project_urls: entity.project_urls,
+    project_local_paths: entity.project_local_paths,
+    project_documents: entity.project_documents,
+  }
+  const savedTema: TemaDraft = {
+    tema_due_dates: entity.tema_due_dates,
+    tema_priority: entity.tema_priority,
+    stages: entity.stages,
+    item_types: entity.item_types,
+    priorities: entity.priorities,
+  }
+  const savedItem: ItemDraft = {
+    statuses: entity.statuses,
+    item_types: entity.item_types,
+    priorities: entity.priorities,
+    artifact_categories: entity.artifact_categories,
+    artifacts: entity.artifacts,
+  }
+
+  const nav = useSectionDraft(savedNav)
+  const project = useSectionDraft(savedProject)
+  const tema = useSectionDraft(savedTema)
+  const item = useSectionDraft(savedItem)
 
   /** Order: Time tracking, Pipeline, Learn, Accounts, Calendar. */
   const featureRows: FeatureRow[] = [
@@ -316,42 +485,41 @@ export function WorkspaceSettingsView({
     },
   ]
 
-  const onCategoriesChange = (next: LabeledOption[]) => {
+  const onItemCategoriesChange = (next: LabeledOption[]) => {
     const ids = new Set(next.map((c) => c.id))
     const fallback = next[0]?.id
-    const artifacts = entity.artifacts.map((a) => {
+    const artifacts = item.draft.artifacts.map((a) => {
       if (a.group && ids.has(a.group)) return a
       return { ...a, group: fallback }
     })
-    onChangeEntityConfig({
+    item.setDraft({
+      ...item.draft,
       artifact_categories: next,
       artifacts,
     })
   }
 
-  const renderTypesTable = () => (
+  const renderTypesTable = (
+    types: LabeledOption[],
+    onTypes: (next: LabeledOption[]) => void,
+  ) => (
     <EntityOptionTable
       title={t('workspaces.entity.types')}
-      rows={labeledToRows(entity.item_types)}
+      rows={labeledToRows(types)}
       disabled={busy}
-      onChange={(rows) =>
-        onChangeEntityConfig({
-          item_types: rowsToLabeled(rows, entity.item_types),
-        })
-      }
+      onChange={(rows) => onTypes(rowsToLabeled(rows, types))}
     />
   )
 
-  const renderPriorityTable = () => (
+  const renderPriorityTable = (
+    priorities: PriorityOption[],
+    onPriorities: (next: PriorityOption[]) => void,
+  ) => (
     <EntityOptionTable
       title={t('workspaces.entity.priority')}
-      rows={prioritiesToRows(entity.priorities)}
+      rows={prioritiesToRows(priorities)}
       disabled={busy}
-      onChange={(rows) =>
-        onChangeEntityConfig({
-          priorities: rowsToPriorities(rows, entity.priorities),
-        })
-      }
+      onChange={(rows) => onPriorities(rowsToPriorities(rows, priorities))}
     />
   )
 
@@ -376,14 +544,11 @@ export function WorkspaceSettingsView({
       </p>
 
       {multi && onOpenWorkspaces ? (
-        <section
-          className="workspaces-settings-card"
-          aria-label={t('workspaces.manageVaults')}
+        <SettingsSectionCard
+          title={t('workspaces.manageVaults')}
+          hint={t('workspaces.manageVaultsHint')}
+          showActions={false}
         >
-          <h3 className="workspaces-settings-sub">
-            {t('workspaces.manageVaults')}
-          </h3>
-          <p className="muted small">{t('workspaces.manageVaultsHint')}</p>
           <button
             type="button"
             className="ghost"
@@ -392,18 +557,17 @@ export function WorkspaceSettingsView({
           >
             {t('workspaces.manageVaults')}
           </button>
-        </section>
+        </SettingsSectionCard>
       ) : null}
 
-      <section
-        className="workspaces-settings-card"
-        aria-label={t('workspaces.navAdditional')}
+      <SettingsSectionCard
+        title={t('workspaces.navAdditional')}
+        hint={t('workspaces.navAdditionalHint')}
+        dirty={nav.dirty}
+        busy={busy}
+        onSave={() => nav.save((d) => onChange(d))}
+        onCancel={nav.cancel}
       >
-        <h3 className="workspaces-settings-sub">
-          {t('workspaces.navAdditional')}
-        </h3>
-        <p className="muted small">{t('workspaces.navAdditionalHint')}</p>
-
         {featureRows.map((row) => (
           <div key={String(row.key)} className="workspaces-nav-toggle-row">
             <div className="workspaces-nav-toggle-copy">
@@ -414,18 +578,18 @@ export function WorkspaceSettingsView({
             </div>
             <SettingsChipGroup
               label={row.label}
-              value={Boolean(settings[row.key])}
+              value={Boolean(nav.draft[row.key])}
               disabled={busy}
               onChange={(on) => {
                 if (row.kind === 'paired') {
-                  const patch: Partial<WorkspaceSettings> = {
+                  nav.setDraft({
+                    ...nav.draft,
                     [row.key]: on,
                     [row.pairedNav]: on,
-                  }
-                  onChange(patch)
+                  })
                   return
                 }
-                onChange({ [row.key]: on })
+                nav.setDraft({ ...nav.draft, [row.key]: on })
               }}
               options={
                 [
@@ -436,16 +600,16 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
-      </section>
+      </SettingsSectionCard>
 
-      <section
-        className="workspaces-settings-card"
-        aria-label={t('workspaces.entity.project')}
+      <SettingsSectionCard
+        title={t('workspaces.entity.project')}
+        hint={t('workspaces.entity.projectHint')}
+        dirty={project.dirty}
+        busy={busy}
+        onSave={() => project.save((d) => onChangeEntityConfig(d))}
+        onCancel={project.cancel}
       >
-        <h3 className="workspaces-settings-sub">
-          {t('workspaces.entity.project')}
-        </h3>
-        <p className="muted small">{t('workspaces.entity.projectHint')}</p>
         {projectToggles.map((row) => (
           <div key={row.key} className="workspaces-nav-toggle-row">
             <div className="workspaces-nav-toggle-copy">
@@ -453,9 +617,11 @@ export function WorkspaceSettingsView({
             </div>
             <SettingsChipGroup
               label={row.label}
-              value={Boolean(entity[row.key])}
+              value={Boolean(project.draft[row.key])}
               disabled={busy}
-              onChange={(on) => onChangeEntityConfig({ [row.key]: on })}
+              onChange={(on) =>
+                project.setDraft({ ...project.draft, [row.key]: on })
+              }
               options={
                 [
                   { value: true, label: t('common.on') },
@@ -465,14 +631,16 @@ export function WorkspaceSettingsView({
             />
           </div>
         ))}
-      </section>
+      </SettingsSectionCard>
 
-      <section
-        className="workspaces-settings-card"
-        aria-label={t('workspaces.entity.tema')}
+      <SettingsSectionCard
+        title={t('workspaces.entity.tema')}
+        hint={t('workspaces.entity.temaHint')}
+        dirty={tema.dirty}
+        busy={busy}
+        onSave={() => tema.save((d) => onChangeEntityConfig(d))}
+        onCancel={tema.cancel}
       >
-        <h3 className="workspaces-settings-sub">{t('workspaces.entity.tema')}</h3>
-        <p className="muted small">{t('workspaces.entity.temaHint')}</p>
         <div className="workspaces-nav-toggle-row">
           <div className="workspaces-nav-toggle-copy">
             <span className="workspaces-nav-toggle-label">
@@ -481,9 +649,11 @@ export function WorkspaceSettingsView({
           </div>
           <SettingsChipGroup
             label={t('workspaces.entity.dueDates')}
-            value={entity.tema_due_dates}
+            value={tema.draft.tema_due_dates}
             disabled={busy}
-            onChange={(on) => onChangeEntityConfig({ tema_due_dates: on })}
+            onChange={(on) =>
+              tema.setDraft({ ...tema.draft, tema_due_dates: on })
+            }
             options={
               [
                 { value: true, label: t('common.on') },
@@ -500,9 +670,11 @@ export function WorkspaceSettingsView({
           </div>
           <SettingsChipGroup
             label={t('workspaces.entity.priority')}
-            value={entity.tema_priority}
+            value={tema.draft.tema_priority}
             disabled={busy}
-            onChange={(on) => onChangeEntityConfig({ tema_priority: on })}
+            onChange={(on) =>
+              tema.setDraft({ ...tema.draft, tema_priority: on })
+            }
             options={
               [
                 { value: true, label: t('common.on') },
@@ -514,85 +686,98 @@ export function WorkspaceSettingsView({
         <EntityOptionTable
           title={t('workspaces.entity.stages')}
           idPrefix="stage"
-          rows={labeledToRows(entity.stages)}
+          rows={labeledToRows(tema.draft.stages)}
           disabled={busy}
           allowAdd
           allowRemove
           addLabel="Add"
           onChange={(rows) =>
-            onChangeEntityConfig({
-              stages: rowsToLabeled(rows, entity.stages),
+            tema.setDraft({
+              ...tema.draft,
+              stages: rowsToLabeled(rows, tema.draft.stages),
             })
           }
         />
-        {renderTypesTable()}
-        {renderPriorityTable()}
-      </section>
+        {renderTypesTable(tema.draft.item_types, (item_types) =>
+          tema.setDraft({ ...tema.draft, item_types }),
+        )}
+        {renderPriorityTable(tema.draft.priorities, (priorities) =>
+          tema.setDraft({ ...tema.draft, priorities }),
+        )}
+      </SettingsSectionCard>
 
-      <section
-        className="workspaces-settings-card"
-        aria-label={t('workspaces.entity.item')}
+      <SettingsSectionCard
+        title={t('workspaces.entity.item')}
+        hint={t('workspaces.entity.itemHint')}
+        dirty={item.dirty}
+        busy={busy}
+        onSave={() => item.save((d) => onChangeEntityConfig(d))}
+        onCancel={item.cancel}
       >
-        <h3 className="workspaces-settings-sub">{t('workspaces.entity.item')}</h3>
-        <p className="muted small">{t('workspaces.entity.itemHint')}</p>
         <EntityOptionTable
           title={t('workspaces.entity.statuses')}
-          rows={labeledToRows(entity.statuses)}
+          rows={labeledToRows(item.draft.statuses)}
           disabled={busy}
           onChange={(rows) =>
-            onChangeEntityConfig({
-              statuses: rowsToLabeled(rows, entity.statuses),
+            item.setDraft({
+              ...item.draft,
+              statuses: rowsToLabeled(rows, item.draft.statuses),
             })
           }
         />
-        {renderTypesTable()}
-        {renderPriorityTable()}
+        {renderTypesTable(item.draft.item_types, (item_types) =>
+          item.setDraft({ ...item.draft, item_types }),
+        )}
+        {renderPriorityTable(item.draft.priorities, (priorities) =>
+          item.setDraft({ ...item.draft, priorities }),
+        )}
         <EntityOptionTable
           title={t('workspaces.entity.artifactCategories')}
           idPrefix="artifact_cat"
-          rows={labeledToRows(entity.artifact_categories)}
+          rows={labeledToRows(item.draft.artifact_categories)}
           disabled={busy}
           allowAdd
           allowRemove
           onChange={(rows) =>
-            onCategoriesChange(
-              rowsToLabeled(rows, entity.artifact_categories),
+            onItemCategoriesChange(
+              rowsToLabeled(rows, item.draft.artifact_categories),
             )
           }
         />
         <EntityOptionTable
           title={t('workspaces.entity.artifacts')}
           idPrefix="artifact"
-          rows={labeledToRows(entity.artifacts)}
-          categories={entity.artifact_categories}
+          rows={labeledToRows(item.draft.artifacts)}
+          categories={item.draft.artifact_categories}
           disabled={busy}
           allowAdd
           allowRemove
           onChange={(rows) =>
-            onChangeEntityConfig({
-              artifacts: rowsToLabeled(rows, entity.artifacts),
+            item.setDraft({
+              ...item.draft,
+              artifacts: rowsToLabeled(rows, item.draft.artifacts),
             })
           }
         />
-      </section>
+      </SettingsSectionCard>
 
-      <section
-        className="workspaces-settings-card"
-        aria-labelledby="vault-encrypt-title"
+      <SettingsSectionCard
+        title={t('settings.encrypt')}
+        showActions={false}
+        hideHeading
       >
         <VaultEncryptSection
           workspaceName={workspaceName}
           busy={busy}
           onEncryptionChange={onEncryptionChange}
         />
-      </section>
+      </SettingsSectionCard>
 
-      <section
-        className="workspaces-settings-card"
-        aria-label={t('nav.importExport')}
+      <SettingsSectionCard
+        title={t('nav.importExport')}
+        hint={t('workspaces.importExportHint')}
+        showActions={false}
       >
-        <h3 className="workspaces-settings-sub">{t('nav.importExport')}</h3>
-        <p className="muted small">{t('workspaces.importExportHint')}</p>
         <div className="workspaces-io-actions">
           {onExport ? (
             <button
@@ -617,7 +802,7 @@ export function WorkspaceSettingsView({
             </button>
           ) : null}
         </div>
-      </section>
+      </SettingsSectionCard>
     </div>
   )
 }

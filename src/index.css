@@ -472,6 +472,29 @@ a {
   margin-top: 0;
 }
 
+.settings-section-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.settings-one-col .workspaces-settings-card {
+  margin-top: 1rem;
+}
+
+.settings-one-col .workspaces-settings-card:first-child {
+  margin-top: 0;
+}
+
+.settings-one-col .workspaces-settings-card > h2 {
+  margin-top: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
 .entity-config-table-wrap {
   overflow-x: auto;
 }
@@ -508,26 +531,13 @@ a {
   min-width: 0;
 }
 
-.project-section-flags {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  margin: 0.75rem 0 1rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.meta-row .project-flag-inline .settings-chips {
+  margin-top: 0;
 }
 
-.project-section-flag-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.project-section-flag-label {
-  font-size: 0.85rem;
-  font-weight: 600;
+.meta-row .project-flag-inline .settings-chip {
+  padding: 0.18rem 0.5rem;
+  font-size: 0.76rem;
 }
 
 .templates-pane .workspace-template-editor {

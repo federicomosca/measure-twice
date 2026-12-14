@@ -19,6 +19,10 @@ Vault settings entity tables, idle-flash toggle, per-project sections, and expor
 - **Improved** Single-vault mode hides **Manage vaults…** in Vault settings. Sections have borders.
 - **New** Encrypt data restored on Vault settings (per vault). App Settings Encrypt data wraps Export all vaults.
 - **New** Project page toggles URLs / Local paths / Documents per project (defaults from Vault settings).
+- **Improved** Vault settings: Save and Cancel per section; headings Project / Tema / Item Editor.
+- **Improved** App Settings uses the same section card background as Vault settings.
+- **Improved** Project page: URLs / Local paths / Documents chips on the Account/Start row.
+- **Improved** Tema page priority uses the same colored badges as items.
 
 ## 1.0.6 — 2026-12-12
 

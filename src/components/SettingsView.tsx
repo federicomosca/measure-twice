@@ -243,7 +243,7 @@ export function SettingsView({
 
       <div className="settings-one-col">
         <section className="moc-section" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.about')}</h2>
             <p className="muted small">
               <strong>Measure Twice</strong>
@@ -257,7 +257,7 @@ export function SettingsView({
             </p>
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.appearance')}</h2>
             <p className="muted small">{t('settings.appearanceHint')}</p>
             <div
@@ -302,7 +302,7 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.defaultPage')}</h2>
             <p className="muted small">{t('settings.defaultPageHint')}</p>
             <div className="settings-select-field">
@@ -324,7 +324,7 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.workspaceMode')}</h2>
             <p className="muted small">{t('settings.workspaceModeHint')}</p>
             <SettingsChipGroup
@@ -346,7 +346,7 @@ export function SettingsView({
             />
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.idleFlash')}</h2>
             <p className="muted small">{t('settings.idleFlashHint')}</p>
             <SettingsChipGroup
@@ -362,7 +362,7 @@ export function SettingsView({
             />
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.officeArrival')}</h2>
             <p className="muted small">{t('settings.officeArrivalHint')}</p>
             <SettingsChipGroup
@@ -378,7 +378,7 @@ export function SettingsView({
             />
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.openOnCreate')}</h2>
             <p className="muted small">{t('settings.openOnCreateHint')}</p>
             <SettingsChipGroup
@@ -402,7 +402,7 @@ export function SettingsView({
             />
           </div>
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.spellcheck')}</h2>
             <p className="muted small">{t('settings.spellcheckHint')}</p>
             <SettingsChipGroup
@@ -427,7 +427,7 @@ export function SettingsView({
           </div>
 
           {desktop ? (
-            <div className="settings-block">
+            <div className="settings-block workspaces-settings-card">
               <h2>{t('settings.closeWindow')}</h2>
               <p className="muted small">{t('settings.closeWindowHint')}</p>
               <SettingsChipGroup
@@ -453,7 +453,7 @@ export function SettingsView({
           ) : null}
 
           {desktop ? (
-            <div className="settings-block">
+            <div className="settings-block workspaces-settings-card">
               <h2>{t('settings.updates')}</h2>
               <p className="muted small">
                 App version <code>v{appVersion}</code>. Checks public GitHub Releases
@@ -502,7 +502,7 @@ export function SettingsView({
             </div>
           ) : null}
 
-          <div className="settings-block">
+          <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.data')}</h2>
             <p className="muted small">
               {desktop ? (

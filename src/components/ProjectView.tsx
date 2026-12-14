@@ -248,6 +248,42 @@ export function ProjectView({
             onChange={(e) => onStartDateChange(e.target.value)}
           />
         </label>
+        {onSectionFlagsChange
+          ? (
+              [
+                {
+                  key: 'project_urls' as const,
+                  label: 'URLs',
+                  value: showUrls,
+                },
+                {
+                  key: 'project_local_paths' as const,
+                  label: 'Local paths',
+                  value: showLocalPaths,
+                },
+                {
+                  key: 'project_documents' as const,
+                  label: 'Documents',
+                  value: showDocuments,
+                },
+              ] as const
+            ).map((row) => (
+              <div key={row.key} className="inline-field project-flag-inline">
+                <span>{row.label}</span>
+                <SettingsChipGroup
+                  label={row.label}
+                  value={row.value}
+                  onChange={(on) => onSectionFlagsChange({ [row.key]: on })}
+                  options={
+                    [
+                      { value: true, label: 'On' },
+                      { value: false, label: 'Off' },
+                    ] as const
+                  }
+                />
+              </div>
+            ))
+          : null}
         <span>{openCount} open</span>
         {showTimeTrackingUi ? (
           <span className="tracked-total">
@@ -255,45 +291,6 @@ export function ProjectView({
           </span>
         ) : null}
       </div>
-
-      {onSectionFlagsChange ? (
-        <div className="project-section-flags" aria-label="Project sections">
-          {(
-            [
-              {
-                key: 'project_urls' as const,
-                label: 'URLs',
-                value: showUrls,
-              },
-              {
-                key: 'project_local_paths' as const,
-                label: 'Local paths',
-                value: showLocalPaths,
-              },
-              {
-                key: 'project_documents' as const,
-                label: 'Documents',
-                value: showDocuments,
-              },
-            ] as const
-          ).map((row) => (
-            <div key={row.key} className="project-section-flag-row">
-              <span className="project-section-flag-label">{row.label}</span>
-              <SettingsChipGroup
-                label={row.label}
-                value={row.value}
-                onChange={(on) => onSectionFlagsChange({ [row.key]: on })}
-                options={
-                  [
-                    { value: true, label: 'On' },
-                    { value: false, label: 'Off' },
-                  ] as const
-                }
-              />
-            </div>
-          ))}
-        </div>
-      ) : null}
 
       <EntityLinksSection
         ownerKind="project"

@@ -33,6 +33,7 @@ const EN = {
   'common.off': 'Off',
   'common.back': 'Back',
   'common.cancel': 'Cancel',
+  'common.save': 'Save',
   'common.delete': 'Delete',
   'common.clear': 'Clear',
   'common.open': 'Open',
@@ -216,16 +217,16 @@ const EN = {
   'workspaces.manageVaults': 'Manage vaults…',
   'workspaces.manageVaultsHint':
     'Switch, rename, delete, or encrypt vaults on the Vaults page.',
-  'workspaces.entity.project': 'Project',
+  'workspaces.entity.project': 'Project Editor',
   'workspaces.entity.projectHint':
     'Default show/hide for URLs, local paths, and documents on new projects. Each project can override these on its page.',
   'workspaces.entity.projectUrls': 'URLs',
   'workspaces.entity.projectLocalPaths': 'Local paths',
   'workspaces.entity.projectDocuments': 'Documents',
-  'workspaces.entity.tema': 'Tema',
+  'workspaces.entity.tema': 'Tema Editor',
   'workspaces.entity.temaHint':
     'Stages (add/remove), types, due dates, and priority for Temi. Types and priority labels are shared with items. Mixed type is not offered.',
-  'workspaces.entity.item': 'Item',
+  'workspaces.entity.item': 'Item Editor',
   'workspaces.entity.itemHint':
     'Four statuses (labels only). Types and priority labels match Tema. Artifacts are tags you can add or remove. New items inherit Tema type (still editable).',
   'workspaces.entity.logicalName': 'Logical name',

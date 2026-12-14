@@ -53,6 +53,7 @@ import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
 import { ItemListSortControls } from './components/ItemListSortControls'
 import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
+import { PriorityMark } from './components/PriorityMark'
 import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
 import { TimeTracker } from './components/TimeTracker'
@@ -2212,7 +2213,10 @@ const handleRenameWorkspace = useCallback(
                       <div className="prop-key">priority</div>
                       <div className="prop-val">
                         {temaCfg.priorities.map((p) => (
-                          <label key={p.value} className="check">
+                          <label
+                            key={p.value}
+                            className="check item-priority-option"
+                          >
                             <input
                               type="radio"
                               name={`tema-priority-${selectedTema.id}`}
@@ -2223,6 +2227,11 @@ const handleRenameWorkspace = useCallback(
                                 })
                                 refresh()
                               }}
+                            />
+                            <PriorityMark
+                              className="priority-mark inline"
+                              size={14}
+                              level={p.value}
                             />
                             {optionLabel(p, String(p.value))}
                           </label>

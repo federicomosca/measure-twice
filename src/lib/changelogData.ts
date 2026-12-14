@@ -64,6 +64,22 @@ export const CHANGELOG: ChangelogEntry[] = [
         kind: 'feature',
         text: 'Project page toggles URLs / Local paths / Documents per project (defaults from Vault settings).',
       },
+      {
+        kind: 'improvement',
+        text: 'Vault settings: Save and Cancel per section; headings Project / Tema / Item Editor.',
+      },
+      {
+        kind: 'improvement',
+        text: 'App Settings uses the same section card background as Vault settings.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Project page: URLs / Local paths / Documents chips on the Account/Start row.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema page priority uses the same colored badges as items.',
+      },
     ],
   },
   {
