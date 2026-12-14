@@ -1,19 +1,19 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "notes": "Windows desktop release of Measure Twice.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (public signed releases; no GitHub token).",
-  "pub_date": "2026-12-14T13:35:29.417Z",
+  "pub_date": "2026-12-14T16:05:05.875Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFVzOTAxOU1namlieHg4SmhSZU1UZGFPb3U3VWpxSzdxTDZjQXZicHplai84N0FSOVhTbFRoZFhIUGJ4U29IRXphYUZ3TmI3dVE1QUtYRHJ3eVdqV0FBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjU1MzI0CWZpbGU6TWVhc3VyZSBUd2ljZV8xLjEuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjAKOTZhODIvRjBVV05GbU82djVBK2hXSDhCeFFWcE0yNmVyRDEyQXBzOUMyRTE2ZXJCOXNMM0ZDNERGL2k4UHJJNnJXMmVQZCtZTHYrbFpyTlMramN3QWc9PQo=",
-      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.1.0/Measure.Twice_1.1.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFRkTzU5VXJoVVhYUGpDQW1FbGMrU0RMSVEvM2hlVjVUQ0ZYc0l2UDRnZUtGelBNdDdtZStCV2JTeHFicW9mblJxbzYwQ05TRERjT2RuWmZlMmhiQ0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjY0MzAwCWZpbGU6TWVhc3VyZSBUd2ljZV8xLjEuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjEKWUdXclhWNDlBSXlnaXZRMXB4d0pwMlhBL1E4WjlNYU1MWE1MVWt3bmM2N3BTbnFxcEhpV0tFQ282Q0tTdEtNWG1XSVo5L0pzTi85VGJZSlBvU2ptQkE9PQo=",
+      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.1.1/Measure.Twice_1.1.1_x64-setup.exe"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFVzOTAxOU1namlieHg4SmhSZU1UZGFPb3U3VWpxSzdxTDZjQXZicHplai84N0FSOVhTbFRoZFhIUGJ4U29IRXphYUZ3TmI3dVE1QUtYRHJ3eVdqV0FBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjU1MzI0CWZpbGU6TWVhc3VyZSBUd2ljZV8xLjEuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjAKOTZhODIvRjBVV05GbU82djVBK2hXSDhCeFFWcE0yNmVyRDEyQXBzOUMyRTE2ZXJCOXNMM0ZDNERGL2k4UHJJNnJXMmVQZCtZTHYrbFpyTlMramN3QWc9PQo=",
-      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.1.0/Measure.Twice_1.1.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFRkTzU5VXJoVVhYUGpDQW1FbGMrU0RMSVEvM2hlVjVUQ0ZYc0l2UDRnZUtGelBNdDdtZStCV2JTeHFicW9mblJxbzYwQ05TRERjT2RuWmZlMmhiQ0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjY0MzAwCWZpbGU6TWVhc3VyZSBUd2ljZV8xLjEuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjEKWUdXclhWNDlBSXlnaXZRMXB4d0pwMlhBL1E4WjlNYU1MWE1MVWt3bmM2N3BTbnFxcEhpV0tFQ282Q0tTdEtNWG1XSVo5L0pzTi85VGJZSlBvU2ptQkE9PQo=",
+      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.1.1/Measure.Twice_1.1.1_x64-setup.exe"
     },
     "windows-x86_64-msi": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGRwaUMxTjVKOE1VZ3NoSUJZQm9JUDNDWEJRL3ZWK2JYN09VTDl6cWJWNWlYZWRqVmdqVEhSeW1nUEE5RUVSUW02a2xENUpJZ0NwZXFJYzV4MlI1WUE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjU1MzI0CWZpbGU6TWVhc3VyZSBUd2ljZV8xLjEuMF94NjRfZW4tVVMubXNpCXZlcnNpb246MS4xLjAKc2tMV3dZM1BsWklZOE1PSzFrVVNTSVZaNUNWQTUrWUVuVnpaNVpwc21EdmNqenZ4QTVQMTMxQSthT1VZSWJCaHE1KzN1UWswM2ErSHBpZlZ1dSs1Qnc9PQo=",
-      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.1.0/Measure.Twice_1.1.0_x64_en-US.msi"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFd6Ynd0RmdNOW5YQ1ZrQ096bCtIYWlXZGcxWTJMQSs0THQ1RE9YV1I5ZEh2NkxYOVc0Y0xtdzZxczNveG5JNkhMT1ZFN050dk42bVFlQ0FCT2FzVEE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjY0MzAwCWZpbGU6TWVhc3VyZSBUd2ljZV8xLjEuMV94NjRfZW4tVVMubXNpCXZlcnNpb246MS4xLjEKV041RUd5a29HaytXY1dDS0xKMlhZWXYrM1hhMUY3K2tUUVQydkFKUEdBTUh3dEZtZ3NpR3FWYmpzdTNNRHpJSk55N2QzUkxkQjFZSGh6YzcwdlZZQ3c9PQo=",
+      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.1.1/Measure.Twice_1.1.1_x64_en-US.msi"
     }
   }
 }
