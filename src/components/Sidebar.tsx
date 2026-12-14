@@ -43,6 +43,7 @@ import {
   IconTreeExpanded,
   IconUpdateAvailable,
   IconWorkspaceSettings,
+  IconPropertiesEditor,
 } from './KindIcons'
 import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
 import { useI18n } from '../hooks/useI18n'
@@ -666,16 +667,24 @@ export function Sidebar({
           <button
             type="button"
             className={`nav-icon-btn ${
-              selection.kind === 'workspace-settings' ||
-              selection.kind === 'properties-editor'
-                ? 'active'
-                : ''
+              selection.kind === 'workspace-settings' ? 'active' : ''
             }`}
             onClick={() => onSelect({ kind: 'workspace-settings' })}
             title={t('nav.workspaceSettings')}
             aria-label={t('nav.workspaceSettings')}
           >
             <IconWorkspaceSettings />
+          </button>
+          <button
+            type="button"
+            className={`nav-icon-btn ${
+              selection.kind === 'properties-editor' ? 'active' : ''
+            }`}
+            onClick={() => onSelect({ kind: 'properties-editor' })}
+            title={t('nav.propertiesEditor')}
+            aria-label={t('nav.propertiesEditor')}
+          >
+            <IconPropertiesEditor />
           </button>
           <button
             type="button"

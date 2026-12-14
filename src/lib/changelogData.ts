@@ -88,6 +88,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         kind: 'improvement',
         text: 'Vault settings: Project Settings and Tema Settings are toggles only. Label tables live on Properties Editor.',
       },
+      {
+        kind: 'improvement',
+        text: 'Properties Editor is an icon in the sidebar chrome (next to Vault settings), not a button on the Vault settings page.',
+      },
     ],
   },
   {

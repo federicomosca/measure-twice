@@ -7,7 +7,6 @@ import type { MessageKey } from '../lib/i18n'
 import {
   IconExport,
   IconImport,
-  IconPropertiesEditor,
   IconWorkspace,
 } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
@@ -29,7 +28,6 @@ type Props = {
   onExport?: () => void
   onImport?: () => void
   onOpenWorkspaces?: () => void
-  onOpenPropertiesEditor?: () => void
   onEncryptionChange?: (encrypted: boolean) => void
 }
 
@@ -85,7 +83,6 @@ export function WorkspaceSettingsView({
   onExport,
   onImport,
   onOpenWorkspaces,
-  onOpenPropertiesEditor,
   onEncryptionChange,
 }: Props) {
   const { t } = useI18n()
@@ -330,24 +327,6 @@ export function WorkspaceSettingsView({
           />
         </div>
       </SettingsSectionCard>
-
-      {onOpenPropertiesEditor ? (
-        <SettingsSectionCard
-          title={t('workspaces.entity.propertiesEditor')}
-          hint={t('workspaces.entity.propertiesEditorHint')}
-          showActions={false}
-        >
-          <button
-            type="button"
-            className="ghost"
-            disabled={busy}
-            onClick={onOpenPropertiesEditor}
-          >
-            <IconPropertiesEditor className="kind-icon" />
-            {t('workspaces.entity.propertiesEditor')}
-          </button>
-        </SettingsSectionCard>
-      ) : null}
 
       <SettingsSectionCard
         title={t('settings.encrypt')}

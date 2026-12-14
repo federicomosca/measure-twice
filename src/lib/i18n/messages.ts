@@ -171,7 +171,7 @@ const EN = {
     'Single-vault mode — this vault only. Switch to Multi in Settings to create or switch vaults.',
   'workspaces.settings': 'Vault settings',
   'workspaces.settingsHint':
-    'Settings for this vault: time tracking, accounts, additional nav, Project / Tema toggles, Properties Editor, and encryption.',
+    'Settings for this vault: time tracking, accounts, additional nav, Project / Tema toggles, and encryption.',
   'workspaces.encryptHint':
     'Encrypt this vault at rest (password → PBKDF2 + AES-GCM). Unlock, export/import, and delete of an encrypted vault require the password. There is no recovery without it.',
   'workspaces.defaultTemplate': 'Default project template',
@@ -243,6 +243,7 @@ const EN = {
   'workspaces.entity.artifacts': 'Artifacts',
   'nav.workspacePick': 'Switch vault',
   'nav.workspaceSettings': 'Vault settings',
+  'nav.propertiesEditor': 'Properties Editor',
   'nav.templates': 'Templates',
   'nav.workspaceAdd': '+ Create new vault',
   'templates.lead':

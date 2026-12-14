@@ -1508,9 +1508,6 @@ const handleRenameWorkspace = useCallback(
             }}
             workspaceMode={workspaceMode}
             onOpenWorkspaces={() => navigate({ kind: 'workspaces' })}
-            onOpenPropertiesEditor={() =>
-              navigate({ kind: 'properties-editor' })
-            }
           />
         )}
 
@@ -1520,10 +1517,8 @@ const handleRenameWorkspace = useCallback(
             settings={workspaceSettings}
             busy={workspaceBusy}
             onChangeEntityConfig={applyEntityConfig}
-            backLabel={historyBackLabel ?? tr('workspaces.settings')}
-            onBack={() =>
-              goBack(() => replaceNav({ kind: 'workspace-settings' }))
-            }
+            backLabel={historyBackLabel ?? tr('nav.home')}
+            onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
           />
         )}
 
