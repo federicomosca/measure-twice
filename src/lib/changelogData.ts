@@ -23,6 +23,26 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.1.2',
+    date: '2026-12-15',
+    summary:
+      'Project expanded-Tema item order, Tema/Account extract, Pickup todo+in progress and Suspended footer.',
+    items: [
+      {
+        kind: 'fix',
+        text: 'Project page expanded Tema items order by status: to do → in progress → suspended → done.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Extracted Tema and Account pages from App (same pattern as Project).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Pickup lists to-do and in-progress items; Suspended items in their own section at the bottom. Done stays off Pickup.',
+      },
+    ],
+  },
+  {
     version: '1.1.1',
     date: '2026-12-14',
     summary: 'Item list status order and Tema priority lists.',

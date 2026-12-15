@@ -6,6 +6,14 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.1.2 — 2026-12-15
+
+Project expanded-Tema item order, Tema/Account extract, Pickup todo+in progress and Suspended footer.
+
+- **Fixed** Project page expanded Tema items order by status: to do → in progress → suspended → done.
+- **Improved** Extracted Tema and Account pages from App (same pattern as Project).
+- **Improved** Pickup lists to-do and in-progress items; Suspended items in their own section at the bottom. Done stays off Pickup.
+
 ## 1.1.1 — 2026-12-14
 
 Item list status order and Tema priority lists.
