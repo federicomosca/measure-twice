@@ -5,7 +5,13 @@ import {
   listOfficeDaysBetween,
   upsertOfficeArrival,
 } from '../db/queries'
-import type { Item, OfficeDay, Tema, TreeAccount, TreeProject } from '../db/types'
+import type {
+  Item,
+  ItemPriority,
+  OfficeDay,
+  TreeAccount,
+  TreeProject,
+} from '../db/types'
 import {
   dayOfLocalDateTime,
   defaultOfficeArrival,
@@ -18,12 +24,13 @@ import {
   formatLocalDay,
   MONTH_ABBR,
 } from '../lib/formatDate'
-import { compareTemi } from '../lib/itemSort'
 import { isTemaListPriorityActive } from '../lib/itemStatus'
 import { getWorkspaceEntityConfig } from '../db/queries'
-import { IconTema } from './KindIcons'
+import { calendarDaysOf } from '../lib/calendarDates'
+import { IconItem, IconPlus, IconTema } from './KindIcons'
 import { ListPriorityMark } from './PriorityMark'
 import { OfficeArrivalDialog } from './OfficeArrivalDialog'
+import { StatusMark } from './StatusMark'
 
 type Props = {
   tree: TreeAccount[]
@@ -31,15 +38,26 @@ type Props = {
   /** Bump from App after mutations so office markers refresh. */
   tick?: number
   onOpenTema: (id: string) => void
+  onOpenItem: (id: string) => void
+  onCreateTema: (day: string) => void
+  onCreateItem: (day: string) => void
   onChanged?: () => void
   onBack: () => void
 }
 
-type CalendarTema = Tema & {
-  items: Item[]
+type CalendarEntry = {
+  kind: 'tema' | 'item'
+  id: string
+  title: string
+  start_date: string | null
+  due_at: string | null
+  status?: Item['status']
+  priority: ItemPriority
   projectName: string
   accountName: string
   accountColor: string
+  /** Child items — Tema list priority badge. */
+  childItems?: Item[]
 }
 
 type DayMarker = {
@@ -112,40 +130,89 @@ function buildMonthCells(anchor: string): Array<{
   return cells
 }
 
-function temiWithDue(
-  tree: TreeAccount[],
-  unassigned: TreeProject[] = [],
-): CalendarTema[] {
-  const out: CalendarTema[] = []
-  for (const account of tree) {
-    for (const project of account.projects) {
-      for (const tema of project.temi) {
-        if (!tema.due_at) continue
+function pushProjectEntries(
+  out: CalendarEntry[],
+  project: TreeProject,
+  accountName: string,
+  accountColor: string,
+) {
+  const meta = {
+    projectName: project.name,
+    accountName,
+    accountColor,
+  }
+  for (const tema of project.temi) {
+    if (calendarDaysOf(tema.start_date, tema.due_at).length > 0) {
+      out.push({
+        kind: 'tema',
+        id: tema.id,
+        title: tema.title,
+        start_date: tema.start_date,
+        due_at: tema.due_at,
+        priority: tema.priority,
+        childItems: tema.items,
+        ...meta,
+      })
+    }
+    for (const item of tema.items) {
+      if (calendarDaysOf(item.start_date, item.due_at).length > 0) {
         out.push({
-          ...tema,
-          projectName: project.name,
-          accountName: account.name,
-          accountColor: account.color,
+          kind: 'item',
+          id: item.id,
+          title: item.title,
+          start_date: item.start_date,
+          due_at: item.due_at,
+          status: item.status,
+          priority: item.priority,
+          ...meta,
         })
       }
     }
   }
-  for (const project of unassigned) {
-    for (const tema of project.temi) {
-      if (!tema.due_at) continue
+  for (const item of project.looseItems) {
+    if (calendarDaysOf(item.start_date, item.due_at).length > 0) {
       out.push({
-        ...tema,
-        projectName: project.name,
-        accountName: '',
-        accountColor: '#5c6b7a',
+        kind: 'item',
+        id: item.id,
+        title: item.title,
+        start_date: item.start_date,
+        due_at: item.due_at,
+        status: item.status,
+        priority: item.priority,
+        ...meta,
       })
     }
   }
+}
+
+function datedEntries(
+  tree: TreeAccount[],
+  unassigned: TreeProject[] = [],
+): CalendarEntry[] {
+  const out: CalendarEntry[] = []
+  for (const account of tree) {
+    for (const project of account.projects) {
+      pushProjectEntries(out, project, account.name, account.color)
+    }
+  }
+  for (const project of unassigned) {
+    pushProjectEntries(out, project, '', '#5c6b7a')
+  }
   return out.sort((a, b) => {
-    const byDue = (a.due_at ?? '').localeCompare(b.due_at ?? '')
+    const aKey = a.due_at ?? a.start_date ?? ''
+    const bKey = b.due_at ?? b.start_date ?? ''
+    const byDue = aKey.localeCompare(bKey)
     if (byDue !== 0) return byDue
-    return compareTemi(a, b)
+    if (a.kind !== b.kind) return a.kind === 'tema' ? -1 : 1
+    return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
   })
+}
+
+function entryDateLabel(entry: CalendarEntry): string {
+  const days = calendarDaysOf(entry.start_date, entry.due_at)
+  if (days.length === 0) return ''
+  if (days.length === 1) return formatDate(days[0])
+  return `${formatDate(days[0])} – ${formatDate(days[1])}`
 }
 
 function markersByDay(officeDays: OfficeDay[]): Map<string, DayMarker[]> {
@@ -179,6 +246,9 @@ export function CalendarView({
   unassignedProjects = [],
   tick = 0,
   onOpenTema,
+  onOpenItem,
+  onCreateTema,
+  onCreateItem,
   onChanged,
   onBack,
 }: Props) {
@@ -188,16 +258,17 @@ export function CalendarView({
   const [editOpen, setEditOpen] = useState(false)
 
   const dated = useMemo(
-    () => temiWithDue(tree, unassignedProjects),
+    () => datedEntries(tree, unassignedProjects),
     [tree, unassignedProjects],
   )
   const byDay = useMemo(() => {
-    const map = new Map<string, CalendarTema[]>()
-    for (const tema of dated) {
-      const day = tema.due_at!
-      const list = map.get(day) ?? []
-      list.push(tema)
-      map.set(day, list)
+    const map = new Map<string, CalendarEntry[]>()
+    for (const entry of dated) {
+      for (const day of calendarDaysOf(entry.start_date, entry.due_at)) {
+        const list = map.get(day) ?? []
+        list.push(entry)
+        map.set(day, list)
+      }
     }
     return map
   }, [dated])
@@ -213,7 +284,11 @@ export function CalendarView({
 
   const cells = useMemo(() => buildMonthCells(anchor), [anchor])
   const monthPrefix = anchor.slice(0, 7)
-  const monthDated = dated.filter((t) => (t.due_at ?? '').startsWith(monthPrefix))
+  const monthDated = dated.filter((entry) =>
+    calendarDaysOf(entry.start_date, entry.due_at).some((d) =>
+      d.startsWith(monthPrefix),
+    ),
+  )
   const dayList =
     selectedDay && byDay.get(selectedDay)
       ? byDay.get(selectedDay)!
@@ -316,7 +391,7 @@ export function CalendarView({
               }
               aria-label={
                 hasContent
-                  ? `${formatDate(cell.day)}, ${list.length} tema${list.length === 1 ? '' : 'i'}${markers.length ? `, office ${markers.map((m) => m.kind).join(' ')}` : ''}`
+                  ? `${formatDate(cell.day)}, ${list.length} dated${markers.length ? `, office ${markers.map((m) => m.kind).join(' ')}` : ''}`
                   : formatDate(cell.day)
               }
             >
@@ -335,23 +410,32 @@ export function CalendarView({
               ) : null}
               {list.length > 0 ? (
                 <ul className="cal-cell-temi">
-                  {list.slice(0, 3).map((tema) => (
+                  {list.slice(0, 3).map((entry) => (
                     <li
-                      key={tema.id}
+                      key={`${entry.kind}-${entry.id}`}
                       style={
                         {
-                          ['--account-color']: tema.accountColor,
+                          ['--account-color']: entry.accountColor,
                         } as CSSProperties
                       }
-                      title={`${tema.title} · ${tema.accountName}`}
+                      title={`${entry.title} · ${entry.accountName}`}
                     >
                       <span className="cal-dot" aria-hidden />
-                      <ListPriorityMark
-                        priority={tema.priority}
-                        enabled={getWorkspaceEntityConfig().tema_priority}
-                        active={isTemaListPriorityActive(tema.items)}
-                      />
-                      <span className="cal-cell-title">{tema.title}</span>
+                      {entry.kind === 'tema' ? (
+                        <ListPriorityMark
+                          priority={entry.priority}
+                          enabled={getWorkspaceEntityConfig().tema_priority}
+                          active={isTemaListPriorityActive(
+                            entry.childItems ?? [],
+                          )}
+                        />
+                      ) : (
+                        <IconItem
+                          className="kind-icon"
+                          status={entry.status ?? 'todo'}
+                        />
+                      )}
+                      <span className="cal-cell-title">{entry.title}</span>
                     </li>
                   ))}
                   {list.length > 3 ? (
@@ -371,16 +455,34 @@ export function CalendarView({
           <strong>
             {selectedDay
               ? formatDate(selectedDay)
-              : `${monthLabel(anchor)} · ${monthDated.length} tema${monthDated.length === 1 ? '' : 'i'}`}
+              : `${monthLabel(anchor)} · ${monthDated.length} dated`}
           </strong>
           {selectedDay ? (
-            <button
-              type="button"
-              className="linkish"
-              onClick={() => setSelectedDay(null)}
-            >
-              Clear
-            </button>
+            <div className="cal-day-head-actions">
+              <button
+                type="button"
+                className="add-inline add-action"
+                onClick={() => onCreateTema(selectedDay)}
+              >
+                <IconPlus className="kind-icon" />
+                New Tema
+              </button>
+              <button
+                type="button"
+                className="add-inline add-action"
+                onClick={() => onCreateItem(selectedDay)}
+              >
+                <IconPlus className="kind-icon" />
+                New Item
+              </button>
+              <button
+                type="button"
+                className="linkish"
+                onClick={() => setSelectedDay(null)}
+              >
+                Clear
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -466,38 +568,56 @@ export function CalendarView({
         {dayList.length === 0 ? (
           <p className="empty-hint">
             {selectedDay
-              ? 'No Temi due on this day.'
-              : 'No Temi with a due date in this month.'}
+              ? 'No Temi or items dated on this day.'
+              : 'No Temi or items with dates in this month.'}
           </p>
         ) : (
           <ul className="moc-items flat cal-tema-list">
-            {dayList.map((tema) => (
-              <li key={tema.id}>
+            {dayList.map((entry) => (
+              <li key={`${entry.kind}-${entry.id}`}>
                 <button
                   type="button"
-                  onClick={() => onOpenTema(tema.id)}
+                  onClick={() =>
+                    entry.kind === 'tema'
+                      ? onOpenTema(entry.id)
+                      : onOpenItem(entry.id)
+                  }
                   style={
                     {
-                      ['--account-color']: tema.accountColor,
+                      ['--account-color']: entry.accountColor,
                     } as CSSProperties
                   }
                 >
                   <span
                     className="cal-account-dot"
-                    style={{ background: tema.accountColor }}
+                    style={{ background: entry.accountColor }}
                     aria-hidden
                   />
-                  <IconTema className="kind-icon" />
-                  <ListPriorityMark
-                    priority={tema.priority}
-                    enabled={getWorkspaceEntityConfig().tema_priority}
-                    active={isTemaListPriorityActive(tema.items)}
-                  />
+                  {entry.kind === 'tema' ? (
+                    <IconTema className="kind-icon" />
+                  ) : (
+                    <IconItem
+                      className="kind-icon"
+                      status={entry.status ?? 'todo'}
+                    />
+                  )}
+                  {entry.kind === 'tema' ? (
+                    <ListPriorityMark
+                      priority={entry.priority}
+                      enabled={getWorkspaceEntityConfig().tema_priority}
+                      active={isTemaListPriorityActive(entry.childItems ?? [])}
+                    />
+                  ) : (
+                    <StatusMark
+                      status={entry.status ?? 'todo'}
+                      priority={entry.priority}
+                    />
+                  )}
                   <span className="timeline-bucket">
-                    <strong>{tema.title}</strong>
+                    <strong>{entry.title}</strong>
                     <span className="muted small">
-                      {formatDate(tema.due_at)} · {tema.accountName} ·{' '}
-                      {tema.projectName}
+                      {entryDateLabel(entry)} · {entry.accountName}{' '}
+                      · {entry.projectName}
                     </span>
                   </span>
                 </button>

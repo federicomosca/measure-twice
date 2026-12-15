@@ -31,6 +31,7 @@ import { PriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 import { TimeTracker } from './TimeTracker'
 import { TitleInput } from './TitleInput'
+import { CalendarDateFields } from './CalendarDateFields'
 
 type Props = {
   tema: Tema
@@ -162,26 +163,11 @@ export function TemaView({
         </>
       ) : null}
       {entity.tema_due_dates ? (
-        <div className="prop-row tema-due-row">
-          <div className="prop-key">due</div>
-          <div className="prop-val">
-            <input
-              type="date"
-              value={tema.due_at ?? ''}
-              aria-label="Due date"
-              onChange={(e) => onChange({ due_at: e.target.value || null })}
-            />
-            {tema.due_at ? (
-              <button
-                type="button"
-                className="linkish tema-due-clear"
-                onClick={() => onChange({ due_at: null })}
-              >
-                Clear
-              </button>
-            ) : null}
-          </div>
-        </div>
+        <CalendarDateFields
+          startDate={tema.start_date}
+          dueAt={tema.due_at}
+          onChange={onChange}
+        />
       ) : null}
       <div className="prop-row tema-stage-row" role="group" aria-label="Stage">
         <div className="prop-key">stage</div>

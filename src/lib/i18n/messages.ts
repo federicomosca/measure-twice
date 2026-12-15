@@ -231,7 +231,7 @@ const EN = {
     'Due dates and priority on Temi. Stage, type, status, artifact, and priority labels are in Properties Editor.',
   'workspaces.entity.item': 'Item Editor',
   'workspaces.entity.itemHint':
-    'Four statuses (labels only). Types and priority labels match Tema. Artifacts are tags you can add or remove. New items inherit Tema type (still editable).',
+    'Four statuses (labels only). Types and priority labels match Tema. Artifacts are tags you can add or remove. New items inherit Tema type; changing Tema type does not rewrite existing items.',
   'workspaces.entity.propertiesEditor': 'Properties Editor',
   'workspaces.entity.propertiesEditorHint':
     'Edit labels for stages, types, statuses, artifacts, and priorities. Logical names stay fixed. Save or Cancel before leaving.',

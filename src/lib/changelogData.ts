@@ -23,6 +23,30 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-15',
+    summary:
+      'Item status radios, item calendar dates, create from Calendar, type inherit on create only.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Item status in Properties is mutually exclusive radios (To do / In progress / Suspended / Done). Lists and Pickup keep status circles.',
+      },
+      {
+        kind: 'feature',
+        text: 'Items have the same start + due calendar dates as Tema, in Properties under end. Calendar shows items and Temi on those days.',
+      },
+      {
+        kind: 'feature',
+        text: 'After selecting a day on Calendar, add a Tema or an Item with dates prefilled from that day.',
+      },
+      {
+        kind: 'improvement',
+        text: 'A typed Tema still defaults type on new items only. Changing Tema type does not rewrite existing items.',
+      },
+    ],
+  },
+  {
     version: '1.1.2',
     date: '2026-12-15',
     summary:

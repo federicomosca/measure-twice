@@ -229,6 +229,8 @@ export type Tema = {
   tema_type: TemaType | null
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority: ItemPriority
+  /** Local calendar day YYYY-MM-DD; pair with due_at; shown on Calendar. */
+  start_date: string | null
   /** Local calendar day YYYY-MM-DD when set; shown on Calendar. */
   due_at: string | null
   created_at: string
@@ -252,6 +254,8 @@ export type Item = {
   source_item_id: string | null
   start_at: string | null
   end_at: string | null
+  /** Calendar start day YYYY-MM-DD (same pair as Tema). */
+  start_date: string | null
   due_at: string | null
   created_at: string
   updated_at: string

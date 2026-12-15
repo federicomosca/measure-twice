@@ -14,6 +14,7 @@ function itemFrontmatter(item: {
   crm_artifact: string | null
   start_at: string | null
   end_at: string | null
+  start_date: string | null
   due_at: string | null
   projectName: string
 }): string {
@@ -28,6 +29,7 @@ function itemFrontmatter(item: {
   lines.push(
     `start: ${item.start_at ?? ''}`,
     `end: ${item.end_at ?? ''}`,
+    `start_date: ${item.start_date ?? ''}`,
     `due: ${item.due_at ?? ''}`,
     '---',
     '',
@@ -83,6 +85,8 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
     parts.push('type: tema')
     parts.push(`stage: ${tema.stage ?? ''}`)
     if (tema.tema_type) parts.push(`tema_type: ${tema.tema_type}`)
+    if (tema.start_date) parts.push(`start_date: ${tema.start_date}`)
+    if (tema.due_at) parts.push(`due: ${tema.due_at}`)
     parts.push(`created_at: ${tema.created_at}`)
     parts.push('---')
     parts.push('')

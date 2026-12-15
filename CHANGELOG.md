@@ -6,6 +6,15 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.2.0 — 2026-12-15
+
+Item status radios, item calendar dates, create from Calendar, type inherit on create only.
+
+- **Improved** Item status in Properties is mutually exclusive radios (To do / In progress / Suspended / Done). Lists and Pickup keep status circles.
+- **New** Items have the same start + due calendar dates as Tema, in Properties under end. Calendar shows items and Temi on those days.
+- **New** After selecting a day on Calendar, add a Tema or an Item with dates prefilled from that day.
+- **Improved** A typed Tema still defaults type on **new** items only. Changing Tema type does not rewrite existing items.
+
 ## 1.1.2 — 2026-12-15
 
 Project expanded-Tema item order, Tema/Account extract, Pickup todo+in progress and Suspended footer.
