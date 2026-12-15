@@ -968,6 +968,10 @@ a {
   color: var(--priority);
 }
 
+.schematic-heading.suspended {
+  color: var(--suspended);
+}
+
 .schematic-project {
   border: 1px solid var(--line);
   border-radius: var(--radius);

@@ -19,6 +19,10 @@ import {
   parseItemType,
   parseTemaType,
 } from '../lib/itemType'
+import {
+  isOpenItemStatus,
+  isPickupSuspendedStatus,
+} from '../lib/itemStatus'
 import { formatNoteTitleNow } from '../lib/formatDate'
 import {
   canonicalItemStatuses,
@@ -1656,11 +1660,12 @@ export type SchematicGroup = {
 
 function schematicSectionsForProject(
   project: TreeProject,
+  include: (status: string) => boolean,
 ): SchematicTemaSection[] {
   const sections: SchematicTemaSection[] = []
   for (const tema of project.temi) {
     const openItems = sortItems(
-      tema.items.filter((i) => i.status === 'todo'),
+      tema.items.filter((i) => include(i.status)),
       () => tema.stage,
     )
     if (openItems.length === 0) continue
@@ -1673,7 +1678,7 @@ function schematicSectionsForProject(
     })
   }
   const looseOpen = sortItems(
-    project.looseItems.filter((i) => i.status === 'todo'),
+    project.looseItems.filter((i) => include(i.status)),
   )
   if (looseOpen.length > 0) {
     sections.push({
@@ -1698,13 +1703,14 @@ function schematicSectionsForProject(
   return sections
 }
 
-/** Open (todo) items by project → Tema; Hot projects first. Hot alone is not enough. */
-export function listSchematicOpenTasks(): SchematicGroup[] {
+function schematicGroupsFor(
+  include: (status: string) => boolean,
+): SchematicGroup[] {
   const tree = listTree()
   const groups: SchematicGroup[] = []
   for (const account of tree) {
     for (const project of account.projects) {
-      const sections = schematicSectionsForProject(project)
+      const sections = schematicSectionsForProject(project, include)
       if (sections.length === 0) continue
       groups.push({
         project,
@@ -1714,7 +1720,7 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
     }
   }
   for (const project of listUnassignedTreeProjects()) {
-    const sections = schematicSectionsForProject(project)
+    const sections = schematicSectionsForProject(project, include)
     if (sections.length === 0) continue
     groups.push({
       project,
@@ -1732,6 +1738,16 @@ export function listSchematicOpenTasks(): SchematicGroup[] {
     })
   })
   return groups
+}
+
+/** Pickup main lists: todo + in progress by project → Tema. Hot alone is not enough. */
+export function listSchematicOpenTasks(): SchematicGroup[] {
+  return schematicGroupsFor(isOpenItemStatus)
+}
+
+/** Pickup bottom section: suspended items only (done stays out). */
+export function listSchematicSuspendedTasks(): SchematicGroup[] {
+  return schematicGroupsFor(isPickupSuspendedStatus)
 }
 
 export function getLatestTemaForProject(projectId: string): Tema | null {

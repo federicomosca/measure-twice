@@ -145,7 +145,7 @@ const EN = {
     'Organize client work in a tree. Temi group related items; items carry status and priority.',
   'home.feature.pickup.title': 'Pickup',
   'home.feature.pickup.body':
-    'Open to-do items across projects, grouped by Tema — Hot projects first when flagged.',
+    'To do and in-progress items across projects, grouped by Tema — Hot first. Suspended at the bottom.',
   'home.feature.pipeline.title': 'Pipeline',
   'home.feature.pipeline.body':
     'Board of Temi in Think, DEV, and UAT — change stage on the Tema page.',
