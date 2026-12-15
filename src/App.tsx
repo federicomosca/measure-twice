@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from 'react'
 import { CloseBehaviorDialog } from './components/CloseBehaviorDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
@@ -14,26 +13,14 @@ import {
   type NewWorkspaceNavChoices,
 } from './components/CreateWorkspaceDialog'
 import { DeleteWorkspaceDialog } from './components/DeleteWorkspaceDialog'
-import { EntityLinksSection } from './components/EntityLinksSection'
 import { ImportExportDialog } from './components/ImportExportDialog'
 import { ItemEditor } from './components/ItemEditor'
-import {
-  IconAccount,
-  IconHotFlame,
-  IconPlus,
-  IconProject,
-  IconTema,
-  IconTimeline,
-  IconTrash,
-  IconTreeCollapsed,
-  IconTreeExpanded,
-} from './components/KindIcons'
+import { AccountView } from './components/AccountView'
+import { TemaView } from './components/TemaView'
 import { CalendarView } from './components/CalendarView'
 import { OfficeArrivalDialog } from './components/OfficeArrivalDialog'
 import { LessonEditorView, LessonsListView } from './components/LessonsView'
-import { NotesEditor } from './components/NotesEditor'
 import { DailyNotesView, NoteEditorView } from './components/NotesView'
-import { PaneBackNav } from './components/PaneBackNav'
 import { PipelineView } from './components/PipelineView'
 import { NewProjectView } from './components/NewProjectView'
 import { ProjectView } from './components/ProjectView'
@@ -49,19 +36,10 @@ import { UpdatesView } from './components/UpdatesView'
 import { WorkspacesView } from './components/WorkspacesView'
 import { WorkspaceSettingsView } from './components/WorkspaceSettingsView'
 import { PropertiesEditorView } from './components/PropertiesEditorView'
-import {
-  parseWorkspaceEntityConfig,
-  type WorkspaceEntityConfig,
-} from './lib/workspaceEntityConfig'
+import type { WorkspaceEntityConfig } from './lib/workspaceEntityConfig'
 import { Sidebar } from './components/Sidebar'
 import { WhatsNewView } from './components/WhatsNewView'
-import { ItemListSortControls } from './components/ItemListSortControls'
-import { ItemTypeTag, TemaTypeIcon } from './components/ItemTypeTag'
-import { PriorityMark } from './components/PriorityMark'
-import { StatusMark } from './components/StatusMark'
 import { TimelineView } from './components/TimelineView'
-import { TimeTracker } from './components/TimeTracker'
-import { TitleInput } from './components/TitleInput'
 import {
   isWorkspaceEncrypted,
   loadDatabaseFromImportText,
@@ -112,19 +90,9 @@ import {
 } from './db/exportJson'
 import { PasswordDialog } from './components/PasswordDialog'
 import { downloadTextFile, exportProjectAsMarkdown } from './db/exportMarkdown'
-import {
-  formatTrackedDuration,
-  logActivity,
-  sumTrackedMsForAccount,
-  sumTrackedMsForProject,
-  sumTrackedMsForTema,
-} from './db/timeAndActivity'
+import { logActivity } from './db/timeAndActivity'
 import { startIdleTrackingNudge } from './lib/idleTrackingNudge'
 import { useIdleTaskbarFlash } from './hooks/useIdleTaskbarFlash'
-import {
-  isTemaListPriorityActive,
-  TEMA_STATUS_GROUP_ORDER,
-} from './lib/itemStatus'
 import {
   setTimerTaskbarOverlay,
   syncTimerTaskbarOverlay,
@@ -204,11 +172,10 @@ import type {
   TreeProject,
   WorkspaceSettings,
 } from './db/types'
-import { optionLabel } from './lib/projectConfig'
 import { useI18n } from './hooks/useI18n'
 import { useOfficeArrivalPrompt } from './hooks/useOfficeArrivalPrompt'
 import { useWorkspaceMode } from './hooks/useWorkspaceMode'
-import { sortItems, sortItemsByField, sortTemiInProject } from './lib/itemSort'
+import { sortItems, sortTemiInProject } from './lib/itemSort'
 import {
   loadItemListSortPref,
   saveItemListSortPref,
@@ -219,15 +186,8 @@ import {
   type ShortcutCreate,
 } from './hooks/useAppShortcuts'
 import { useTheme } from './hooks/useTheme'
-import {
-  formatDateTime,
-  formatNoteTitleNow,
-} from './lib/formatDate'
+import { formatNoteTitleNow } from './lib/formatDate'
 import { navKey, navTitle } from './lib/navLabel'
-import {
-  loadTemaNotesOpenPref,
-  saveTemaNotesOpenPref,
-} from './lib/temaNotesOpenPref'
 type DialogState = ShortcutCreate | null
 
 type DeletePrompt = {
@@ -343,7 +303,6 @@ export default function App() {
   const [importHint, setImportHint] = useState(false)
   const [tick, setTick] = useState(0)
   const [noteFocusBody, setNoteFocusBody] = useState(false)
-  const [temaNotesOpen, setTemaNotesOpen] = useState(loadTemaNotesOpenPref)
   const [itemListSort, setItemListSort] = useState<ItemListSortPref>(
     loadItemListSortPref,
   )
@@ -1758,130 +1717,40 @@ const handleRenameWorkspace = useCallback(
         {selection.kind === 'account' &&
           showAccountsNav &&
           selectedAccount && (
-          <div
-            className="pane account-pane"
-            style={
-              {
-                ['--account-color']: selectedAccount.color,
-              } as CSSProperties
+          <AccountView
+            account={selectedAccount}
+            projects={
+              tree.find((a) => a.id === selectedAccount.id)?.projects ?? []
             }
-          >
-            <header className="pane-header">
-              <div>
-                <PaneBackNav
-                  kind="Account"
-                  kindIcon={<IconAccount className="kind-icon" />}
-                  backLabel={historyBackLabel ?? 'Accounts'}
-                  onBack={() => goBack(() => replaceNav({ kind: 'accounts' }))}
-                />
-                <TitleInput
-                  value={selectedAccount.name}
-                  aria-label="Account name"
-                  onChange={(name) => {
-                    updateAccount(selectedAccount.id, { name })
-                    refresh()
-                  }}
-                />
-              </div>
-              <div className="pane-actions">
-                <button
-                  type="button"
-                  className="ghost danger icon-action"
-                  title="Delete"
-                  aria-label="Delete"
-                  onClick={() => {
-                    const c = countAccountChildren(selectedAccount.id)
-                    setDeletePrompt({
-                      kind: 'account',
-                      id: selectedAccount.id,
-                      title: `Delete account “${selectedAccount.name}”?`,
-                      message: `This permanently removes the account and ${plural(c.projects, 'project', 'projects')}, ${plural(c.temi, 'tema', 'temi')}, and ${plural(c.items, 'item', 'items')}.`,
-                      after: { kind: 'accounts' },
-                    })
-                  }}
-                >
-                  <IconTrash className="kind-icon" />
-                </button>
-              </div>
-            </header>
-
-            <label className="summary-field">
-              <span>NOTES</span>
-              <NotesEditor
-                value={selectedAccount.notes}
-                rows={5}
-                placeholder="Account notes…"
-                aria-label="Account notes"
-                onChange={(notes) => {
-                  updateAccount(selectedAccount.id, { notes })
-                  refresh()
-                }}
-              />
-            </label>
-
-            {showTimeTrackingUi ? (
-              <p className="tracked-total muted">
-                {tr('common.tracked')}{' '}
-                {formatTrackedDuration(
-                  sumTrackedMsForAccount(selectedAccount.id),
-                )}
-              </p>
-            ) : null}
-
-            <section className="moc-section">
-              <div className="section-head">
-                <h2>Projects</h2>
-                <button
-                  type="button"
-                  className="ghost add-action"
-                  onClick={() =>
-                    navigate({
-                      kind: 'new-project',
-                      accountId: selectedAccount.id,
-                    })
-                  }
-                >
-                  <IconPlus className="kind-icon" />
-                  {tr('project.add')}
-                </button>
-              </div>
-              {(tree.find((a) => a.id === selectedAccount.id)?.projects.length ?? 0) ===
-              0 ? (
-                <p className="empty-hint">No projects linked yet.</p>
-              ) : (
-                <ul className="moc-items flat project-list">
-                  {tree
-                    .find((a) => a.id === selectedAccount.id)
-                    ?.projects.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          className="project-list-btn"
-                          onClick={() => navigate({ kind: 'project', id: p.id })}
-                        >
-                          {p.hot ? (
-                            <IconHotFlame
-                              className="kind-icon"
-                              title="Hot"
-                            />
-                          ) : (
-                            <IconProject className="kind-icon" />
-                          )}
-                          <span>{p.name}</span>
-                          {showTimeTrackingUi ? (
-                            <span className="muted small">
-                              {formatTrackedDuration(
-                                sumTrackedMsForProject(p.id),
-                              )}
-                            </span>
-                          ) : null}
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </section>
-          </div>
+            onBack={() => goBack(() => replaceNav({ kind: 'accounts' }))}
+            backLabel={historyBackLabel ?? 'Accounts'}
+            onNameChange={(name) => {
+              updateAccount(selectedAccount.id, { name })
+              refresh()
+            }}
+            onNotesChange={(notes) => {
+              updateAccount(selectedAccount.id, { notes })
+              refresh()
+            }}
+            onDelete={() => {
+              const c = countAccountChildren(selectedAccount.id)
+              setDeletePrompt({
+                kind: 'account',
+                id: selectedAccount.id,
+                title: `Delete account “${selectedAccount.name}”?`,
+                message: `This permanently removes the account and ${plural(c.projects, 'project', 'projects')}, ${plural(c.temi, 'tema', 'temi')}, and ${plural(c.items, 'item', 'items')}.`,
+                after: { kind: 'accounts' },
+              })
+            }}
+            onOpenProject={(id) => navigate({ kind: 'project', id })}
+            onCreateProject={() =>
+              navigate({
+                kind: 'new-project',
+                accountId: selectedAccount.id,
+              })
+            }
+            showTimeTrackingUi={showTimeTrackingUi}
+          />
         )}
 
         {selection.kind === 'project' && projectBundle && (
@@ -2032,403 +1901,74 @@ const handleRenameWorkspace = useCallback(
         )}
 
         {selection.kind === 'tema' && selectedTema && projectBundle && (
-          <div className="pane">
-            <header className="pane-header">
-              <div>
-                <PaneBackNav
-                  kind="Tema"
-                  kindIcon={<IconTema className="kind-icon" />}
-                  backLabel={
-                    historyBackLabel ?? projectBundle.project.name
-                  }
-                  onBack={() =>
-                    goBack(() =>
-                      replaceNav({
-                        kind: 'project',
-                        id: selectedTema.project_id,
-                      }),
-                    )
-                  }
-                  crumbs={[
-                    ...(projectBundle.account
-                      ? [
-                          {
-                            label: projectBundle.account.name,
-                            onClick: () =>
-                              navigate({
-                                kind: 'account',
-                                id: projectBundle.account!.id,
-                              }),
-                          },
-                        ]
-                      : []),
-                    {
-                      label: projectBundle.project.name,
-                      onClick: () =>
-                        navigate({
-                          kind: 'project',
-                          id: selectedTema.project_id,
-                        }),
-                    },
-                  ]}
-                />
-                <TitleInput
-                  value={selectedTema.title}
-                  aria-label="Tema title"
-                  onChange={(title) => {
-                    updateTema(selectedTema.id, { title })
-                    refresh()
-                  }}
-                />
-              </div>
-              <div className="pane-actions">
-                <button
-                  type="button"
-                  className="ghost danger icon-action"
-                  title="Delete"
-                  aria-label="Delete"
-                  onClick={() => {
-                    const c = countTemaChildren(selectedTema.id)
-                    setDeletePrompt({
-                      kind: 'tema',
-                      id: selectedTema.id,
-                      title: `Delete tema “${selectedTema.title}”?`,
-                      message: `This permanently removes the tema and ${plural(c.items, 'item', 'items')} inside it.`,
-                      after: {
-                        kind: 'project',
-                        id: selectedTema.project_id,
-                      },
+          <TemaView
+            tema={selectedTema}
+            project={projectBundle.project}
+            account={projectBundle.account}
+            items={
+              projectBundle.temi.find((t) => t.id === selectedTema.id)
+                ?.items ?? []
+            }
+            itemSort={itemListSort}
+            onItemSortChange={(next) => {
+              setItemListSort(next)
+              saveItemListSortPref(next)
+            }}
+            onBack={() =>
+              goBack(() =>
+                replaceNav({
+                  kind: 'project',
+                  id: selectedTema.project_id,
+                }),
+              )
+            }
+            backLabel={historyBackLabel ?? projectBundle.project.name}
+            onOpenAccount={
+              projectBundle.account
+                ? () =>
+                    navigate({
+                      kind: 'account',
+                      id: projectBundle.account!.id,
                     })
-                  }}
-                >
-                  <IconTrash className="kind-icon" />
-                </button>
-              </div>
-            </header>
-            <p className="tema-timestamps">
-              <span>
-                {tr('common.created')}{' '}
-                {formatDateTime(selectedTema.created_at)}
-              </span>
-              <span>
-                {tr('common.updated')}{' '}
-                {formatDateTime(selectedTema.updated_at)}
-              </span>
-            </p>
-            {showTimeTrackingUi ? (
-              <>
-                <div
-                  className="tema-tracked-tile"
-                  title={tr('timeTracker.tracked')}
-                  aria-label={`${tr('timeTracker.tracked')} ${formatTrackedDuration(sumTrackedMsForTema(selectedTema.id))}`}
-                >
-                  <IconTimeline className="kind-icon tema-tracked-clock" />
-                  <span className="tracked-total">
-                    {formatTrackedDuration(
-                      sumTrackedMsForTema(selectedTema.id),
-                    )}
-                  </span>
-                </div>
-                <TimeTracker
-                  subject={{ kind: 'tema', id: selectedTema.id }}
-                  onTimeChanged={refresh}
-                />
-              </>
-            ) : null}
-            {(() => {
-              const temaCfg = getProjectConfig(projectBundle.project)
-              const entity = parseWorkspaceEntityConfig(
-                workspaceSettings.entity_config_json,
-              )
-              const stageOpts = temaCfg.stages
-              const typeOpts = temaCfg.item_types.filter((t) => t.id !== 'mixed')
-              const temaChildItems =
-                projectBundle.temi.find((t) => t.id === selectedTema.id)
-                  ?.items ?? []
-              const showTemaPriority =
-                entity.tema_priority &&
-                isTemaListPriorityActive(temaChildItems)
-              return (
-                <>
-                  {entity.tema_due_dates ? (
-                    <div className="prop-row tema-due-row">
-                      <div className="prop-key">due</div>
-                      <div className="prop-val">
-                        <input
-                          type="date"
-                          value={selectedTema.due_at ?? ''}
-                          aria-label="Due date"
-                          onChange={(e) => {
-                            updateTema(selectedTema.id, {
-                              due_at: e.target.value || null,
-                            })
-                            refresh()
-                          }}
-                        />
-                        {selectedTema.due_at ? (
-                          <button
-                            type="button"
-                            className="linkish tema-due-clear"
-                            onClick={() => {
-                              updateTema(selectedTema.id, { due_at: null })
-                              refresh()
-                            }}
-                          >
-                            Clear
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-                  <div
-                    className="prop-row tema-stage-row"
-                    role="group"
-                    aria-label="Stage"
-                  >
-                    <div className="prop-key">stage</div>
-                    <div className="prop-val">
-                      {stageOpts.map((s) => (
-                        <label key={s.id} className="check">
-                          <input
-                            type="radio"
-                            name={`tema-stage-${selectedTema.id}`}
-                            checked={selectedTema.stage === s.id}
-                            onChange={() => {
-                              updateTema(selectedTema.id, { stage: s.id })
-                              refresh()
-                            }}
-                            onClick={(e) => {
-                              if (selectedTema.stage === s.id) {
-                                e.preventDefault()
-                                updateTema(selectedTema.id, { stage: null })
-                                refresh()
-                              }
-                            }}
-                          />
-                          {optionLabel(s, s.id)}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  {temaCfg.dimensions.type ? (
-                    <div
-                      className="prop-row tema-type-row"
-                      role="radiogroup"
-                      aria-label="Type"
-                    >
-                      <div className="prop-key">type</div>
-                      <div className="prop-val">
-                        {typeOpts.map((t) => (
-                          <label
-                            key={t.id}
-                            className="check item-type-option"
-                          >
-                            <input
-                              type="radio"
-                              name={`tema-type-${selectedTema.id}`}
-                              checked={selectedTema.tema_type === t.id}
-                              onChange={() => {
-                                updateTema(selectedTema.id, {
-                                  tema_type: t.id,
-                                })
-                                refresh()
-                              }}
-                              onClick={(e) => {
-                                if (selectedTema.tema_type === t.id) {
-                                  e.preventDefault()
-                                  updateTema(selectedTema.id, {
-                                    tema_type: null,
-                                  })
-                                  refresh()
-                                }
-                              }}
-                            />
-                            <TemaTypeIcon type={t.id} />
-                            {optionLabel(t, t.id)}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                  {showTemaPriority ? (
-                    <div
-                      className="prop-row tema-priority-row"
-                      role="group"
-                      aria-label="Priority"
-                    >
-                      <div className="prop-key">priority</div>
-                      <div className="prop-val">
-                        {temaCfg.priorities.map((p) => (
-                          <label
-                            key={p.value}
-                            className="check item-priority-option"
-                          >
-                            <input
-                              type="radio"
-                              name={`tema-priority-${selectedTema.id}`}
-                              checked={selectedTema.priority === p.value}
-                              onChange={() => {
-                                updateTema(selectedTema.id, {
-                                  priority: p.value,
-                                })
-                                refresh()
-                              }}
-                            />
-                            <PriorityMark
-                              className="priority-mark inline"
-                              size={14}
-                              level={p.value}
-                            />
-                            {optionLabel(p, String(p.value))}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </>
-              )
-            })()}
-            <EntityLinksSection
-              ownerKind="tema"
-              ownerId={selectedTema.id}
-              tick={tick}
-              onChanged={refresh}
-              onFlash={showFlash}
-            />
-
-            <div className="body-field tema-notes-field">
-              <button
-                type="button"
-                className="tema-notes-toggle"
-                aria-expanded={temaNotesOpen}
-                aria-controls={`tema-notes-${selectedTema.id}`}
-                onClick={() => {
-                  const next = !temaNotesOpen
-                  setTemaNotesOpen(next)
-                  saveTemaNotesOpenPref(next)
-                }}
-              >
-                {temaNotesOpen ? (
-                  <IconTreeExpanded className="chevron kind-icon open" />
-                ) : (
-                  <IconTreeCollapsed className="chevron kind-icon" />
-                )}
-                <span>Notes</span>
-              </button>
-              {temaNotesOpen ? (
-                <div id={`tema-notes-${selectedTema.id}`}>
-                  <NotesEditor
-                    value={selectedTema.notes}
-                    rows={8}
-                    placeholder="Tema notes…"
-                    aria-label="Tema notes"
-                    onChange={(notes) => {
-                      updateTema(selectedTema.id, { notes })
-                      refresh()
-                    }}
-                  />
-                </div>
-              ) : null}
-            </div>
-            {(() => {
-              const temaItems =
-                projectBundle.temi.find((t) => t.id === selectedTema.id)
-                  ?.items ?? []
-              const statusOpts = getProjectConfig(
-                projectBundle.project,
-              ).statuses
-              const groups = TEMA_STATUS_GROUP_ORDER.map((status) => {
-                const opt = statusOpts.find((s) => s.id === status)
-                return {
-                  status,
-                  label: opt
-                    ? optionLabel(opt, status)
-                    : status === 'in_progress'
-                      ? 'In progress'
-                      : status === 'todo'
-                        ? 'To do'
-                        : status === 'suspended'
-                          ? 'Suspended'
-                          : 'Done',
-                }
+                : undefined
+            }
+            onOpenProject={() =>
+              navigate({
+                kind: 'project',
+                id: selectedTema.project_id,
               })
-              return (
-                <>
-                  <div className="item-list-sort-bar">
-                    <ItemListSortControls
-                      value={itemListSort}
-                      onChange={(next) => {
-                        setItemListSort(next)
-                        saveItemListSortPref(next)
-                      }}
-                    />
-                  </div>
-                  <div className="tema-item-groups">
-                    {groups.map((group) => {
-                      const items = sortItemsByField(
-                        temaItems.filter(
-                          (item) => item.status === group.status,
-                        ),
-                        itemListSort.field,
-                        itemListSort.dir,
-                      )
-                      if (items.length === 0 && group.status !== 'todo') {
-                        return null
-                      }
-                      return (
-                        <section
-                          key={group.status}
-                          className={`tema-item-group status-${group.status}`}
-                        >
-                          <h2 className="tema-item-group-heading">
-                            {group.label}
-                            <span className="muted small">{items.length}</span>
-                          </h2>
-                          <ul className="moc-items flat">
-                            {items.map((item) => (
-                              <li key={item.id}>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    navigate({ kind: 'item', id: item.id })
-                                  }
-                                >
-                                  <StatusMark
-                                    status={item.status}
-                                    priority={item.priority}
-                                  />
-                                  <ItemTypeTag type={item.item_type} />
-                                  {item.title}
-                                </button>
-                              </li>
-                            ))}
-                            {group.status === 'todo' ? (
-                              <li>
-                                <button
-                                  type="button"
-                                  className="add-inline add-action"
-                                  onClick={() =>
-                                    setDialog({
-                                      type: 'item',
-                                      projectId: selectedTema.project_id,
-                                      temaId: selectedTema.id,
-                                    })
-                                  }
-                                >
-                                  <IconPlus className="kind-icon" />
-                                  Item
-                                </button>
-                              </li>
-                            ) : null}
-                          </ul>
-                        </section>
-                      )
-                    })}
-                  </div>
-                </>
-              )
-            })()}
-          </div>
+            }
+            onOpenItem={(id) => navigate({ kind: 'item', id })}
+            onCreateItem={() =>
+              setDialog({
+                type: 'item',
+                projectId: selectedTema.project_id,
+                temaId: selectedTema.id,
+              })
+            }
+            onDelete={() => {
+              const c = countTemaChildren(selectedTema.id)
+              setDeletePrompt({
+                kind: 'tema',
+                id: selectedTema.id,
+                title: `Delete tema “${selectedTema.title}”?`,
+                message: `This permanently removes the tema and ${plural(c.items, 'item', 'items')} inside it.`,
+                after: {
+                  kind: 'project',
+                  id: selectedTema.project_id,
+                },
+              })
+            }}
+            onChange={(patch) => {
+              updateTema(selectedTema.id, patch)
+              refresh()
+            }}
+            onTimeChanged={refresh}
+            showTimeTrackingUi={showTimeTrackingUi}
+            linksTick={tick}
+            onLinksChanged={refresh}
+            onFlash={showFlash}
+          />
         )}
 
         {selection.kind === 'item' && selectedItem && (

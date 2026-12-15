@@ -20,9 +20,14 @@ export const ITEM_STATUS_LIST_ORDER: ItemStatus[] = ITEM_STATUS_IDS
 /** Tema page groups use the same status order as every other item list. */
 export const TEMA_STATUS_GROUP_ORDER: ItemStatus[] = ITEM_STATUS_LIST_ORDER
 
-/** Open work (project “open” counts, Pipeline). Pickup stays todo-only. */
+/** Open work (Pickup main lists, project “open” counts, Pipeline). */
 export function isOpenItemStatus(status: string): boolean {
   return status === 'todo' || status === 'in_progress'
+}
+
+/** Pickup bottom section — suspended only (done stays out). */
+export function isPickupSuspendedStatus(status: string): boolean {
+  return status === 'suspended'
 }
 
 /** Priority applies while the item is still in flight. */
