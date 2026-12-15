@@ -18,6 +18,7 @@ import { PaneBackNav } from './PaneBackNav'
 import { PriorityMark } from './PriorityMark'
 import { TimeTracker } from './TimeTracker'
 import { TitleInput } from './TitleInput'
+import { CalendarDateFields } from './CalendarDateFields'
 
 type Props = {
   item: Item
@@ -267,13 +268,14 @@ export function ItemEditor({
         </div>
 
         {showStatus ? (
-          <div className="prop-row">
+          <div className="prop-row" role="radiogroup" aria-label="Status">
             <div className="prop-key">status</div>
             <div className="prop-val">
               {statusOptions.map((s) => (
                 <label key={s.value} className="check">
                   <input
-                    type="checkbox"
+                    type="radio"
+                    name={`item-status-${item.id}`}
                     checked={item.status === s.value}
                     onChange={() => onChange({ status: s.value })}
                   />
@@ -406,6 +408,12 @@ export function ItemEditor({
             <span className="muted">{formatDateTime(item.end_at) || '—'}</span>
           </div>
         </div>
+
+        <CalendarDateFields
+          startDate={item.start_date}
+          dueAt={item.due_at}
+          onChange={onChange}
+        />
       </section>
 
       {showTimeTrackingUi ? (

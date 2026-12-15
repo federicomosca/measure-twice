@@ -1,11 +1,12 @@
 {
   "name": "mtco",
   "private": true,
-  "version": "1.1.2",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --experimental-strip-types --test src/lib/calendarDates.test.ts",
     "lint": "oxlint",
     "preview": "vite preview",
     "tauri": "tauri",

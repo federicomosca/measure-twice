@@ -38,8 +38,9 @@ export function parseTemaType(raw: unknown): TemaType | null {
 }
 
 /**
- * Default item type when creating under a Tema:
+ * Default item type when **creating** under a Tema:
  * typed Tema → that type; Mixed or unset → null.
+ * Never used to rewrite existing items when the Tema type changes.
  */
 export function defaultItemTypeForTema(
   temaType: TemaType | null | undefined,

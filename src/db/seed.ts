@@ -39,16 +39,16 @@ export function seedDatabase(db: Database): void {
   )
 
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, due_at, created_at, updated_at) VALUES
+    `INSERT INTO temi (id, project_id, title, notes, stage, start_date, due_at, created_at, updated_at) VALUES
       ('tem-sess1', 'prj-crm', 'first session',
-        'Kickoff and first tasks toward demo.', 'sviluppo', '2026-12-12', :c1, :c1),
+        'Kickoff and first tasks toward demo.', 'sviluppo', '2026-12-08', '2026-12-12', :c1, :c1),
       ('tem-uat', 'prj-caa', 'UAT prep',
-        'Environment checklist and UAT scripts.', 'collaudo', '2026-12-18', :c2, :c2),
-      ('tem-mig', 'prj-caa', '365 migration', '', 'produzione', NULL, :c3, :c3),
+        'Environment checklist and UAT scripts.', 'collaudo', '2026-12-15', '2026-12-18', :c2, :c2),
+      ('tem-mig', 'prj-caa', '365 migration', '', 'produzione', NULL, NULL, :c3, :c3),
       ('tem-sync', 'prj-tim', 'master-data sync sprint',
-        'Field mapping and API retries.', 'sviluppo', '2026-12-05', :c4, :c4),
+        'Field mapping and API retries.', 'sviluppo', '2026-12-01', '2026-12-05', :c4, :c4),
       ('tem-audit', 'prj-iso', 'audit prep',
-        'Internal audit notes — fictional seed.', 'sviluppo', '2026-12-22', :c5, :c5)`,
+        'Internal audit notes — fictional seed.', 'sviluppo', '2026-12-20', '2026-12-22', :c5, :c5)`,
     {
       ':c1': day('2026-12-03', '16:21:00'),
       ':c2': day('2026-11-20', '11:00:00'),
@@ -69,6 +69,8 @@ export function seedDatabase(db: Database): void {
     priority: number
     at: string
     updated?: string
+    start_date?: string | null
+    due_at?: string | null
   }
 
   const items: ItemRow[] = [
@@ -81,6 +83,8 @@ export function seedDatabase(db: Database): void {
       status: 'todo',
       priority: 1,
       at: day('2026-12-03', '16:27:00'),
+      start_date: '2026-12-10',
+      due_at: '2026-12-12',
     },
     {
       id: 'itm-app',
@@ -102,6 +106,8 @@ export function seedDatabase(db: Database): void {
       status: 'todo',
       priority: 2,
       at: day('2026-12-03', '16:28:00'),
+      start_date: '2026-12-15',
+      due_at: '2026-12-15',
     },
     {
       id: 'itm-uat-script',
@@ -182,10 +188,10 @@ export function seedDatabase(db: Database): void {
   const stmt = db.prepare(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      priority, source_item_id, start_at, end_at, start_date, due_at, created_at, updated_at
     ) VALUES (
       $id, $project_id, $tema_id, $title, $body, $status,
-      $priority, NULL, $start_at, NULL, NULL, $created_at, $updated_at
+      $priority, NULL, $start_at, NULL, $start_date, $due_at, $created_at, $updated_at
     )`,
   )
 
@@ -199,6 +205,8 @@ export function seedDatabase(db: Database): void {
       $status: item.status,
       $priority: item.priority,
       $start_at: item.at,
+      $start_date: item.start_date ?? null,
+      $due_at: item.due_at ?? null,
       $created_at: item.at,
       $updated_at: item.updated ?? item.at,
     })

@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS temi (
   tema_type TEXT,
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority INTEGER NOT NULL DEFAULT 2,
+  /** Local calendar day YYYY-MM-DD when set (pair with due_at). */
+  start_date TEXT,
   /** Local calendar day YYYY-MM-DD when set. */
   due_at TEXT,
   created_at TEXT NOT NULL,
@@ -86,6 +88,8 @@ CREATE TABLE IF NOT EXISTS items (
   source_item_id TEXT,
   start_at TEXT,
   end_at TEXT,
+  /** Calendar start day YYYY-MM-DD (same pair as Tema; not work-start timestamp). */
+  start_date TEXT,
   due_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -94,9 +98,12 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE INDEX IF NOT EXISTS idx_projects_account ON projects(account_id);
 CREATE INDEX IF NOT EXISTS idx_temi_project ON temi(project_id);
 CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at);
+CREATE INDEX IF NOT EXISTS idx_temi_start_date ON temi(start_date);
 CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id);
 CREATE INDEX IF NOT EXISTS idx_items_tema ON items(tema_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
+CREATE INDEX IF NOT EXISTS idx_items_due ON items(due_at);
+CREATE INDEX IF NOT EXISTS idx_items_start_date ON items(start_date);
 
 CREATE TABLE IF NOT EXISTS time_entries (
   id TEXT PRIMARY KEY,

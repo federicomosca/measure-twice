@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
 type AccountOption = { id: string; name: string }
+type ProjectOption = { id: string; name: string }
+type TemaOption = { id: string; title: string; projectId: string }
+
+export type CreateParent = {
+  accountId?: string
+  projectId?: string
+  temaId?: string | null
+}
 
 type Props = {
   title: string
@@ -14,7 +22,13 @@ type Props = {
   /** Optional account picker (new project). Account is optional — empty = none. */
   accountOptions?: AccountOption[]
   initialAccountId?: string
-  onConfirm: (value: string, accountId?: string) => void
+  projectOptions?: ProjectOption[]
+  temaOptions?: TemaOption[]
+  initialProjectId?: string
+  initialTemaId?: string | null
+  pickProject?: boolean
+  pickTema?: boolean
+  onConfirm: (value: string, parent?: CreateParent) => void
   onCancel: () => void
 }
 
@@ -27,13 +41,24 @@ export function CreateDialog({
   allowEmptyUseInitial = false,
   accountOptions,
   initialAccountId = '',
+  projectOptions,
+  temaOptions,
+  initialProjectId = '',
+  initialTemaId = null,
+  pickProject = false,
+  pickTema = false,
   onConfirm,
   onCancel,
 }: Props) {
   const [value, setValue] = useState(initialValue)
   const [accountId, setAccountId] = useState(initialAccountId)
+  const [projectId, setProjectId] = useState(initialProjectId)
+  const [temaId, setTemaId] = useState(initialTemaId ?? '')
   const inputRef = useRef<HTMLInputElement>(null)
   const showAccount = accountOptions != null
+  const temiForProject = (temaOptions ?? []).filter(
+    (t) => t.projectId === projectId,
+  )
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -43,7 +68,8 @@ export function CreateDialog({
   const nameOk =
     Boolean(value.trim()) ||
     (allowEmptyUseInitial && Boolean(initialValue.trim()))
-  const canSubmit = nameOk
+  const projectOk = !pickProject || Boolean(projectId)
+  const canSubmit = nameOk && projectOk
 
   const submit = () => {
     if (!canSubmit) return
@@ -52,7 +78,11 @@ export function CreateDialog({
       trimmed ||
       (allowEmptyUseInitial ? initialValue.trim() : '')
     if (!name) return
-    onConfirm(name, showAccount ? accountId || undefined : undefined)
+    onConfirm(name, {
+      accountId: showAccount ? accountId || undefined : undefined,
+      projectId: pickProject || pickTema ? projectId || undefined : undefined,
+      temaId: pickTema ? (temaId ? temaId : null) : undefined,
+    })
   }
 
   return (
@@ -80,6 +110,44 @@ export function CreateDialog({
               {accountOptions!.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {pickProject ? (
+          <label>
+            <span>Project</span>
+            <select
+              value={projectId}
+              aria-label="Project"
+              onChange={(e) => {
+                setProjectId(e.target.value)
+                setTemaId('')
+              }}
+            >
+              <option value="">— Select project —</option>
+              {(projectOptions ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {pickTema ? (
+          <label>
+            <span>Tema</span>
+            <select
+              value={temaId}
+              aria-label="Tema"
+              disabled={!projectId}
+              onChange={(e) => setTemaId(e.target.value)}
+            >
+              <option value="">— Quick Item —</option>
+              {temiForProject.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
                 </option>
               ))}
             </select>

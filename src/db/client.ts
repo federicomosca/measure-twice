@@ -209,6 +209,9 @@ function migrateSchema(database: Database): void {
   expandItemStatusInProgress(database)
   normalizeWorkspaceEntityLists(database)
   ensureSalThinkColumn(database)
+  ensureCalendarStartDateColumns(database)
+  // relaxTemplateDimensionChecks rebuilds temi without priority; restore it.
+  ensureTemaPriorityColumn(database)
 }
 
 /**
@@ -545,6 +548,36 @@ function ensureTemaDueAtColumn(database: Database): void {
   }
   try {
     database.run('CREATE INDEX IF NOT EXISTS idx_temi_due ON temi(due_at)')
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Calendar start day (YYYY-MM-DD) on Tema and Item — pair with due_at.
+ * Item start_at / end_at stay work timestamps; start_date is the calendar field.
+ */
+function ensureCalendarStartDateColumns(database: Database): void {
+  if (tableHasColumn(database, 'temi', 'id') && !tableHasColumn(database, 'temi', 'start_date')) {
+    database.run('ALTER TABLE temi ADD COLUMN start_date TEXT')
+  }
+  if (tableHasColumn(database, 'items', 'id') && !tableHasColumn(database, 'items', 'start_date')) {
+    database.run('ALTER TABLE items ADD COLUMN start_date TEXT')
+  }
+  try {
+    database.run('CREATE INDEX IF NOT EXISTS idx_temi_start_date ON temi(start_date)')
+  } catch {
+    /* ignore */
+  }
+  try {
+    database.run('CREATE INDEX IF NOT EXISTS idx_items_due ON items(due_at)')
+  } catch {
+    /* ignore */
+  }
+  try {
+    database.run(
+      'CREATE INDEX IF NOT EXISTS idx_items_start_date ON items(start_date)',
+    )
   } catch {
     /* ignore */
   }
@@ -1164,6 +1197,8 @@ function relaxTemplateDimensionChecks(database: Database): void {
           notes TEXT NOT NULL DEFAULT '',
           stage TEXT,
           tema_type TEXT,
+          priority INTEGER NOT NULL DEFAULT 2,
+          start_date TEXT,
           due_at TEXT,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL DEFAULT ''
@@ -1171,13 +1206,17 @@ function relaxTemplateDimensionChecks(database: Database): void {
       `)
       const hasTemaType = tableHasColumn(database, 'temi', 'tema_type')
       const hasDueAt = tableHasColumn(database, 'temi', 'due_at')
+      const hasPriority = tableHasColumn(database, 'temi', 'priority')
+      const hasStartDate = tableHasColumn(database, 'temi', 'start_date')
       database.run(`
         INSERT INTO temi__free_v1 (
-          id, project_id, title, notes, stage, tema_type, due_at, created_at, updated_at
+          id, project_id, title, notes, stage, tema_type, priority, start_date, due_at, created_at, updated_at
         )
         SELECT
           id, project_id, title, notes, stage,
           ${hasTemaType ? 'tema_type' : 'NULL'},
+          ${hasPriority ? 'priority' : '2'},
+          ${hasStartDate ? 'start_date' : 'NULL'},
           ${hasDueAt ? 'due_at' : 'NULL'},
           created_at, updated_at
         FROM temi

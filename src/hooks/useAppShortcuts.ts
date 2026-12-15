@@ -5,8 +5,21 @@ import type { NavSelection, NoteKind } from '../db/types'
 export type ShortcutCreate =
   | { type: 'account' }
   | { type: 'project'; accountId?: string }
-  | { type: 'tema'; projectId: string }
-  | { type: 'item'; projectId: string; temaId: string | null }
+  | {
+      type: 'tema'
+      projectId: string
+      startDate?: string | null
+      dueAt?: string | null
+      pickProject?: boolean
+    }
+  | {
+      type: 'item'
+      projectId: string
+      temaId: string | null
+      startDate?: string | null
+      dueAt?: string | null
+      pickParent?: boolean
+    }
   | { type: 'note'; noteKind: NoteKind }
 
 type Options = {

@@ -24,6 +24,7 @@ import {
   isPickupSuspendedStatus,
 } from '../lib/itemStatus'
 import { formatNoteTitleNow } from '../lib/formatDate'
+import { normalizeCalendarDay } from '../lib/calendarDates'
 import {
   canonicalItemStatuses,
   canonicalItemTypes,
@@ -298,9 +299,7 @@ function mapStage(v: SqlValue): TemaStage | null {
 
 function mapDueDay(v: SqlValue): string | null {
   if (v == null || v === '') return null
-  const s = String(v).trim()
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
-  return null
+  return normalizeCalendarDay(String(v))
 }
 
 function mapTema(r: Record<string, SqlValue>): Tema {
@@ -314,6 +313,7 @@ function mapTema(r: Record<string, SqlValue>): Tema {
     stage: mapStage(r.stage),
     tema_type: parseTemaType(r.tema_type),
     priority: intToPriority(Number(r.priority ?? 2)),
+    start_date: mapDueDay(r.start_date),
     due_at: mapDueDay(r.due_at),
     created_at,
     updated_at: updated,
@@ -334,7 +334,8 @@ function mapItem(r: Record<string, SqlValue>): Item {
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
     start_at: r.start_at == null ? null : String(r.start_at),
     end_at: r.end_at == null ? null : String(r.end_at),
-    due_at: r.due_at == null ? null : String(r.due_at),
+    start_date: mapDueDay(r.start_date),
+    due_at: mapDueDay(r.due_at),
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),
   }
@@ -610,13 +611,14 @@ export function createTema(
   due_at: string | null = null,
   tema_type: TemaType | null = null,
   priority: ItemPriority = 2,
+  start_date: string | null = null,
 ): Tema {
   const db = getDatabase()
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, priority, due_at, created_at, updated_at)
-     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :priority, :due_at, :created_at, :updated_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, priority, start_date, due_at, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :priority, :start_date, :due_at, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
@@ -625,7 +627,8 @@ export function createTema(
       ':stage': stage,
       ':tema_type': tema_type === 'mixed' ? null : tema_type,
       ':priority': priorityToInt(priority),
-      ':due_at': due_at,
+      ':start_date': normalizeCalendarDay(start_date),
+      ':due_at': normalizeCalendarDay(due_at),
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -637,21 +640,28 @@ export function createTema(
 export function updateTema(
   id: string,
   patch: Partial<
-    Pick<Tema, 'title' | 'notes' | 'stage' | 'tema_type' | 'due_at' | 'priority'>
+    Pick<
+      Tema,
+      | 'title'
+      | 'notes'
+      | 'stage'
+      | 'tema_type'
+      | 'start_date'
+      | 'due_at'
+      | 'priority'
+    >
   >,
 ): Tema {
   const current = getTema(id)
   if (!current) throw new Error('Tema not found')
   const next = { ...current, ...patch, updated_at: nowIso() }
   if (next.tema_type === 'mixed') next.tema_type = null
-  const due =
-    next.due_at && /^\d{4}-\d{2}-\d{2}/.test(next.due_at)
-      ? next.due_at.slice(0, 10)
-      : null
-  next.due_at = due
+  // Type inherit is create-only (createItem). Do not rewrite child item_type.
+  next.start_date = normalizeCalendarDay(next.start_date)
+  next.due_at = normalizeCalendarDay(next.due_at)
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, priority = :priority, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, priority = :priority, start_date = :start_date, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
@@ -659,6 +669,7 @@ export function updateTema(
       ':stage': next.stage,
       ':tema_type': next.tema_type,
       ':priority': priorityToInt(next.priority),
+      ':start_date': next.start_date,
       ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },
@@ -699,6 +710,8 @@ export function createItem(input: {
   crm_artifact?: CrmArtifact | null
   priority?: ItemPriority
   source_item_id?: string | null
+  start_date?: string | null
+  due_at?: string | null
 }): Item {
   const db = getDatabase()
   const id = uuid()
@@ -723,10 +736,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      item_type, crm_artifact, priority, source_item_id, start_at, end_at, due_at, created_at, updated_at
+      item_type, crm_artifact, priority, source_item_id, start_at, end_at, start_date, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, :crm_artifact, :priority, :source_item_id, :start_at, NULL, NULL, :created_at, :updated_at
+      :item_type, :crm_artifact, :priority, :source_item_id, :start_at, NULL, :start_date, :due_at, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -740,6 +753,8 @@ export function createItem(input: {
       ':priority': priorityToInt(priority),
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
+      ':start_date': normalizeCalendarDay(input.start_date),
+      ':due_at': normalizeCalendarDay(input.due_at),
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -761,6 +776,7 @@ export function updateItem(
       | 'priority'
       | 'tema_id'
       | 'end_at'
+      | 'start_date'
       | 'due_at'
     >
   >,
@@ -784,6 +800,12 @@ export function updateItem(
   if (patch.status && patch.status !== 'done') {
     next.end_at = null
   }
+  if (patch.start_date !== undefined) {
+    next.start_date = normalizeCalendarDay(patch.start_date)
+  }
+  if (patch.due_at !== undefined) {
+    next.due_at = normalizeCalendarDay(patch.due_at)
+  }
 
   const db = getDatabase()
   db.run(
@@ -796,6 +818,7 @@ export function updateItem(
       priority = :priority,
       tema_id = :tema_id,
       end_at = :end_at,
+      start_date = :start_date,
       due_at = :due_at,
       updated_at = :updated_at
      WHERE id = :id`,
@@ -809,6 +832,7 @@ export function updateItem(
       ':priority': priorityToInt(next.priority),
       ':tema_id': next.tema_id,
       ':end_at': next.end_at,
+      ':start_date': next.start_date,
       ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },

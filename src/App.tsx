@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { CloseBehaviorDialog } from './components/CloseBehaviorDialog'
 import { ConfirmDialog } from './components/ConfirmDialog'
-import { CreateDialog } from './components/CreateDialog'
+import { CreateDialog, type CreateParent } from './components/CreateDialog'
 import {
   CreateWorkspaceDialog,
   type NewWorkspaceNavChoices,
@@ -1172,7 +1172,7 @@ const handleRenameWorkspace = useCallback(
   }, [tree, unassignedProjects])
   const lessons = useMemo(() => (ready ? listLessons() : []), [ready, tick])
 
-  function handleCreateConfirm(value: string, accountId?: string) {
+  function handleCreateConfirm(value: string, parent?: CreateParent) {
     if (!dialog) return
     const openCreated = loadOpenOnCreatePref()
     if (dialog.type === 'account') {
@@ -1181,26 +1181,43 @@ const handleRenameWorkspace = useCallback(
       if (openCreated) navigate({ kind: 'account', id: acc.id })
     } else if (dialog.type === 'project') {
       const aid = accountsEnabled
-        ? (accountId ?? dialog.accountId ?? null)
+        ? (parent?.accountId ?? dialog.accountId ?? null)
         : null
       const prj = createProject({ account_id: aid, name: value })
       refresh()
       if (openCreated) navigate({ kind: 'project', id: prj.id })
     } else if (dialog.type === 'tema') {
-      const host = getProject(dialog.projectId)
+      const projectId = parent?.projectId || dialog.projectId
+      if (!projectId) return
+      const host = getProject(projectId)
       const cfg = host ? getProjectConfig(host) : null
       const defaultStage =
         (cfg?.stages.find((s) => s.id === 'think')?.id ??
           cfg?.stages[0]?.id ??
           'think') as TemaStage
-      const tema = createTema(dialog.projectId, value, '', defaultStage)
+      const tema = createTema(
+        projectId,
+        value,
+        '',
+        defaultStage,
+        dialog.dueAt ?? null,
+        null,
+        2,
+        dialog.startDate ?? null,
+      )
       refresh()
       if (openCreated) navigate({ kind: 'tema', id: tema.id })
     } else if (dialog.type === 'item') {
+      const projectId = parent?.projectId || dialog.projectId
+      if (!projectId) return
+      const temaId =
+        parent?.temaId !== undefined ? parent.temaId : dialog.temaId
       const itm = createItem({
-        project_id: dialog.projectId,
-        tema_id: dialog.temaId,
+        project_id: projectId,
+        tema_id: temaId,
         title: value,
+        start_date: dialog.startDate ?? null,
+        due_at: dialog.dueAt ?? null,
       })
       refresh()
       if (openCreated) navigate({ kind: 'item', id: itm.id })
@@ -1431,6 +1448,26 @@ const handleRenameWorkspace = useCallback(
             tick={tick}
             onBack={() => goBack(() => replaceNav({ kind: 'home' }))}
             onOpenTema={(id) => navigate({ kind: 'tema', id })}
+            onOpenItem={(id) => navigate({ kind: 'item', id })}
+            onCreateTema={(day) =>
+              setDialog({
+                type: 'tema',
+                projectId: '',
+                pickProject: true,
+                startDate: day,
+                dueAt: day,
+              })
+            }
+            onCreateItem={(day) =>
+              setDialog({
+                type: 'item',
+                projectId: '',
+                temaId: null,
+                pickParent: true,
+                startDate: day,
+                dueAt: day,
+              })
+            }
             onChanged={refresh}
           />
         )}
@@ -2184,7 +2221,7 @@ const handleRenameWorkspace = useCallback(
 
       {dialog && (
         <CreateDialog
-          key={`${dialog.type}:${dialog.type === 'project' ? dialog.accountId ?? '' : ''}`}
+          key={`${dialog.type}:${dialog.type === 'project' ? dialog.accountId ?? '' : ''}:${dialog.type === 'tema' || dialog.type === 'item' ? `${dialog.startDate ?? ''}:${dialog.dueAt ?? ''}` : ''}`}
           title={
             dialog.type === 'account'
               ? 'New account'
@@ -2224,6 +2261,55 @@ const handleRenameWorkspace = useCallback(
               ? dialog.accountId ?? ''
               : undefined
           }
+          projectOptions={
+            (dialog.type === 'tema' && dialog.pickProject) ||
+            (dialog.type === 'item' && dialog.pickParent)
+              ? [
+                  ...tree.flatMap((a) =>
+                    a.projects.map((p) => ({ id: p.id, name: p.name })),
+                  ),
+                  ...unassignedProjects.map((p) => ({
+                    id: p.id,
+                    name: p.name,
+                  })),
+                ]
+              : undefined
+          }
+          temaOptions={
+            dialog.type === 'item' && dialog.pickParent
+              ? [
+                  ...tree.flatMap((a) =>
+                    a.projects.flatMap((p) =>
+                      p.temi.map((t) => ({
+                        id: t.id,
+                        title: t.title,
+                        projectId: p.id,
+                      })),
+                    ),
+                  ),
+                  ...unassignedProjects.flatMap((p) =>
+                    p.temi.map((t) => ({
+                      id: t.id,
+                      title: t.title,
+                      projectId: p.id,
+                    })),
+                  ),
+                ]
+              : undefined
+          }
+          initialProjectId={
+            dialog.type === 'tema' || dialog.type === 'item'
+              ? dialog.projectId
+              : undefined
+          }
+          initialTemaId={
+            dialog.type === 'item' ? dialog.temaId : undefined
+          }
+          pickProject={
+            (dialog.type === 'tema' && dialog.pickProject) ||
+            (dialog.type === 'item' && dialog.pickParent)
+          }
+          pickTema={dialog.type === 'item' && dialog.pickParent}
           onCancel={() => setDialog(null)}
           onConfirm={handleCreateConfirm}
         />
