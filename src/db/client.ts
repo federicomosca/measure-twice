@@ -554,8 +554,8 @@ function ensureTemaDueAtColumn(database: Database): void {
 }
 
 /**
- * Calendar start day (YYYY-MM-DD) on Tema and Item — pair with due_at.
- * Item start_at / end_at stay work timestamps; start_date is the calendar field.
+ * Calendar start day (YYYY-MM-DD) on Tema (editable pair with due_at) and Item
+ * (first time track). Item start_at / end_at stay work timestamps.
  */
 function ensureCalendarStartDateColumns(database: Database): void {
   if (tableHasColumn(database, 'temi', 'id') && !tableHasColumn(database, 'temi', 'start_date')) {

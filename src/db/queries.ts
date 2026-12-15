@@ -23,7 +23,7 @@ import {
   isOpenItemStatus,
   isPickupSuspendedStatus,
 } from '../lib/itemStatus'
-import { formatNoteTitleNow } from '../lib/formatDate'
+import { formatLocalDay, formatNoteTitleNow } from '../lib/formatDate'
 import { normalizeCalendarDay } from '../lib/calendarDates'
 import {
   canonicalItemStatuses,
@@ -592,7 +592,7 @@ export function createProject(input: {
       ':account_id': accountId,
       ':name': input.name.trim(),
       ':summary': input.summary?.trim() ?? '',
-      ':start_date': input.start_date ?? created_at.slice(0, 10),
+      ':start_date': normalizeCalendarDay(input.start_date ?? null),
       ':gitlab_url': input.gitlab_url ?? null,
       ':project_type': String(project_type),
       ':config_json': config_json,
@@ -788,10 +788,16 @@ export function updateItem(
     ...current,
     ...patch,
     updated_at: nowIso(),
+    // Start = first time track (set once). End = marked Done (set once).
+    start_date: current.start_date,
+    due_at: current.due_at,
   }
 
   if (patch.status === 'done' && !next.end_at) {
     next.end_at = nowIso()
+  }
+  if (patch.status === 'done' && !next.due_at) {
+    next.due_at = formatLocalDay()
   }
   if (patch.status === 'done' || patch.status === 'suspended') {
     // Done / suspended: priority does not apply — reset to lowest (3).
@@ -799,12 +805,6 @@ export function updateItem(
   }
   if (patch.status && patch.status !== 'done') {
     next.end_at = null
-  }
-  if (patch.start_date !== undefined) {
-    next.start_date = normalizeCalendarDay(patch.start_date)
-  }
-  if (patch.due_at !== undefined) {
-    next.due_at = normalizeCalendarDay(patch.due_at)
   }
 
   const db = getDatabase()

@@ -1216,8 +1216,6 @@ const handleRenameWorkspace = useCallback(
         project_id: projectId,
         tema_id: temaId,
         title: value,
-        start_date: dialog.startDate ?? null,
-        due_at: dialog.dueAt ?? null,
       })
       refresh()
       if (openCreated) navigate({ kind: 'item', id: itm.id })
@@ -1458,14 +1456,12 @@ const handleRenameWorkspace = useCallback(
                 dueAt: day,
               })
             }
-            onCreateItem={(day) =>
+            onCreateItem={() =>
               setDialog({
                 type: 'item',
                 projectId: '',
                 temaId: null,
                 pickParent: true,
-                startDate: day,
-                dueAt: day,
               })
             }
             onChanged={refresh}

@@ -62,6 +62,7 @@ export type Project = {
   account_id: string | null
   name: string
   summary: string
+  /** Local calendar day of first time track on a Tema or Item (set once). */
   start_date: string | null
   end_date: string | null
   /**
@@ -229,7 +230,7 @@ export type Tema = {
   tema_type: TemaType | null
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority: ItemPriority
-  /** Local calendar day YYYY-MM-DD; pair with due_at; shown on Calendar. */
+  /** Local calendar day YYYY-MM-DD; editable pair with due_at (v1.1.2 UX). */
   start_date: string | null
   /** Local calendar day YYYY-MM-DD when set; shown on Calendar. */
   due_at: string | null
@@ -254,8 +255,9 @@ export type Item = {
   source_item_id: string | null
   start_at: string | null
   end_at: string | null
-  /** Calendar start day YYYY-MM-DD (same pair as Tema). */
+  /** Local calendar day of first time track (set once; not user-editable). */
   start_date: string | null
+  /** Local calendar day when marked Done (set once if empty). */
   due_at: string | null
   created_at: string
   updated_at: string

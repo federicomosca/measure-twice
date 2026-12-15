@@ -1,4 +1,4 @@
-import { formatDateTime } from '../lib/formatDate'
+import { formatDate, formatDateTime } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
 import { isActivePriorityStatus } from '../lib/itemStatus'
 import { parseCrmArtifact } from '../lib/crmArtifact'
@@ -18,7 +18,6 @@ import { PaneBackNav } from './PaneBackNav'
 import { PriorityMark } from './PriorityMark'
 import { TimeTracker } from './TimeTracker'
 import { TitleInput } from './TitleInput'
-import { CalendarDateFields } from './CalendarDateFields'
 
 type Props = {
   item: Item
@@ -398,22 +397,16 @@ export function ItemEditor({
         <div className="prop-row">
           <div className="prop-key">start</div>
           <div className="prop-val">
-            <span className="muted">{formatDateTime(item.start_at) || '—'}</span>
+            <span className="muted">{formatDate(item.start_date) || '—'}</span>
           </div>
         </div>
 
         <div className="prop-row">
           <div className="prop-key">end</div>
           <div className="prop-val">
-            <span className="muted">{formatDateTime(item.end_at) || '—'}</span>
+            <span className="muted">{formatDate(item.due_at) || '—'}</span>
           </div>
         </div>
-
-        <CalendarDateFields
-          startDate={item.start_date}
-          dueAt={item.due_at}
-          onChange={onChange}
-        />
       </section>
 
       {showTimeTrackingUi ? (

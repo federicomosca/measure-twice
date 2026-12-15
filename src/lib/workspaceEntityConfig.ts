@@ -33,7 +33,7 @@ export type WorkspaceEntityConfig = {
   /** Artifact category ids/labels (e.g. Backend, Frontend). */
   artifact_categories: LabeledOption[]
   artifacts: LabeledOption[]
-  /** Show Tema due-date field + Calendar markers. */
+  /** Show Tema start + due date fields + Calendar markers. */
   tema_due_dates: boolean
   /** Show Tema priority; new items inherit it (still editable). */
   tema_priority: boolean

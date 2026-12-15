@@ -1,3 +1,5 @@
+import { formatLocalDay, parseStoredDate } from './formatDate.ts'
+
 /** Local calendar day YYYY-MM-DD (Tema / Item start + due). */
 
 export function normalizeCalendarDay(
@@ -7,6 +9,23 @@ export function normalizeCalendarDay(
   const s = String(value).trim()
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
   return null
+}
+
+/**
+ * Local calendar day of a stored instant (not UTC wall-clock).
+ * Date-only `YYYY-MM-DD` values are already calendar days.
+ */
+export function localCalendarDayOf(
+  stored: string | null | undefined,
+  now = new Date(),
+): string {
+  if (stored) {
+    const trimmed = String(stored).trim()
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed
+    const d = parseStoredDate(trimmed)
+    if (d) return formatLocalDay(d)
+  }
+  return formatLocalDay(now)
 }
 
 /** Unique start/due days, in that order. */

@@ -1,5 +1,6 @@
 import type { BindParams, SqlValue } from 'sql.js'
 import { v4 as uuid } from 'uuid'
+import { localCalendarDayOf } from '../lib/calendarDates'
 import { getDatabase, persistDatabase } from './client'
 
 export type TimeSubjectKind = 'item' | 'tema'
@@ -145,6 +146,42 @@ export function entrySubject(entry: TimeEntry): TimeSubject | null {
   return null
 }
 
+/**
+ * Set-once local calendar days: item start on first track; project start on
+ * first track of any Tema or Item in that project. Does not persist.
+ */
+function stampFirstTrackDates(subject: TimeSubject, startedAt: string): void {
+  const day = localCalendarDayOf(startedAt)
+  const db = getDatabase()
+  if (subject.kind === 'item') {
+    const item = allRows(`SELECT project_id, start_date FROM items WHERE id = :id`, {
+      ':id': subject.id,
+    })[0]
+    if (!item) return
+    if (item.start_date == null || item.start_date === '') {
+      db.run(`UPDATE items SET start_date = :day WHERE id = :id`, {
+        ':day': day,
+        ':id': subject.id,
+      })
+    }
+    db.run(
+      `UPDATE projects SET start_date = :day
+       WHERE id = :pid AND (start_date IS NULL OR start_date = '')`,
+      { ':day': day, ':pid': item.project_id },
+    )
+    return
+  }
+  const tema = allRows(`SELECT project_id FROM temi WHERE id = :id`, {
+    ':id': subject.id,
+  })[0]
+  if (!tema) return
+  db.run(
+    `UPDATE projects SET start_date = :day
+     WHERE id = :pid AND (start_date IS NULL OR start_date = '')`,
+    { ':day': day, ':pid': tema.project_id },
+  )
+}
+
 export function startTimer(subject: TimeSubject, note = ''): TimeEntry {
   const running = getAnyRunningTimer()
   if (running) stopTimer(running.id)
@@ -169,6 +206,7 @@ export function startTimer(subject: TimeSubject, note = ''): TimeEntry {
     subjectActivityItemId(subject),
     subjectActivityDetail(subject, note),
   )
+  stampFirstTrackDates(subject, started)
   persistDatabase()
   return {
     id,
@@ -290,6 +328,7 @@ export function createTimeEntry(
     subjectActivityItemId(subject),
     subjectActivityDetail(subject, note),
   )
+  stampFirstTrackDates(subject, started)
   persistDatabase()
   return {
     id,
