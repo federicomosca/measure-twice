@@ -3,9 +3,11 @@ import { test } from 'node:test'
 import {
   calendarDaysOf,
   isOnCalendarDay,
+  localCalendarDayOf,
   normalizeCalendarDay,
   prefillDatesFromDay,
 } from './calendarDates.ts'
+import { formatLocalDay } from './formatDate.ts'
 import { defaultItemTypeForTema } from './itemType.ts'
 
 test('normalizeCalendarDay keeps YYYY-MM-DD and strips time', () => {
@@ -36,6 +38,15 @@ test('prefillDatesFromDay sets both fields to the selected day', () => {
     start_date: '2026-12-15',
     due_at: '2026-12-15',
   })
+})
+
+test('localCalendarDayOf keeps date-only values and uses local day of instants', () => {
+  assert.equal(localCalendarDayOf('2026-12-15'), '2026-12-15')
+  assert.equal(
+    localCalendarDayOf('2026-06-15T12:00:00'),
+    formatLocalDay(new Date('2026-06-15T12:00:00Z')),
+  )
+  assert.equal(localCalendarDayOf(null, new Date(2026, 4, 5, 23, 0, 0)), '2026-05-05')
 })
 
 test('type inherit copies Tema type for new items only (helper)', () => {

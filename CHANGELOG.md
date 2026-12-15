@@ -6,6 +6,14 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.2.1 — 2026-12-15
+
+Project start from first time track, Tema two-date rollback, item start/end auto, type badges.
+
+- **Improved** Project start date is the local day of the first time track on any Tema or Item in that project (set once; not overwritten later).
+- **Improved** Tema keeps the v1.1.2 editable start + due pair. Item start is read-only (first time track); end is set when marked Done.
+- **Improved** Pickup and sidebar show type badges only on Temi. Item type stays in Properties. Type badges use ink, not accent green.
+
 ## 1.2.0 — 2026-12-15
 
 Item status radios, item calendar dates, create from Calendar, type inherit on create only.

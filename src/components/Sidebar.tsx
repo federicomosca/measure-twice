@@ -45,7 +45,7 @@ import {
   IconWorkspaceSettings,
   IconPropertiesEditor,
 } from './KindIcons'
-import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
+import { TemaTypeTag } from './ItemTypeTag'
 import { ListPriorityMark } from './PriorityMark'
 import { useI18n } from '../hooks/useI18n'
 import { isActivePriorityStatus, isTemaListPriorityActive } from '../lib/itemStatus'
@@ -355,7 +355,6 @@ function ProjectBranch({
                           enabled={entity.dimensions.priority}
                           active={isActivePriorityStatus(item.status)}
                         />
-                        <ItemTypeTag type={item.item_type} />
                         <span className="item-title">{item.title}</span>
                       </button>
                     ))}
@@ -417,7 +416,6 @@ function ProjectBranch({
                       enabled={entity.dimensions.priority}
                       active={isActivePriorityStatus(item.status)}
                     />
-                    <ItemTypeTag type={item.item_type} />
                     <span className="item-title">{item.title}</span>
                   </button>
                 ))}

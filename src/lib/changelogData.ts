@@ -23,6 +23,26 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.2.1',
+    date: '2026-12-15',
+    summary:
+      'Project start from first time track, Tema two-date rollback, item start/end auto, type badges.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Project start date is the local day of the first time track on any Tema or Item in that project (set once).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema keeps the v1.1.2 editable start + due pair. Item start is read-only (first time track); end is set when marked Done.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Pickup and sidebar show type badges only on Temi. Item type stays in Properties. Type badges use ink, not accent green.',
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-15',
     summary:

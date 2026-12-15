@@ -1,4 +1,4 @@
-/** Start + due date pickers — same UX on Tema and Item. */
+/** Start + due date pickers — Tema only (v1.1.2 editable pair). */
 
 type Patch = {
   start_date?: string | null

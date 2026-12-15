@@ -9,7 +9,7 @@ import {
   type SchematicTemaSection,
 } from '../db/queries'
 import { IconPlus } from './KindIcons'
-import { ItemTypeTag, TemaTypeTag } from './ItemTypeTag'
+import { TemaTypeTag } from './ItemTypeTag'
 import { ListPriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
 
@@ -282,7 +282,6 @@ function SchematicTemaBlock({
           <li key={item.id}>
             <button type="button" onClick={() => onOpenItem(item.id)}>
               <StatusMark status={item.status} priority={item.priority} />
-              <ItemTypeTag type={item.item_type} />
               {item.title}
             </button>
           </li>
