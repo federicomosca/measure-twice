@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { ItemPriority } from '../db/types'
-import templatesIconUrl from '../assets/templates-icon-user.png'
 import vaultSettingsIconUrl from '../assets/vault-settings-icon-user.png'
 
 /** Small entity + nav icons (16×16). Primary nav uses Federico’s filled glyphs. */
@@ -78,22 +77,6 @@ export function IconProjects(props: IconProps) {
         fill="currentColor"
         fillRule="evenodd"
         d="M249.8 140.3 L100.1 226.5 100.1 400 L100.1 573.5 249.2 659.5 C331.2 706.8 399.1 745.5 400 745.5 C400.9 745.5 468.8 706.8 550.8 659.5 L699.9 573.5 699.9 400 L699.9 226.5 551.1 140.8 C469.2 93.6 401.6 54.8 400.9 54.5 C400.1 54.2 332.1 92.8 249.8 140.3 M302.6 186.9 C249.4 217.7 205.4 243.2 204.9 243.7 C204 244.6 397.5 357 400 357 C400.7 357 445.1 331.7 498.7 300.8 C574.3 257.1 595.8 244.3 594.8 243.4 C593.4 242.2 403 132.3 400.8 131.5 C400.1 131.2 355.9 156.2 302.6 186.9 M167.2 417.7 L167.5 535.2 266.9 592.6 C321.5 624.2 366.4 650 366.6 650 C366.8 650 367 597.4 367 533.1 C367 440.8 366.7 416 365.8 415.2 C365.1 414.7 320.1 388.6 265.7 357.2 L167 300.2 167.2 417.7 M536.4 356 C483.6 386.5 438.7 412.5 436.7 413.7 L433 415.9 433 533 C433 597.3 433.2 650 433.4 650 C434 650 631.4 535.9 632.3 535.1 C632.7 534.7 632.9 481.8 632.8 417.4 L632.5 300.5 536.4 356"
-      />
-    </Svg>
-  )
-}
-
-/**
- * Home nav — Federico (home-icon-user.png).
- * Rounded house outline with door cutout; filled currentColor (evenodd).
- */
-export function IconHome(props: IconProps) {
-  return (
-    <Svg {...props} viewBox="0 0 800 800">
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        d="M 388 152.692 C 382.157 153.671, 373.392 156.178, 367.173 158.649 C 357.293 162.573, 202.495 241.647, 195.500 246.343 C 175.089 260.045, 159.571 283.389, 154.549 307.948 C 152.685 317.064, 151.285 495.526, 152.956 511 C 158.168 559.267, 184.385 600.831, 225.500 626.010 C 244.150 637.431, 266.706 644.816, 289.500 646.962 C 296.231 647.596, 339.119 647.998, 400 647.998 C 460.881 647.998, 503.769 647.596, 510.500 646.962 C 547.033 643.522, 579.505 627.860, 605.041 601.363 C 629.254 576.239, 643.241 546.150, 647.047 511 C 648.439 498.150, 647.403 319.841, 645.882 310.500 C 643.913 298.399, 637.145 281.884, 629.751 271.138 C 624.626 263.689, 613.385 252.514, 605.725 247.253 C 595.361 240.134, 435.163 158.752, 426.500 156.204 C 422.650 155.072, 416.830 153.663, 413.566 153.073 C 407.857 152.041, 393.187 151.822, 388 152.692 M 389.500 201.481 C 386.750 202.269, 380.225 205.118, 375 207.813 C 369.775 210.508, 333.325 229.068, 294 249.058 C 223.921 284.681, 222.369 285.534, 215.890 291.958 C 212.255 295.563, 208.132 300.779, 206.729 303.549 C 201.028 314.799, 201.193 311.959, 200.478 411 C 199.900 491.249, 200.010 503.668, 201.377 512 C 205.898 539.555, 220.302 563.106, 243 580.055 C 255.678 589.522, 277.230 597.705, 294.250 599.515 L 301 600.233 301.009 576.366 C 301.023 536.758, 302.910 524.144, 311.460 506.500 C 324.258 480.091, 347.581 461.327, 377.500 453.367 C 383.042 451.893, 387.938 451.517, 401 451.564 C 416.021 451.618, 418.307 451.869, 426.500 454.358 C 438.275 457.937, 446.395 461.771, 455.435 468.020 C 480.107 485.076, 494.886 510.119, 497.960 540.081 C 498.532 545.653, 499 561.467, 499 575.222 L 499 600.233 505.750 599.515 C 522.770 597.705, 544.322 589.522, 557 580.055 C 579.697 563.107, 594.099 539.561, 598.625 512 C 599.993 503.664, 600.104 491.287, 599.524 411 C 598.813 312.466, 598.941 314.738, 593.499 303.998 C 590.614 298.304, 583.082 289.827, 577.620 286.125 C 573.055 283.031, 421.315 205.590, 414.062 202.652 C 408.044 200.215, 395.939 199.638, 389.500 201.481 M 386.618 500.112 C 374.576 502.939, 360.684 514.636, 354.683 527 C 349.743 537.177, 349.016 543.163, 349.008 573.750 L 349 600 400 600 L 451 600 451 572.636 C 451 557.587, 450.543 542.849, 449.985 539.886 C 448.266 530.769, 442.738 520.553, 435.732 513.547 C 425.418 503.232, 414.656 498.933, 399.568 499.100 C 394.581 499.156, 388.753 499.611, 386.618 500.112"
       />
     </Svg>
   )
@@ -187,7 +170,7 @@ export function IconPriority3(props: IconProps) {
 }
 
 /** Pickup nav — Federico’s loop mark (pickup-icon-user.png) */
-export function IconSchematic(props: IconProps) {
+export function IconPickup(props: IconProps) {
   return (
     <Svg {...props}>
       <g
@@ -199,11 +182,6 @@ export function IconSchematic(props: IconProps) {
       </g>
     </Svg>
   )
-}
-
-/** Alias for Pickup UI label; same glyph as IconSchematic. */
-export function IconPickup(props: IconProps) {
-  return <IconSchematic {...props} />
 }
 
 /** SAL nav — Federico’s claw hammer (sal-hammer-user.png) */
@@ -533,38 +511,6 @@ export function IconWorkspaceSettings(props: IconProps) {
     backgroundColor: 'currentColor',
     WebkitMaskImage: `url(${vaultSettingsIconUrl})`,
     maskImage: `url(${vaultSettingsIconUrl})`,
-    WebkitMaskSize: 'contain',
-    maskSize: 'contain',
-    WebkitMaskRepeat: 'no-repeat',
-    maskRepeat: 'no-repeat',
-    WebkitMaskPosition: 'center',
-    maskPosition: 'center',
-  }
-  return (
-    <span
-      className={props.className ?? 'kind-icon'}
-      style={style}
-      role={props.title ? 'img' : undefined}
-      aria-hidden={props.title ? undefined : true}
-      title={props.title}
-    />
-  )
-}
-
-/**
- * Templates — Federico (templates-icon-user.png).
- * PNG alpha mask filled with currentColor.
- */
-export function IconTemplates(props: IconProps) {
-  const size = props.size ?? 16
-  const style: CSSProperties = {
-    width: size,
-    height: size,
-    display: 'inline-block',
-    flex: '0 0 auto',
-    backgroundColor: 'currentColor',
-    WebkitMaskImage: `url(${templatesIconUrl})`,
-    maskImage: `url(${templatesIconUrl})`,
     WebkitMaskSize: 'contain',
     maskSize: 'contain',
     WebkitMaskRepeat: 'no-repeat',
@@ -1021,41 +967,6 @@ export function IconImport(props: IconProps) {
         {/* Proportions from import-icon-user.png (150→8000). */}
         <path d="M3785 6645 c-22 -7 -65 -18 -95 -24 -76 -16 -212 -110 -226 -156 -4 -11 -15 -30 -26 -42 -52 -56 -70 -142 -83 -408 -17 -321 -21 -332 -150 -420 -41 -27 -65 -35 -135 -45 -47 -6 -123 -19 -170 -29 -47 -11 -114 -22 -148 -26 -120 -12 -342 -94 -342 -126 0 -3 -20 -31 -44 -63 -90 -114 -105 -270 -41 -408 61 -130 82 -159 340 -473 83 -100 193 -235 245 -299 52 -63 98 -116 101 -116 4 0 26 -26 50 -57 24 -32 49 -62 55 -68 6 -5 44 -50 85 -100 41 -49 81 -97 89 -105 8 -9 74 -79 145 -155 289 -310 349 -358 477 -381 162 -29 296 21 433 162 17 17 109 111 205 210 97 98 209 220 249 269 41 50 79 95 85 100 6 6 31 36 55 68 24 31 46 57 50 57 3 0 49 53 101 116 52 64 163 199 245 299 319 387 366 467 369 615 2 178 -111 360 -254 407 -64 21 -154 41 -215 48 -33 4 -89 13 -124 21 -35 8 -109 21 -164 29 -150 23 -218 67 -270 175 l-31 65 -7 240 c-6 262 -17 318 -74 388 -89 110 -113 135 -156 165 -27 17 -72 37 -101 43 -29 6 -72 17 -96 25 -58 19 -370 19 -427 -1z M1651 3324 c-80 -29 -131 -77 -177 -168 l-34 -69 0 -566 1 -566 28 -111 c43 -166 137 -314 226 -355 22 -11 65 -37 95 -58 37 -26 71 -41 103 -45 26 -4 76 -16 110 -26 97 -31 3897 -31 3994 0 34 10 84 22 110 26 32 4 66 19 103 45 30 21 73 47 95 58 89 41 183 189 226 355 l28 111 1 566 0 566 -34 69 c-81 160 -157 194 -446 194 -289 0 -365 -34 -446 -194 l-34 -69 0 -241 c0 -228 -2 -245 -24 -309 -34 -95 -110 -183 -169 -192 -23 -4 -54 -14 -69 -21 -40 -21 -2636 -21 -2676 0 -15 7 -46 17 -69 21 -59 9 -135 97 -169 192 -22 64 -24 81 -24 309 l0 241 -34 69 c-81 162 -157 194 -451 193 -183 -1 -205 -3 -264 -25z" />
       </g>
-    </Svg>
-  )
-}
-
-/**
- * Import / Export — outline tray + dual arrows (up / down).
- * Stroke style matches other outline kind icons (not the blank user PNG).
- */
-export function IconImportExport(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path
-        d="M3 11.25v1.5A1.25 1.25 0 0 0 4.25 14h7.5A1.25 1.25 0 0 0 13 12.75v-1.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M5.5 9V3.25M5.5 3.25 3.85 4.9M5.5 3.25 7.15 4.9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M10.5 3.25V9M10.5 9 8.85 7.35M10.5 9 12.15 7.35"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </Svg>
   )
 }

@@ -1,0 +1,358 @@
+import { useState } from 'react'
+import type { Account, Item, Project, Tema } from '../db/types'
+import { getProjectConfig, getWorkspaceEntityConfig } from '../db/queries'
+import {
+  formatTrackedDuration,
+  sumTrackedMsForTema,
+} from '../db/timeAndActivity'
+import { formatDateTime } from '../lib/formatDate'
+import { isTemaListPriorityActive, TEMA_STATUS_GROUP_ORDER } from '../lib/itemStatus'
+import { sortListedItems } from '../lib/itemSort'
+import type { ItemListSortPref } from '../lib/itemListSortPref'
+import { optionLabel } from '../lib/projectConfig'
+import {
+  loadTemaNotesOpenPref,
+  saveTemaNotesOpenPref,
+} from '../lib/temaNotesOpenPref'
+import { EntityLinksSection } from './EntityLinksSection'
+import { ItemListSortControls } from './ItemListSortControls'
+import { ItemTypeTag, TemaTypeIcon } from './ItemTypeTag'
+import {
+  IconPlus,
+  IconTema,
+  IconTimeline,
+  IconTrash,
+  IconTreeCollapsed,
+  IconTreeExpanded,
+} from './KindIcons'
+import { NotesEditor } from './NotesEditor'
+import { PaneBackNav } from './PaneBackNav'
+import { PriorityMark } from './PriorityMark'
+import { StatusMark } from './StatusMark'
+import { TimeTracker } from './TimeTracker'
+import { TitleInput } from './TitleInput'
+
+type Props = {
+  tema: Tema
+  project: Project
+  account: Account | null
+  items: Item[]
+  itemSort: ItemListSortPref
+  onItemSortChange: (next: ItemListSortPref) => void
+  onBack: () => void
+  backLabel?: string
+  onOpenAccount?: () => void
+  onOpenProject: () => void
+  onOpenItem: (id: string) => void
+  onCreateItem: () => void
+  onDelete?: () => void
+  onChange: (patch: Partial<Tema>) => void
+  onTimeChanged?: () => void
+  showTimeTrackingUi?: boolean
+  linksTick?: number
+  onLinksChanged?: () => void
+  onFlash?: (message: string) => void
+}
+
+export function TemaView({
+  tema,
+  project,
+  account,
+  items,
+  itemSort,
+  onItemSortChange,
+  onBack,
+  backLabel = 'Project',
+  onOpenAccount,
+  onOpenProject,
+  onOpenItem,
+  onCreateItem,
+  onDelete,
+  onChange,
+  onTimeChanged,
+  showTimeTrackingUi = true,
+  linksTick,
+  onLinksChanged,
+  onFlash,
+}: Props) {
+  const [notesOpen, setNotesOpen] = useState(loadTemaNotesOpenPref)
+  const temaCfg = getProjectConfig(project)
+  const entity = getWorkspaceEntityConfig()
+  const stageOpts = temaCfg.stages
+  const typeOpts = temaCfg.item_types.filter((t) => t.id !== 'mixed')
+  const showTemaPriority =
+    entity.tema_priority && isTemaListPriorityActive(items)
+  const trackedMs = sumTrackedMsForTema(tema.id)
+  const statusOpts = temaCfg.statuses
+  const groups = TEMA_STATUS_GROUP_ORDER.map((status) => {
+    const opt = statusOpts.find((s) => s.id === status)
+    return {
+      status,
+      label: opt
+        ? optionLabel(opt, status)
+        : status === 'in_progress'
+          ? 'In progress'
+          : status === 'todo'
+            ? 'To do'
+            : status === 'suspended'
+              ? 'Suspended'
+              : 'Done',
+    }
+  })
+
+  return (
+    <div className="pane">
+      <header className="pane-header">
+        <div>
+          <PaneBackNav
+            kind="Tema"
+            kindIcon={<IconTema className="kind-icon" />}
+            backLabel={backLabel}
+            onBack={onBack}
+            crumbs={[
+              ...(account && onOpenAccount
+                ? [{ label: account.name, onClick: onOpenAccount }]
+                : []),
+              {
+                label: project.name,
+                onClick: onOpenProject,
+              },
+            ]}
+          />
+          <TitleInput
+            value={tema.title}
+            aria-label="Tema title"
+            onChange={(title) => onChange({ title })}
+          />
+        </div>
+        <div className="pane-actions">
+          {onDelete ? (
+            <button
+              type="button"
+              className="ghost danger icon-action"
+              title="Delete"
+              aria-label="Delete"
+              onClick={onDelete}
+            >
+              <IconTrash className="kind-icon" />
+            </button>
+          ) : null}
+        </div>
+      </header>
+      <p className="tema-timestamps">
+        <span>created {formatDateTime(tema.created_at)}</span>
+        <span>updated {formatDateTime(tema.updated_at)}</span>
+      </p>
+      {showTimeTrackingUi ? (
+        <>
+          <div
+            className="tema-tracked-tile"
+            title="Tracked time"
+            aria-label={`Tracked time ${formatTrackedDuration(trackedMs)}`}
+          >
+            <IconTimeline className="kind-icon tema-tracked-clock" />
+            <span className="tracked-total">
+              {formatTrackedDuration(trackedMs)}
+            </span>
+          </div>
+          <TimeTracker
+            subject={{ kind: 'tema', id: tema.id }}
+            onTimeChanged={onTimeChanged}
+          />
+        </>
+      ) : null}
+      {entity.tema_due_dates ? (
+        <div className="prop-row tema-due-row">
+          <div className="prop-key">due</div>
+          <div className="prop-val">
+            <input
+              type="date"
+              value={tema.due_at ?? ''}
+              aria-label="Due date"
+              onChange={(e) => onChange({ due_at: e.target.value || null })}
+            />
+            {tema.due_at ? (
+              <button
+                type="button"
+                className="linkish tema-due-clear"
+                onClick={() => onChange({ due_at: null })}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      <div className="prop-row tema-stage-row" role="group" aria-label="Stage">
+        <div className="prop-key">stage</div>
+        <div className="prop-val">
+          {stageOpts.map((s) => (
+            <label key={s.id} className="check">
+              <input
+                type="radio"
+                name={`tema-stage-${tema.id}`}
+                checked={tema.stage === s.id}
+                onChange={() => onChange({ stage: s.id })}
+                onClick={(e) => {
+                  if (tema.stage === s.id) {
+                    e.preventDefault()
+                    onChange({ stage: null })
+                  }
+                }}
+              />
+              {optionLabel(s, s.id)}
+            </label>
+          ))}
+        </div>
+      </div>
+      {temaCfg.dimensions.type ? (
+        <div
+          className="prop-row tema-type-row"
+          role="radiogroup"
+          aria-label="Type"
+        >
+          <div className="prop-key">type</div>
+          <div className="prop-val">
+            {typeOpts.map((t) => (
+              <label key={t.id} className="check item-type-option">
+                <input
+                  type="radio"
+                  name={`tema-type-${tema.id}`}
+                  checked={tema.tema_type === t.id}
+                  onChange={() => onChange({ tema_type: t.id })}
+                  onClick={(e) => {
+                    if (tema.tema_type === t.id) {
+                      e.preventDefault()
+                      onChange({ tema_type: null })
+                    }
+                  }}
+                />
+                <TemaTypeIcon type={t.id} />
+                {optionLabel(t, t.id)}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {showTemaPriority ? (
+        <div
+          className="prop-row tema-priority-row"
+          role="group"
+          aria-label="Priority"
+        >
+          <div className="prop-key">priority</div>
+          <div className="prop-val">
+            {temaCfg.priorities.map((p) => (
+              <label key={p.value} className="check item-priority-option">
+                <input
+                  type="radio"
+                  name={`tema-priority-${tema.id}`}
+                  checked={tema.priority === p.value}
+                  onChange={() => onChange({ priority: p.value })}
+                />
+                <PriorityMark
+                  className="priority-mark inline"
+                  size={14}
+                  level={p.value}
+                />
+                {optionLabel(p, String(p.value))}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <EntityLinksSection
+        ownerKind="tema"
+        ownerId={tema.id}
+        tick={linksTick}
+        onChanged={onLinksChanged}
+        onFlash={onFlash}
+      />
+
+      <div className="body-field tema-notes-field">
+        <button
+          type="button"
+          className="tema-notes-toggle"
+          aria-expanded={notesOpen}
+          aria-controls={`tema-notes-${tema.id}`}
+          onClick={() => {
+            const next = !notesOpen
+            setNotesOpen(next)
+            saveTemaNotesOpenPref(next)
+          }}
+        >
+          {notesOpen ? (
+            <IconTreeExpanded className="chevron kind-icon open" />
+          ) : (
+            <IconTreeCollapsed className="chevron kind-icon" />
+          )}
+          <span>Notes</span>
+        </button>
+        {notesOpen ? (
+          <div id={`tema-notes-${tema.id}`}>
+            <NotesEditor
+              value={tema.notes}
+              rows={8}
+              placeholder="Tema notes…"
+              aria-label="Tema notes"
+              onChange={(notes) => onChange({ notes })}
+            />
+          </div>
+        ) : null}
+      </div>
+      <div className="item-list-sort-bar">
+        <ItemListSortControls value={itemSort} onChange={onItemSortChange} />
+      </div>
+      <div className="tema-item-groups">
+        {groups.map((group) => {
+          const groupItems = sortListedItems(
+            items.filter((item) => item.status === group.status),
+            itemSort.field,
+            itemSort.dir,
+            () => tema.stage,
+          )
+          if (groupItems.length === 0 && group.status !== 'todo') {
+            return null
+          }
+          return (
+            <section
+              key={group.status}
+              className={`tema-item-group status-${group.status}`}
+            >
+              <h2 className="tema-item-group-heading">
+                {group.label}
+                <span className="muted small">{groupItems.length}</span>
+              </h2>
+              <ul className="moc-items flat">
+                {groupItems.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => onOpenItem(item.id)}>
+                      <StatusMark
+                        status={item.status}
+                        priority={item.priority}
+                      />
+                      <ItemTypeTag type={item.item_type} />
+                      {item.title}
+                    </button>
+                  </li>
+                ))}
+                {group.status === 'todo' ? (
+                  <li>
+                    <button
+                      type="button"
+                      className="add-inline add-action"
+                      onClick={onCreateItem}
+                    >
+                      <IconPlus className="kind-icon" />
+                      Item
+                    </button>
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

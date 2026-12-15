@@ -15,7 +15,7 @@ export type ItemListSortPref = {
   dir: ItemListSortDir
 }
 
-const KEY = 'mtco.itemListSort.v1'
+const KEY = 'mtco.itemListSort.v2'
 
 export const ITEM_LIST_SORT_FIELDS: {
   value: ItemListSortField
@@ -29,9 +29,9 @@ export const ITEM_LIST_SORT_FIELDS: {
   { value: 'name', label: 'Name' },
 ]
 
-/** Match default list intent: top priority first. */
+/** Match Pickup: status (todo → in progress → suspended → done) first. */
 export function defaultItemListSortPref(): ItemListSortPref {
-  return { field: 'priority', dir: 'asc' }
+  return { field: 'status', dir: 'asc' }
 }
 
 function isField(v: unknown): v is ItemListSortField {

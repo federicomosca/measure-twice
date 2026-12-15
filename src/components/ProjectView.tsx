@@ -14,7 +14,7 @@ import type { ItemListSortPref } from '../lib/itemListSortPref'
 import type { ProjectConfig } from '../lib/projectConfig'
 import { getWorkspaceEntityConfig } from '../db/queries'
 import { isOpenItemStatus, isTemaListPriorityActive } from '../lib/itemStatus'
-import { compareTemiInProject, sortItemsByField } from '../lib/itemSort'
+import { compareTemiInProject, sortListedItems } from '../lib/itemSort'
 import {
   IconHotFlame,
   IconPlus,
@@ -128,17 +128,22 @@ export function ProjectView({
   const projectTrackedMs = sumTrackedMsForProject(project.id)
   const showTypeTags = projectConfig.dimensions.type
   const temaPriorityEnabled = getWorkspaceEntityConfig().tema_priority
-  /** Temi with ≥1 todo first, then the same ranking as items. */
+  /** Temi with ≥1 todo first; items use Pickup order when sorting by status. */
   const sortedTemi = useMemo(() => {
     return [...temi]
       .map((tema) => ({
         ...tema,
-        items: sortItemsByField(tema.items, itemSort.field, itemSort.dir),
+        items: sortListedItems(
+          tema.items,
+          itemSort.field,
+          itemSort.dir,
+          () => tema.stage,
+        ),
       }))
       .sort(compareTemiInProject)
   }, [temi, itemSort])
   const sortedLooseItems = useMemo(
-    () => sortItemsByField(looseItems, itemSort.field, itemSort.dir),
+    () => sortListedItems(looseItems, itemSort.field, itemSort.dir),
     [looseItems, itemSort],
   )
   /** Expanded tema ids — all collapsed by default. */

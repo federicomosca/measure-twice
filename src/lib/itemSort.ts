@@ -150,6 +150,23 @@ export function sortItemsByField<T extends ItemSortable>(
   return [...items].sort((a, b) => compareItemsByField(a, b, field, dir))
 }
 
+/**
+ * Tema/Project item lists: status uses the shared Pickup helper (`sortItems`).
+ * Other fields keep the user single-field sort.
+ */
+export function sortListedItems<T extends ItemSortable>(
+  items: T[],
+  field: ItemListSortField,
+  dir: ItemListSortDir,
+  getStage?: (item: T) => TemaStage | null | undefined,
+): T[] {
+  if (field === 'status') {
+    const sorted = sortItems(items, getStage)
+    return dir === 'desc' ? sorted.reverse() : sorted
+  }
+  return sortItemsByField(items, field, dir)
+}
+
 export type TemaSortable = Pick<
   Tema,
   'title' | 'priority' | 'created_at' | 'updated_at' | 'stage'

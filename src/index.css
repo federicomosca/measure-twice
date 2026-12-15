@@ -540,18 +540,6 @@ a {
   font-size: 0.76rem;
 }
 
-.templates-pane .workspace-template-editor {
-  margin-top: 1.25rem;
-}
-
-.templates-pane .project-config-body {
-  margin-top: 0.75rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 88%, var(--ink) 4%);
-}
-
 .workspaces-settings-sub {
   margin: 1rem 0 0.35rem;
   font-size: 0.95rem;
@@ -602,12 +590,6 @@ a {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-}
-
-.scratch-badge {
-  background: color-mix(in srgb, var(--suspended) 16%, transparent);
-  color: var(--suspended);
-  margin-right: 0.35rem;
 }
 
 .note-project {
@@ -3069,26 +3051,6 @@ h2 {
   font-size: 0.8rem;
 }
 
-.home-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-bottom: 0.85rem;
-  align-items: center;
-}
-
-.home-actions-nav {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-}
-
-.home-actions-tools {
-  margin-top: -0.25rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
 .home-nav-icon.nav-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -3102,14 +3064,6 @@ h2 {
   background: var(--panel);
 }
 
-.home-actions-nav .home-nav-icon.nav-icon-btn {
-  width: 100%;
-  height: 100%;
-  min-height: 2.6rem;
-  box-sizing: border-box;
-  justify-content: flex-start;
-}
-
 .home-nav-icon.nav-icon-btn:hover {
   color: var(--ink);
   background: var(--paper-2);
@@ -3121,12 +3075,6 @@ h2 {
   letter-spacing: 0.02em;
   line-height: 1.2;
   white-space: nowrap;
-}
-
-.home-actions-nav .home-nav-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .project-list-btn {
@@ -3348,53 +3296,6 @@ h2 {
   width: 100%;
 }
 
-.project-config-panel {
-  margin: 0 0 1rem;
-}
-
-.workspace-template-editor {
-  margin: 1rem 0 1.25rem;
-}
-
-.project-config-head {
-  margin-bottom: 0.35rem;
-}
-
-.project-config-head h2 {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.project-config-head-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.project-type-row {
-  margin-bottom: 0.55rem;
-}
-
-.project-config-body,
-.project-type-labels {
-  margin: 0.35rem 0 0.85rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--panel) 92%, var(--ink) 4%);
-}
-
-.project-config-dims {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem 0.85rem;
-  align-items: center;
-  margin: 0.55rem 0 0.75rem;
-  font-size: 0.82rem;
-}
-
 .project-config-list {
   margin: 0.55rem 0 0.75rem;
 }
@@ -3408,56 +3309,9 @@ h2 {
   font-size: 0.82rem;
 }
 
-.project-config-options {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.project-config-options li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.project-config-options.project-config-artifacts li {
-  grid-template-columns: 1fr minmax(6.5rem, 8rem) auto;
-}
-
-.project-config-options input,
-.project-config-options select,
-.project-config-save-as input {
-  padding: 0.15rem 0.3rem;
-  font-size: 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--ink);
-  min-width: 0;
-}
-
 .project-config-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
-}
-
-.project-config-templates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem 1rem;
-  align-items: flex-end;
-  margin-top: 0.75rem;
-}
-
-.project-config-save-as {
-  display: inline-flex;
-  gap: 0.35rem;
-  align-items: center;
-  flex: 1 1 14rem;
 }
 
 .repo-open-link {
@@ -5255,137 +5109,6 @@ kbd {
   background: var(--paper-2);
   color: var(--muted);
   font-size: 0.7rem;
-}
-
-.graph-pane {
-  display: flex;
-  flex-direction: column;
-  height: calc(100% - 0.5rem);
-  max-width: none;
-  padding-bottom: 1rem;
-}
-
-.graph-toolbar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-}
-
-.graph-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem;
-  justify-content: flex-end;
-}
-
-.graph-hint {
-  margin: 0 0 0.55rem;
-}
-
-.graph-viewport {
-  flex: 1;
-  min-height: 420px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background:
-    radial-gradient(circle at center, color-mix(in srgb, var(--line) 55%, transparent) 0.6px, transparent 0.7px),
-    var(--paper-2);
-  background-size: 18px 18px;
-  overflow: hidden;
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.graph-viewport:active {
-  cursor: grabbing;
-}
-
-.graph-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.graph-node text {
-  font-family: var(--font-ui);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.graph-node.dim {
-  opacity: 0.18;
-}
-
-.graph-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  justify-content: flex-end;
-}
-
-.graph-kind-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem;
-  margin-top: 0.55rem;
-  align-items: center;
-}
-
-.graph-kind-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.legend-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--ink-soft);
-  font-size: 0.72rem;
-  padding: 0.15rem 0.4rem;
-  border-radius: 999px;
-}
-
-.legend-chip.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--ink);
-}
-
-.swatch {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.swatch.todo {
-  background: var(--priority);
-}
-
-.swatch.done {
-  background: var(--done);
-}
-
-.swatch.suspended {
-  background: var(--suspended);
-}
-
-.swatch.project {
-  background: var(--accent);
-}
-
-.swatch.tema {
-  background: var(--prop-label);
 }
 
 /* —— What’s new (post-update, transient) —— */
