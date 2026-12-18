@@ -64,9 +64,11 @@ CREATE TABLE IF NOT EXISTS temi (
   tema_type TEXT,
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority INTEGER NOT NULL DEFAULT 2,
-  /** Local calendar day YYYY-MM-DD when set (pair with due_at). */
+  /** Local calendar day of first time track (set once). */
   start_date TEXT,
-  /** Local calendar day YYYY-MM-DD when set. */
+  /** Local calendar day when every child item is Done (set once). */
+  end_date TEXT,
+  /** Local calendar day YYYY-MM-DD when set. Manual. */
   due_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT ''
@@ -88,8 +90,11 @@ CREATE TABLE IF NOT EXISTS items (
   source_item_id TEXT,
   start_at TEXT,
   end_at TEXT,
-  /** Calendar start day YYYY-MM-DD (same pair as Tema; not work-start timestamp). */
+  /** Local calendar day of first time track (set once; not work-start timestamp). */
   start_date TEXT,
+  /** Local calendar day when marked Done (set once). */
+  end_date TEXT,
+  /** Manual due day YYYY-MM-DD; not later than parent Tema due. */
   due_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

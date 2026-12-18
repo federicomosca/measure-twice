@@ -47,7 +47,11 @@ type Props = {
   onOpenItem: (id: string) => void
   onCreateItem: () => void
   onDelete?: () => void
-  onChange: (patch: Partial<Tema>) => void
+  onChange: (
+    patch: Partial<
+      Pick<Tema, 'title' | 'notes' | 'stage' | 'tema_type' | 'due_at' | 'priority'>
+    >,
+  ) => void
   onTimeChanged?: () => void
   showTimeTrackingUi?: boolean
   linksTick?: number
@@ -162,91 +166,97 @@ export function TemaView({
           />
         </>
       ) : null}
-      {entity.tema_due_dates ? (
-        <CalendarDateFields
-          startDate={tema.start_date}
-          dueAt={tema.due_at}
-          onChange={onChange}
-        />
-      ) : null}
-      <div className="prop-row tema-stage-row" role="group" aria-label="Stage">
-        <div className="prop-key">stage</div>
-        <div className="prop-val">
-          {stageOpts.map((s) => (
-            <label key={s.id} className="check">
-              <input
-                type="radio"
-                name={`tema-stage-${tema.id}`}
-                checked={tema.stage === s.id}
-                onChange={() => onChange({ stage: s.id })}
-                onClick={(e) => {
-                  if (tema.stage === s.id) {
-                    e.preventDefault()
-                    onChange({ stage: null })
-                  }
-                }}
-              />
-              {optionLabel(s, s.id)}
-            </label>
-          ))}
+      <section className="props" aria-label="Properties">
+        <div className="props-head">
+          <span>Properties</span>
         </div>
-      </div>
-      {temaCfg.dimensions.type ? (
-        <div
-          className="prop-row tema-type-row"
-          role="radiogroup"
-          aria-label="Type"
-        >
-          <div className="prop-key">type</div>
+        {entity.tema_due_dates ? (
+          <CalendarDateFields
+            startDate={tema.start_date}
+            endDate={tema.end_date}
+            dueAt={tema.due_at}
+            onDueChange={(due_at) => onChange({ due_at })}
+          />
+        ) : null}
+        <div className="prop-row tema-stage-row" role="group" aria-label="Stage">
+          <div className="prop-key">stage</div>
           <div className="prop-val">
-            {typeOpts.map((t) => (
-              <label key={t.id} className="check item-type-option">
+            {stageOpts.map((s) => (
+              <label key={s.id} className="check">
                 <input
                   type="radio"
-                  name={`tema-type-${tema.id}`}
-                  checked={tema.tema_type === t.id}
-                  onChange={() => onChange({ tema_type: t.id })}
+                  name={`tema-stage-${tema.id}`}
+                  checked={tema.stage === s.id}
+                  onChange={() => onChange({ stage: s.id })}
                   onClick={(e) => {
-                    if (tema.tema_type === t.id) {
+                    if (tema.stage === s.id) {
                       e.preventDefault()
-                      onChange({ tema_type: null })
+                      onChange({ stage: null })
                     }
                   }}
                 />
-                <TemaTypeIcon type={t.id} />
-                {optionLabel(t, t.id)}
+                {optionLabel(s, s.id)}
               </label>
             ))}
           </div>
         </div>
-      ) : null}
-      {showTemaPriority ? (
-        <div
-          className="prop-row tema-priority-row"
-          role="group"
-          aria-label="Priority"
-        >
-          <div className="prop-key">priority</div>
-          <div className="prop-val">
-            {temaCfg.priorities.map((p) => (
-              <label key={p.value} className="check item-priority-option">
-                <input
-                  type="radio"
-                  name={`tema-priority-${tema.id}`}
-                  checked={tema.priority === p.value}
-                  onChange={() => onChange({ priority: p.value })}
-                />
-                <PriorityMark
-                  className="priority-mark inline"
-                  size={14}
-                  level={p.value}
-                />
-                {optionLabel(p, String(p.value))}
-              </label>
-            ))}
+        {temaCfg.dimensions.type ? (
+          <div
+            className="prop-row tema-type-row"
+            role="radiogroup"
+            aria-label="Type"
+          >
+            <div className="prop-key">type</div>
+            <div className="prop-val">
+              {typeOpts.map((t) => (
+                <label key={t.id} className="check item-type-option">
+                  <input
+                    type="radio"
+                    name={`tema-type-${tema.id}`}
+                    checked={tema.tema_type === t.id}
+                    onChange={() => onChange({ tema_type: t.id })}
+                    onClick={(e) => {
+                      if (tema.tema_type === t.id) {
+                        e.preventDefault()
+                        onChange({ tema_type: null })
+                      }
+                    }}
+                  />
+                  <TemaTypeIcon type={t.id} />
+                  {optionLabel(t, t.id)}
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+        {showTemaPriority ? (
+          <div
+            className="prop-row tema-priority-row"
+            role="group"
+            aria-label="Priority"
+          >
+            <div className="prop-key">priority</div>
+            <div className="prop-val">
+              {temaCfg.priorities.map((p) => (
+                <label key={p.value} className="check item-priority-option">
+                  <input
+                    type="radio"
+                    name={`tema-priority-${tema.id}`}
+                    checked={tema.priority === p.value}
+                    onChange={() => onChange({ priority: p.value })}
+                  />
+                  <PriorityMark
+                    className="priority-mark inline"
+                    size={14}
+                    level={p.value}
+                  />
+                  {optionLabel(p, String(p.value))}
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
       <EntityLinksSection
         ownerKind="tema"
         ownerId={tema.id}

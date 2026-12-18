@@ -23,6 +23,22 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.2.2',
+    date: '2026-12-18',
+    summary:
+      'Tema and item start/end auto, due manual, Tema Properties grid.',
+    items: [
+      {
+        kind: 'improvement',
+        text: 'Tema and item start are read-only (first time track, set once). End is read-only (item: marked Done; Tema: every child item Done). Due is a manual date; item due cannot be later than the parent Tema due.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema Properties uses the same grid as Item Properties (stage, type, priority, start / end / due).',
+      },
+    ],
+  },
+  {
     version: '1.2.1',
     date: '2026-12-15',
     summary:

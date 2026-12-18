@@ -22,9 +22,10 @@ import {
 import {
   isOpenItemStatus,
   isPickupSuspendedStatus,
+  isTemaComplete,
 } from '../lib/itemStatus'
 import { formatLocalDay, formatNoteTitleNow } from '../lib/formatDate'
-import { normalizeCalendarDay } from '../lib/calendarDates'
+import { clampDueToParent, normalizeCalendarDay } from '../lib/calendarDates'
 import {
   canonicalItemStatuses,
   canonicalItemTypes,
@@ -314,6 +315,7 @@ function mapTema(r: Record<string, SqlValue>): Tema {
     tema_type: parseTemaType(r.tema_type),
     priority: intToPriority(Number(r.priority ?? 2)),
     start_date: mapDueDay(r.start_date),
+    end_date: mapDueDay(r.end_date),
     due_at: mapDueDay(r.due_at),
     created_at,
     updated_at: updated,
@@ -335,6 +337,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     start_at: r.start_at == null ? null : String(r.start_at),
     end_at: r.end_at == null ? null : String(r.end_at),
     start_date: mapDueDay(r.start_date),
+    end_date: mapDueDay(r.end_date),
     due_at: mapDueDay(r.due_at),
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),
@@ -617,8 +620,8 @@ export function createTema(
   const id = uuid()
   const created_at = nowIso()
   db.run(
-    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, priority, start_date, due_at, created_at, updated_at)
-     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :priority, :start_date, :due_at, :created_at, :updated_at)`,
+    `INSERT INTO temi (id, project_id, title, notes, stage, tema_type, priority, start_date, end_date, due_at, created_at, updated_at)
+     VALUES (:id, :project_id, :title, :notes, :stage, :tema_type, :priority, :start_date, NULL, :due_at, :created_at, :updated_at)`,
     {
       ':id': id,
       ':project_id': project_id,
@@ -646,7 +649,6 @@ export function updateTema(
       | 'notes'
       | 'stage'
       | 'tema_type'
-      | 'start_date'
       | 'due_at'
       | 'priority'
     >
@@ -657,11 +659,13 @@ export function updateTema(
   const next = { ...current, ...patch, updated_at: nowIso() }
   if (next.tema_type === 'mixed') next.tema_type = null
   // Type inherit is create-only (createItem). Do not rewrite child item_type.
-  next.start_date = normalizeCalendarDay(next.start_date)
+  // Start / end are auto (first track / all items Done) — ignore editor patches.
+  next.start_date = current.start_date
+  next.end_date = current.end_date
   next.due_at = normalizeCalendarDay(next.due_at)
   const db = getDatabase()
   db.run(
-    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, priority = :priority, start_date = :start_date, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
+    `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, priority = :priority, start_date = :start_date, end_date = :end_date, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
     {
       ':id': id,
       ':title': next.title,
@@ -670,12 +674,51 @@ export function updateTema(
       ':tema_type': next.tema_type,
       ':priority': priorityToInt(next.priority),
       ':start_date': next.start_date,
+      ':end_date': next.end_date,
       ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },
   )
+  clampItemsDueToTema(id, next.due_at)
   persistDatabase()
   return getTema(id)!
+}
+
+function clampItemsDueToTema(temaId: string, temaDue: string | null): void {
+  const max = normalizeCalendarDay(temaDue)
+  if (!max) return
+  const db = getDatabase()
+  const rows = allRows(`SELECT id, due_at FROM items WHERE tema_id = :id`, {
+    ':id': temaId,
+  })
+  for (const row of rows) {
+    const current = mapDueDay(row.due_at)
+    const clamped = clampDueToParent(current, max)
+    if (clamped !== current) {
+      db.run(`UPDATE items SET due_at = :due WHERE id = :id`, {
+        ':due': clamped,
+        ':id': row.id,
+      })
+    }
+  }
+}
+
+function stampTemaEndIfComplete(temaId: string, day: string): void {
+  const tema = getTema(temaId)
+  if (!tema || tema.end_date) return
+  const items = allRows(`SELECT status FROM items WHERE tema_id = :id`, {
+    ':id': temaId,
+  }).map((r) => ({ status: String(r.status) }))
+  if (!isTemaComplete(items)) return
+  const stamp = normalizeCalendarDay(day) ?? formatLocalDay()
+  getDatabase().run(
+    `UPDATE temi SET end_date = :day, updated_at = :updated WHERE id = :id`,
+    {
+      ':day': stamp,
+      ':updated': nowIso(),
+      ':id': temaId,
+    },
+  )
 }
 
 /** Delete tema and its items (time entries cascade). */
@@ -710,7 +753,6 @@ export function createItem(input: {
   crm_artifact?: CrmArtifact | null
   priority?: ItemPriority
   source_item_id?: string | null
-  start_date?: string | null
   due_at?: string | null
 }): Item {
   const db = getDatabase()
@@ -736,10 +778,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      item_type, crm_artifact, priority, source_item_id, start_at, end_at, start_date, due_at, created_at, updated_at
+      item_type, crm_artifact, priority, source_item_id, start_at, end_at, start_date, end_date, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, :crm_artifact, :priority, :source_item_id, :start_at, NULL, :start_date, :due_at, :created_at, :updated_at
+      :item_type, :crm_artifact, :priority, :source_item_id, :start_at, NULL, NULL, NULL, :due_at, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -753,8 +795,7 @@ export function createItem(input: {
       ':priority': priorityToInt(priority),
       ':source_item_id': input.source_item_id ?? null,
       ':start_at': created_at,
-      ':start_date': normalizeCalendarDay(input.start_date),
-      ':due_at': normalizeCalendarDay(input.due_at),
+      ':due_at': clampDueToParent(input.due_at, tema?.due_at ?? null),
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -776,7 +817,6 @@ export function updateItem(
       | 'priority'
       | 'tema_id'
       | 'end_at'
-      | 'start_date'
       | 'due_at'
     >
   >,
@@ -790,14 +830,20 @@ export function updateItem(
     updated_at: nowIso(),
     // Start = first time track (set once). End = marked Done (set once).
     start_date: current.start_date,
-    due_at: current.due_at,
+    end_date: current.end_date,
   }
+
+  const parentTema = next.tema_id ? getTema(next.tema_id) : null
+  next.due_at = clampDueToParent(
+    patch.due_at !== undefined ? patch.due_at : current.due_at,
+    parentTema?.due_at ?? null,
+  )
 
   if (patch.status === 'done' && !next.end_at) {
     next.end_at = nowIso()
   }
-  if (patch.status === 'done' && !next.due_at) {
-    next.due_at = formatLocalDay()
+  if (patch.status === 'done' && !next.end_date) {
+    next.end_date = formatLocalDay()
   }
   if (patch.status === 'done' || patch.status === 'suspended') {
     // Done / suspended: priority does not apply — reset to lowest (3).
@@ -819,6 +865,7 @@ export function updateItem(
       tema_id = :tema_id,
       end_at = :end_at,
       start_date = :start_date,
+      end_date = :end_date,
       due_at = :due_at,
       updated_at = :updated_at
      WHERE id = :id`,
@@ -833,10 +880,14 @@ export function updateItem(
       ':tema_id': next.tema_id,
       ':end_at': next.end_at,
       ':start_date': next.start_date,
+      ':end_date': next.end_date,
       ':due_at': next.due_at,
       ':updated_at': next.updated_at,
     },
   )
+  if (patch.status === 'done' && next.tema_id) {
+    stampTemaEndIfComplete(next.tema_id, next.end_date ?? formatLocalDay())
+  }
   persistDatabase()
   return getItem(id)!
 }
@@ -2670,9 +2721,19 @@ export function promoteItemToTema(item: Item): Tema {
     item.title,
     item.body,
     'think',
-    null,
+    item.due_at,
     item.item_type,
+    item.priority,
+    item.start_date,
   )
+  if (item.end_date) {
+    const db = getDatabase()
+    db.run(`UPDATE temi SET end_date = :end WHERE id = :id`, {
+      ':end': item.end_date,
+      ':id': tema.id,
+    })
+    persistDatabase()
+  }
   deleteItem(item.id)
   return getTema(tema.id)!
 }

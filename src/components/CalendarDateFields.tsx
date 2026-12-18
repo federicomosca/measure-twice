@@ -1,78 +1,82 @@
-/** Start + due date pickers — Tema only (v1.1.2 editable pair). */
-
-type Patch = {
-  start_date?: string | null
-  due_at?: string | null
-}
+import { useEffect, useRef, useState } from 'react'
+import { clampDueToParent } from '../lib/calendarDates'
+import { formatDate } from '../lib/formatDate'
 
 type Props = {
   startDate: string | null
+  endDate: string | null
   dueAt: string | null
-  onChange: (patch: Patch) => void
-  startLabel?: string
-  dueLabel?: string
-}
-
-function DateRow({
-  fieldKey,
-  label,
-  value,
-  onChange,
-  onClear,
-}: {
-  fieldKey: string
-  label: string
-  value: string
-  onChange: (next: string | null) => void
-  onClear: () => void
-}) {
-  return (
-    <div className="prop-row tema-due-row">
-      <div className="prop-key">{fieldKey}</div>
-      <div className="prop-val">
-        <input
-          type="date"
-          value={value}
-          aria-label={label}
-          onChange={(e) => onChange(e.target.value || null)}
-        />
-        {value ? (
-          <button
-            type="button"
-            className="linkish tema-due-clear"
-            onClick={onClear}
-          >
-            Clear
-          </button>
-        ) : null}
-      </div>
-    </div>
-  )
+  /** Parent Tema due — item due cannot be later. */
+  dueMax?: string | null
+  onDueChange: (due_at: string | null) => void
 }
 
 export function CalendarDateFields({
   startDate,
+  endDate,
   dueAt,
-  onChange,
-  startLabel = 'Start date',
-  dueLabel = 'Due date',
+  dueMax = null,
+  onDueChange,
 }: Props) {
+  const max = dueMax || undefined
+  const focused = useRef(false)
+  const [draft, setDraft] = useState(dueAt ?? '')
+
+  useEffect(() => {
+    if (!focused.current) setDraft(dueAt ?? '')
+  }, [dueAt])
+
+  const commitDue = (raw: string) => {
+    const next = clampDueToParent(raw || null, dueMax)
+    setDraft(next ?? '')
+    if (next !== (dueAt || null)) onDueChange(next)
+  }
+
   return (
     <>
-      <DateRow
-        fieldKey="start"
-        label={startLabel}
-        value={startDate ?? ''}
-        onChange={(start_date) => onChange({ start_date })}
-        onClear={() => onChange({ start_date: null })}
-      />
-      <DateRow
-        fieldKey="due"
-        label={dueLabel}
-        value={dueAt ?? ''}
-        onChange={(due_at) => onChange({ due_at })}
-        onClear={() => onChange({ due_at: null })}
-      />
+      <div className="prop-row">
+        <div className="prop-key">start</div>
+        <div className="prop-val">
+          <span className="muted">{formatDate(startDate) || '—'}</span>
+        </div>
+      </div>
+      <div className="prop-row">
+        <div className="prop-key">end</div>
+        <div className="prop-val">
+          <span className="muted">{formatDate(endDate) || '—'}</span>
+        </div>
+      </div>
+      <div className="prop-row tema-due-row">
+        <div className="prop-key">due</div>
+        <div className="prop-val">
+          <input
+            type="date"
+            value={draft}
+            max={max}
+            aria-label="Due date"
+            onFocus={() => {
+              focused.current = true
+            }}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+              focused.current = false
+              commitDue(draft)
+            }}
+          />
+          {dueAt ? (
+            <button
+              type="button"
+              className="linkish tema-due-clear"
+              onClick={() => {
+                setDraft('')
+                onDueChange(null)
+              }}
+            >
+              Clear
+            </button>
+          ) : null}
+        </div>
+      </div>
     </>
   )
 }

@@ -4434,10 +4434,35 @@ button.pane-crumb:hover {
   min-height: 2.35rem;
 }
 
+.props .tema-stage-row.prop-row,
+.props .tema-type-row.prop-row,
+.props .tema-priority-row.prop-row,
+.props .tema-due-row.prop-row {
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  min-height: 2.15rem;
+}
+
+.props .tema-stage-row.prop-row:last-child,
+.props .tema-type-row.prop-row:last-child,
+.props .tema-priority-row.prop-row:last-child,
+.props .tema-due-row.prop-row:last-child {
+  border-bottom: 0;
+}
+
 .tema-stage-row .prop-key {
   color: var(--ink-soft);
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+
+.props .tema-stage-row .prop-key {
+  color: var(--prop-label);
+  font-weight: 600;
 }
 
 /* Calendar — Tema due dates (Obsidian-light month grid) */
