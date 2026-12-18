@@ -1,19 +1,19 @@
 {
-  "version": "1.2.2",
-  "notes": "Windows desktop release of Measure Twice.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (public signed releases; no GitHub token).",
-  "pub_date": "2026-12-18T09:10:52.489Z",
+  "version": "1.2.3",
+  "notes": "Windows desktop release of TWICE.\n\n**Install:** prefer NSIS `-setup.exe` (per-user).\n**Data:** `%APPDATA%\\com.federicomosca.mtco\\mtco.sqlite.v5.b64`\n**Crash log:** `%APPDATA%\\com.federicomosca.mtco\\mtco.log`\n**Updates:** Settings → Check for updates (public signed releases; no GitHub token).",
+  "pub_date": "2026-12-18T21:21:50.074Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFdUYmZNN0VsQkVTcER6dEdXNHdpWmtPWjhNTEt3NWZrN2xsY3FsK2hHeS85Z1FTemhpRmxod0ljMzhzN1VmWVJiQmJLRTZ0R09NcVVBT1dIT2VDVEFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTg1MDQ3CWZpbGU6TWVhc3VyZSBUd2ljZV8xLjIuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4yLjIKQUh2NjVwcUdOakJ1NWlFUkU4UFlUQW10Yk5OcitHdlRCSEwybE51Z0hlTkFQU3d2Vm1KZk9ETUlJeVdPYUlvUnFhWGZuUVBmbnBOR0FxRXdtM0kvQVE9PQo=",
-      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.2.2/Measure.Twice_1.2.2_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFFrYk9uRVFoN3ZxZDhYRmNvbGtmTWlpL1pkb1MvYUs5TXpDSDc5TGQ4K3VCR2NYc2cyZ1JNanJjN0dLbWhMZEdzZm5ZUHRrZGNPa01lNlpYZ0oxNkFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjI4OTA0CWZpbGU6VFdJQ0VfMS4yLjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMi4zClVjNWlUeUNuT0xodDN1bW9adFRBRmV6SkVRVWJFZ2dILzFWQm5WdlZsTW9ScXozcU1sQ3NReUxQQmNuTFJYeno2WGxrV2cwdTBxY0JNQWhXU3FjbEFnPT0K",
+      "url": "https://github.com/federicomosca/twice/releases/download/v1.3.0/TWICE_1.2.3_x64-setup.exe"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFdUYmZNN0VsQkVTcER6dEdXNHdpWmtPWjhNTEt3NWZrN2xsY3FsK2hHeS85Z1FTemhpRmxod0ljMzhzN1VmWVJiQmJLRTZ0R09NcVVBT1dIT2VDVEFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTg1MDQ3CWZpbGU6TWVhc3VyZSBUd2ljZV8xLjIuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4yLjIKQUh2NjVwcUdOakJ1NWlFUkU4UFlUQW10Yk5OcitHdlRCSEwybE51Z0hlTkFQU3d2Vm1KZk9ETUlJeVdPYUlvUnFhWGZuUVBmbnBOR0FxRXdtM0kvQVE9PQo=",
-      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.2.2/Measure.Twice_1.2.2_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaFFrYk9uRVFoN3ZxZDhYRmNvbGtmTWlpL1pkb1MvYUs5TXpDSDc5TGQ4K3VCR2NYc2cyZ1JNanJjN0dLbWhMZEdzZm5ZUHRrZGNPa01lNlpYZ0oxNkFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjI4OTA0CWZpbGU6VFdJQ0VfMS4yLjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMi4zClVjNWlUeUNuT0xodDN1bW9adFRBRmV6SkVRVWJFZ2dILzFWQm5WdlZsTW9ScXozcU1sQ3NReUxQQmNuTFJYeno2WGxrV2cwdTBxY0JNQWhXU3FjbEFnPT0K",
+      "url": "https://github.com/federicomosca/twice/releases/download/v1.3.0/TWICE_1.2.3_x64-setup.exe"
     },
     "windows-x86_64-msi": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGZ0TnVDVjBSUERMUzRNd21EdWZ0MllqRDR5bGMwS21ZV2ZMSFFSR29Mb0xTQ2xNZk4ybkE2UXBkb1lWU1JFZEk2NHZsYjZxeVpXMXZ3anpTYVR4K1FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTg1MDQ3CWZpbGU6TWVhc3VyZSBUd2ljZV8xLjIuMl94NjRfZW4tVVMubXNpCXZlcnNpb246MS4yLjIKOXhDOFVsdUErZzU1Z2xlT0huTnZVZ2xxcDlWa01yNm43VzZKaU5KWDBxeFJTd0gxS2E2Zms5TzBtQzQrdnBOejFkbnBJUFA5Z0NYTG1TeU5uOFFzQ1E9PQo=",
-      "url": "https://github.com/federicomosca/measure-twice/releases/download/v1.2.2/Measure.Twice_1.2.2_x64_en-US.msi"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSWUdVWDRPR0pqaGM0N2VWR3RoRm5aNVlkSCtEK0pDeStKREpwV1RXUDJwZktKMWxGbEdCVzRER2JtbmpPVFdWaWNxbUdrbWFnSCtwbXI4SklWbzVUZlowbG1KR21ib0FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjI4OTA0CWZpbGU6VFdJQ0VfMS4yLjNfeDY0X2VuLVVTLm1zaQl2ZXJzaW9uOjEuMi4zClhUWC9Wb2lYOTRRcHBhMFArZmFJRk5GTklmR0tEVjBBOFNiVkI4N29LaXZPUkJhNzdFSWkzTFBIWUo0L3RjbTJyY3lYV2NHR3dYeHBYVG5icUtNQkRnPT0K",
+      "url": "https://github.com/federicomosca/twice/releases/download/v1.3.0/TWICE_1.2.3_x64_en-US.msi"
     }
   }
 }
