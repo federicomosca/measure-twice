@@ -26,7 +26,7 @@ const EN = {
   'nav.item': 'Item',
   'nav.workspace': 'Vault',
   'nav.importExport': 'Import / Export',
-  'nav.brandHome': 'Measure Twice — cut once',
+  'nav.brandHome': 'TWICE — cut once',
 
   // Common
   'common.on': 'On',
@@ -66,7 +66,7 @@ const EN = {
   'settings.backWorkspace': '← Home',
   'settings.about': 'About',
   'settings.aboutBody':
-    'Local-first work app — measure twice, cut once.',
+    'Local-first work app — TWICE, cut once.',
   'settings.appearance': 'Appearance',
   'settings.appearanceHint': 'Light or dark theme for this browser.',
   'settings.language': 'Language',
@@ -104,10 +104,10 @@ const EN = {
   'settings.spellcheck.onTitle': 'Use the browser dictionary',
   'settings.openAtLogin': 'Open at Windows login',
   'settings.openAtLoginHint':
-    'When on, the desktop app starts at Windows sign-in (this user). Saved here; applied when Measure Twice runs as the desktop app. Off by default.',
+    'When on, the desktop app starts at Windows sign-in (this user). Saved here; applied when TWICE runs as the desktop app. Off by default.',
   'settings.closeWindow': 'Close window',
   'settings.closeWindowHint':
-    'When you close the main window: keep Measure Twice in the system tray, or quit completely. First close asks if you have not chosen yet.',
+    'When you close the main window: keep TWICE in the system tray, or quit completely. First close asks if you have not chosen yet.',
   'settings.close.background': 'Background',
   'settings.close.backgroundTitle':
     'Hide to the system tray (open again from the tray)',
@@ -231,10 +231,10 @@ const EN = {
     'Due dates and priority on Temi. Stage, type, status, artifact, and priority labels are in Properties Editor.',
   'workspaces.entity.item': 'Item Editor',
   'workspaces.entity.itemHint':
-    'Four statuses (labels only). Types and priority labels match Tema. Artifacts are tags you can add or remove. New items inherit Tema type; changing Tema type does not rewrite existing items.',
+    'Four statuses (labels only). Types and stages match Tema plus a Custom free-text option. Artifacts are vault-wide tags with autocomplete. New items inherit Tema type and stage; changing the Tema does not rewrite existing items.',
   'workspaces.entity.propertiesEditor': 'Properties Editor',
   'workspaces.entity.propertiesEditorHint':
-    'Edit labels for stages, types, statuses, artifacts, and priorities. Logical names stay fixed. Save or Cancel before leaving.',
+    'Edit labels for the fixed stages, types, statuses, and priorities. Manage artifact tags (add, rename, remove). Logical names stay fixed. Custom stage/type text lives on each Tema and Item. Save or Cancel before leaving.',
   'workspaces.entity.logicalName': 'Logical name',
   'workspaces.entity.label': 'Label',
   'workspaces.entity.dueDates': 'Due dates',
@@ -244,6 +244,12 @@ const EN = {
   'workspaces.entity.statuses': 'Statuses',
   'workspaces.entity.artifactCategories': 'Artifact categories',
   'workspaces.entity.artifacts': 'Artifacts',
+  'workspaces.entity.artifactTags': 'Artifact tags',
+  'workspaces.entity.artifactTagsHint':
+    'Vault-wide tags for the Item artifact field. Rename updates items that use the tag; remove clears it on those items.',
+  'workspaces.entity.addTag': 'Add tag',
+  'workspaces.entity.noTags': 'No tags yet.',
+  'workspaces.entity.tagPlaceholder': 'Tag',
   'nav.workspacePick': 'Switch vault',
   'nav.workspaceSettings': 'Vault settings',
   'nav.propertiesEditor': 'Properties Editor',

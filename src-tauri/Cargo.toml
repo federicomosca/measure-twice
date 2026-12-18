@@ -1,7 +1,7 @@
 [package]
 name = "mtco"
-version = "1.2.2",
-description = "Measure Twice — cut once"
+version = "1.2.3",
+description = "TWICE — cut once"
 authors = ["Federico Mosca"]
 edition = "2021"
 rust-version = "1.92"

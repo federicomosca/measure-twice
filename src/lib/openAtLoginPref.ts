@@ -4,7 +4,7 @@ const EVENT = 'mtco-open-at-login-change'
 export const OPEN_AT_LOGIN_CHANGE_EVENT = EVENT
 
 /**
- * Open Measure Twice when Windows starts (current-user login).
+ * Open TWICE when Windows starts (current-user login).
  * Default off unless this pref was already saved.
  */
 export function loadOpenAtLoginPref(): boolean {

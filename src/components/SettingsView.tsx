@@ -248,7 +248,7 @@ export function SettingsView({
           <div className="settings-block workspaces-settings-card">
             <h2>{t('settings.about')}</h2>
             <p className="muted small">
-              <strong>Measure Twice</strong>
+              <strong>TWICE</strong>
               {desktop ? (
                 <>
                   {' '}

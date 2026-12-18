@@ -1,6 +1,6 @@
 import type { BindParams, SqlValue } from 'sql.js'
 import { v4 as uuid } from 'uuid'
-import { localCalendarDayOf } from '../lib/calendarDates'
+import { localStampOf } from '../lib/calendarDates'
 import { getDatabase, persistDatabase } from './client'
 
 export type TimeSubjectKind = 'item' | 'tema'
@@ -73,13 +73,32 @@ function subjectActivityDetail(subject: TimeSubject, note = ''): string {
   return note
 }
 
+function parentTemaIdForItem(itemId: string): string | null {
+  const row = allRows(`SELECT tema_id FROM items WHERE id = :id`, {
+    ':id': itemId,
+  })[0]
+  if (!row || row.tema_id == null || row.tema_id === '') return null
+  return String(row.tema_id)
+}
+
+function idsForSubject(subject: TimeSubject): {
+  itemId: string | null
+  temaId: string | null
+} {
+  if (subject.kind === 'tema') {
+    return { itemId: null, temaId: subject.id }
+  }
+  return { itemId: subject.id, temaId: parentTemaIdForItem(subject.id) }
+}
+
+/** Running-timer match: Tema Start is only tema-level (no item_id). */
 function subjectMatchSql(subject: TimeSubject): {
   clause: string
   params: BindParams
 } {
   if (subject.kind === 'item') {
     return {
-      clause: 'item_id = :sid AND tema_id IS NULL',
+      clause: 'item_id = :sid',
       params: { ':sid': subject.id },
     }
   }
@@ -151,7 +170,7 @@ export function entrySubject(entry: TimeEntry): TimeSubject | null {
  * on first track of any Tema or Item in that project. Does not persist.
  */
 function stampFirstTrackDates(subject: TimeSubject, startedAt: string): void {
-  const day = localCalendarDayOf(startedAt)
+  const day = localStampOf(startedAt)
   const db = getDatabase()
   if (subject.kind === 'item') {
     const item = allRows(
@@ -201,8 +220,7 @@ export function startTimer(subject: TimeSubject, note = ''): TimeEntry {
   if (running) stopTimer(running.id)
   const id = uuid()
   const started = nowIso()
-  const itemId = subject.kind === 'item' ? subject.id : null
-  const temaId = subject.kind === 'tema' ? subject.id : null
+  const { itemId, temaId } = idsForSubject(subject)
   const db = getDatabase()
   db.run(
     `INSERT INTO time_entries (id, item_id, tema_id, started_at, ended_at, note)
@@ -322,8 +340,7 @@ export function createTimeEntry(
   if (endMs < startMs) return null
   const id = uuid()
   const note = fields.note ?? ''
-  const itemId = subject.kind === 'item' ? subject.id : null
-  const temaId = subject.kind === 'tema' ? subject.id : null
+  const { itemId, temaId } = idsForSubject(subject)
   const db = getDatabase()
   db.run(
     `INSERT INTO time_entries (id, item_id, tema_id, started_at, ended_at, note)
@@ -354,11 +371,23 @@ export function createTimeEntry(
   }
 }
 
-export function listTimeEntriesFor(subject: TimeSubject): TimeEntry[] {
-  const { clause, params } = subjectMatchSql(subject)
+export function listTimeEntriesForTema(temaId: string): TimeEntry[] {
   return allRows(
-    `SELECT * FROM time_entries WHERE ${clause} ORDER BY started_at DESC`,
-    params,
+    `SELECT * FROM time_entries
+     WHERE tema_id = :tid
+        OR item_id IN (SELECT id FROM items WHERE tema_id = :tid)
+     ORDER BY started_at DESC`,
+    { ':tid': temaId },
+  ).map(mapTime)
+}
+
+export function listTimeEntriesFor(subject: TimeSubject): TimeEntry[] {
+  if (subject.kind === 'tema') {
+    return listTimeEntriesForTema(subject.id)
+  }
+  return allRows(
+    `SELECT * FROM time_entries WHERE item_id = :sid ORDER BY started_at DESC`,
+    { ':sid': subject.id },
   ).map(mapTime)
 }
 

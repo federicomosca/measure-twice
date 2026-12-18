@@ -23,6 +23,7 @@
   --priority: #c0392b;
   --in-progress: #3d6ea8;
   --prop-label: #6e6e6e;
+  --tema-chrome: #c46a3a;
   --font-ui: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   --radius: 4px;
   color-scheme: light;
@@ -52,6 +53,7 @@
   --priority: #e26a5c;
   --in-progress: #6a9bd1;
   --prop-label: #9a9a9a;
+  --tema-chrome: #d4895c;
   color-scheme: dark;
 }
 
@@ -529,6 +531,43 @@ a {
   background: var(--panel);
   color: var(--ink);
   min-width: 0;
+}
+
+.entity-config-table .entity-config-actions {
+  width: 2.2rem;
+  text-align: right;
+  padding-right: 0;
+}
+
+.artifact-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem 0.65rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+
+.artifact-tag-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.artifact-tag-cell input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.artifact-tag-cell .icon-action {
+  flex: 0 0 auto;
 }
 
 .meta-row .project-flag-inline .settings-chips {
@@ -1496,6 +1535,54 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   color: var(--in-progress);
 }
 
+.tree-btn.cluster.tema-status-todo,
+.tree-btn.cluster.tema-status-todo .kind-icon,
+.tree-btn.cluster.tema-status-todo .tree-label,
+.moc-tema.tema-status-todo .moc-cluster,
+.moc-tema.tema-status-todo .moc-cluster strong,
+.moc-tema.tema-status-todo .moc-cluster span,
+.moc-tema.tema-status-todo .kind-icon,
+.schematic-tema-heading.tema-status-todo,
+.schematic-tema-heading.tema-status-todo .kind-icon {
+  color: var(--priority);
+}
+
+.tree-btn.cluster.tema-status-in_progress,
+.tree-btn.cluster.tema-status-in_progress .kind-icon,
+.tree-btn.cluster.tema-status-in_progress .tree-label,
+.moc-tema.tema-status-in_progress .moc-cluster,
+.moc-tema.tema-status-in_progress .moc-cluster strong,
+.moc-tema.tema-status-in_progress .moc-cluster span,
+.moc-tema.tema-status-in_progress .kind-icon,
+.schematic-tema-heading.tema-status-in_progress,
+.schematic-tema-heading.tema-status-in_progress .kind-icon {
+  color: var(--in-progress);
+}
+
+.tree-btn.cluster.tema-status-suspended,
+.tree-btn.cluster.tema-status-suspended .kind-icon,
+.tree-btn.cluster.tema-status-suspended .tree-label,
+.moc-tema.tema-status-suspended .moc-cluster,
+.moc-tema.tema-status-suspended .moc-cluster strong,
+.moc-tema.tema-status-suspended .moc-cluster span,
+.moc-tema.tema-status-suspended .kind-icon,
+.schematic-tema-heading.tema-status-suspended,
+.schematic-tema-heading.tema-status-suspended .kind-icon {
+  color: var(--suspended);
+}
+
+.tree-btn.cluster.tema-status-done,
+.tree-btn.cluster.tema-status-done .kind-icon,
+.tree-btn.cluster.tema-status-done .tree-label,
+.moc-tema.tema-status-done .moc-cluster,
+.moc-tema.tema-status-done .moc-cluster strong,
+.moc-tema.tema-status-done .moc-cluster span,
+.moc-tema.tema-status-done .kind-icon,
+.schematic-tema-heading.tema-status-done,
+.schematic-tema-heading.tema-status-done .kind-icon {
+  color: var(--done);
+}
+
 .tree-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2053,7 +2140,7 @@ button.schematic-tema-heading.schematic-tema-link:hover {
 
 .pipeline-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.85rem;
   margin-top: 0.75rem;
 }
@@ -2648,6 +2735,15 @@ button.schematic-tema-heading.schematic-tema-link:hover {
   gap: 0.35rem 0.75rem;
   min-width: 0;
   flex: 1 1 auto;
+}
+
+.timer-history-source {
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .timer-history-duration {
@@ -3387,6 +3483,11 @@ button.repo-open-link.entity-url-open:hover {
 .entity-link-row input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.entity-link-row input.entity-link-title {
+  flex: 0 1 8.5rem;
+  max-width: 10rem;
 }
 
 .entity-links-empty {
@@ -4228,6 +4329,45 @@ textarea.title-input {
   color: var(--account-color);
 }
 
+.tema-pane,
+.item-pane {
+  box-shadow: inset 3px 0 0 var(--pane-rail, var(--accent));
+}
+
+.tema-pane {
+  --pane-rail: var(--tema-chrome);
+}
+
+.item-pane {
+  --pane-rail: var(--in-progress);
+}
+
+.tema-pane .pane-kind,
+.item-pane .pane-kind {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.28rem 0.65rem;
+  gap: 0.45rem;
+  border: 1px solid color-mix(in srgb, currentColor 38%, var(--line));
+}
+
+.tema-pane .pane-kind .kind-icon,
+.item-pane .pane-kind .kind-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tema-pane .pane-kind {
+  background: color-mix(in srgb, var(--tema-chrome) 18%, transparent);
+  color: var(--tema-chrome);
+}
+
+.item-pane .pane-kind {
+  background: color-mix(in srgb, var(--in-progress) 18%, transparent);
+  color: var(--in-progress);
+}
+
 /* Project tiles on Account detail: transparent chrome; account color stays on Account only */
 .account-pane .project-list-btn {
   background: transparent !important;
@@ -4419,11 +4559,47 @@ button.pane-crumb:hover {
   max-width: 11.5rem;
 }
 
+.tema-due-row .prop-val input[type='time'] {
+  max-width: 7.5rem;
+}
+
+.due-time-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: lowercase;
+}
+
 .tema-due-clear {
   font-size: 0.78rem;
 }
 
+.custom-option {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.custom-option-input {
+  margin-left: 0.4rem;
+  min-width: 8rem;
+  max-width: 14rem;
+}
+
+.custom-option-input:disabled {
+  opacity: 0.45;
+}
+
+.pipeline-custom-stage {
+  margin-left: 0.4rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  font-size: 0.82em;
+}
+
 .tema-stage-row.prop-row,
+.item-stage-row.prop-row,
 .item-crm-artifact-row.prop-row {
   margin: 0.15rem 0 0.75rem;
   padding: 0.55rem 0.75rem;
@@ -4751,8 +4927,97 @@ button.pane-crumb:hover {
   font-weight: 500;
 }
 
-.item-crm-artifact-row .prop-val select {
+.item-crm-artifact-row .prop-val input[type='text'] {
   max-width: 320px;
+}
+
+.artifact-tag-input {
+  position: relative;
+  max-width: 320px;
+}
+
+.artifact-tag-suggest {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.15rem);
+  margin: 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  max-height: 12rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.artifact-tag-suggest button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 0.28rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.artifact-tag-suggest button:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.artifact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  max-width: 100%;
+  padding: 0.18rem 0.28rem 0.18rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.artifact-chip:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.artifact-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  max-width: 16rem;
+}
+
+.artifact-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.artifact-chip-remove:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 /*

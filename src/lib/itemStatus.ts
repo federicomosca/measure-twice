@@ -2,18 +2,18 @@ import type { ItemStatus } from '../db/types'
 
 /**
  * Canonical item statuses (vault settings: labels only, no add/delete).
- * List order: to do → in progress → suspended → done.
+ * List order: in progress → to do → suspended → done.
  */
 export const ITEM_STATUS_IDS: ItemStatus[] = [
-  'todo',
   'in_progress',
+  'todo',
   'suspended',
   'done',
 ]
 
 /**
  * Mixed item lists and Tema page groups:
- * To do → In progress → Suspended → Done.
+ * In progress → To do → Suspended → Done.
  */
 export const ITEM_STATUS_LIST_ORDER: ItemStatus[] = ITEM_STATUS_IDS
 
@@ -49,4 +49,32 @@ export function isTemaListPriorityActive(
 /** Tema end stamps when every child item is Done (at least one item). */
 export function isTemaComplete(items: Array<{ status: string }>): boolean {
   return items.length > 0 && items.every((item) => item.status === 'done')
+}
+
+/**
+ * List row color for a Tema from its items:
+ * todo → in progress → suspended → all done. Empty stays un-tinted.
+ */
+export function temaListStatus(
+  items: Array<{ status: string }>,
+): ItemStatus | null {
+  if (items.some((item) => item.status === 'todo')) return 'todo'
+  if (items.some((item) => item.status === 'in_progress')) return 'in_progress'
+  if (items.some((item) => item.status === 'suspended')) return 'suspended'
+  if (isTemaComplete(items)) return 'done'
+  return null
+}
+
+export function temaStatusRowClass(
+  items: Array<{ status: string }>,
+): string {
+  const status = temaListStatus(items)
+  return status ? `tema-status-${status}` : ''
+}
+
+export function temaStatusIconClass(
+  items: Array<{ status: string }>,
+): string {
+  const status = temaListStatus(items)
+  return status ? `kind-icon item-icon ${status}` : 'kind-icon'
 }

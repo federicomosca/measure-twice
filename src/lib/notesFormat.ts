@@ -16,6 +16,20 @@ function unescapeHtml(s: string): string {
 }
 
 const LIST_RE = /^(\s*)([-*]|\d+\.)\s+(.*)$/
+
+/** Typed markdown list prefix on a whole paragraph (`- item` / `1. item`). */
+export function matchMarkdownListPrefix(text: string): {
+  ordered: boolean
+  rest: string
+} | null {
+  const t = text.replace(/\u00a0/g, ' ')
+  const m = t.match(/^(\s*)([-*]|\d+\.)(?:\s+(.*))?$/)
+  if (!m) return null
+  return {
+    ordered: /^\d+\.$/.test(m[2]),
+    rest: (m[3] ?? '').replace(/\s+$/, ''),
+  }
+}
 const HEADING_RE = /^(#{1,3})\s+(.*)$/
 /** GFM / Obsidian task marker at start of list item text. */
 const TASK_RE = /^\[([ xX])\]\s*(.*)$/

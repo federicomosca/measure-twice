@@ -2,12 +2,19 @@ import { formatDateTime } from '../lib/formatDate'
 import type { Account, Item, ItemStatus, Project, Tema } from '../db/types'
 import { isActivePriorityStatus } from '../lib/itemStatus'
 import { parseCrmArtifact } from '../lib/crmArtifact'
+import { ArtifactTagInput } from './ArtifactTagInput'
+import { CustomOptionRadios } from './CustomOptionRadios'
 import {
   ITEM_PRIORITIES,
   nextPriority,
   priorityLabel,
 } from '../lib/itemPriority'
-import { getProjectConfig, getWorkspaceEntityConfig } from '../db/queries'
+import {
+  getProjectConfig,
+  getWorkspaceEntityConfig,
+  listArtifactTags,
+  rememberArtifactTag,
+} from '../db/queries'
 import { optionLabel } from '../lib/projectConfig'
 import { projectConfigFromEntity } from '../lib/workspaceEntityConfig'
 import { EntityLinksSection } from './EntityLinksSection'
@@ -92,8 +99,8 @@ export function ItemEditor({
           label: optionLabel(s, s.id),
         }))
       : FALLBACK_STATUSES
-  const typeOptions = config.item_types
-  const artifactOptions = config.artifacts
+  const typeOptions = config.item_types.filter((t) => t.id !== 'mixed')
+  const stageOptions = config.stages
   const parentTema = item.tema_id
     ? temi.find((t) => t.id === item.tema_id) ?? null
     : null
@@ -107,44 +114,6 @@ export function ItemEditor({
     if (parentTema && onBackToTema) onBackToTema(parentTema.id)
     else onBackToProject()
   }
-
-  const artifactGroups = (() => {
-    const categories = getWorkspaceEntityConfig().artifact_categories
-    const catLabel = (gid: string) => {
-      const cat = categories.find((c) => c.id === gid)
-      const raw = cat ? optionLabel(cat, gid) : gid
-      return raw.toUpperCase()
-    }
-    const groups = new Map<
-      string,
-      { id: string; label: string; items: typeof artifactOptions }
-    >()
-    for (const a of artifactOptions) {
-      const gid = a.group || 'other'
-      const g = groups.get(gid) ?? {
-        id: gid,
-        label: catLabel(gid),
-        items: [],
-      }
-      g.items.push(a)
-      groups.set(gid, g)
-    }
-    // Preserve category order from vault settings when present.
-    const ordered: Array<{
-      id: string
-      label: string
-      items: typeof artifactOptions
-    }> = []
-    for (const c of categories) {
-      const g = groups.get(c.id)
-      if (g) {
-        ordered.push(g)
-        groups.delete(c.id)
-      }
-    }
-    for (const g of groups.values()) ordered.push(g)
-    return ordered
-  })()
 
   return (
     <div className="pane item-pane">
@@ -290,27 +259,32 @@ export function ItemEditor({
           <div className="prop-row" role="radiogroup" aria-label="Type">
             <div className="prop-key">type</div>
             <div className="prop-val">
-              {typeOptions.map((t) => (
-                <label key={t.id} className="check item-type-option">
-                  <input
-                    type="radio"
-                    name={`item-type-${item.id}`}
-                    checked={item.item_type === t.id}
-                    onChange={() => onChange({ item_type: t.id })}
-                    onClick={(e) => {
-                      if (item.item_type === t.id) {
-                        e.preventDefault()
-                        onChange({ item_type: null })
-                      }
-                    }}
-                  />
-                  <ItemTypeIcon type={t.id} />
-                  {optionLabel(t, t.id)}
-                </label>
-              ))}
+              <CustomOptionRadios
+                name={`item-type-${item.id}`}
+                value={item.item_type}
+                options={typeOptions}
+                onChange={(item_type) => onChange({ item_type })}
+                iconFor={(id) => <ItemTypeIcon type={id} />}
+              />
             </div>
           </div>
         ) : null}
+
+        <div
+          className="prop-row item-stage-row"
+          role="radiogroup"
+          aria-label="Stage"
+        >
+          <div className="prop-key">stage</div>
+          <div className="prop-val">
+            <CustomOptionRadios
+              name={`item-stage-${item.id}`}
+              value={item.stage}
+              options={stageOptions}
+              onChange={(stage) => onChange({ stage })}
+            />
+          </div>
+        </div>
 
         {showArtifact ? (
           <div className="prop-row item-crm-artifact-row">
@@ -318,25 +292,16 @@ export function ItemEditor({
               artifact
             </label>
             <div className="prop-val">
-              <select
+              <ArtifactTagInput
+                key={item.id}
                 id={`item-crm-artifact-${item.id}`}
-                aria-label="Artifact"
-                value={item.crm_artifact ?? ''}
-                onChange={(e) =>
-                  onChange({ crm_artifact: parseCrmArtifact(e.target.value) })
+                value={item.crm_artifact}
+                tags={listArtifactTags()}
+                onChange={(next) =>
+                  onChange({ crm_artifact: parseCrmArtifact(next ?? '') })
                 }
-              >
-                <option value="">—</option>
-                {artifactGroups.map((group) => (
-                  <optgroup key={group.id} label={group.label}>
-                    {group.items.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {optionLabel(a, a.id)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                onRemember={rememberArtifactTag}
+              />
             </div>
           </div>
         ) : null}

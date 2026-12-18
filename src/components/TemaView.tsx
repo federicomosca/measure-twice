@@ -6,7 +6,11 @@ import {
   sumTrackedMsForTema,
 } from '../db/timeAndActivity'
 import { formatDateTime } from '../lib/formatDate'
-import { isTemaListPriorityActive, TEMA_STATUS_GROUP_ORDER } from '../lib/itemStatus'
+import {
+  isTemaListPriorityActive,
+  TEMA_STATUS_GROUP_ORDER,
+  temaStatusIconClass,
+} from '../lib/itemStatus'
 import { sortListedItems } from '../lib/itemSort'
 import type { ItemListSortPref } from '../lib/itemListSortPref'
 import { optionLabel } from '../lib/projectConfig'
@@ -16,6 +20,7 @@ import {
 } from '../lib/temaNotesOpenPref'
 import { EntityLinksSection } from './EntityLinksSection'
 import { ItemListSortControls } from './ItemListSortControls'
+import { CustomOptionRadios } from './CustomOptionRadios'
 import { ItemTypeTag, TemaTypeIcon } from './ItemTypeTag'
 import {
   IconPlus,
@@ -106,12 +111,12 @@ export function TemaView({
   })
 
   return (
-    <div className="pane">
+    <div className="pane tema-pane">
       <header className="pane-header">
         <div>
           <PaneBackNav
             kind="Tema"
-            kindIcon={<IconTema className="kind-icon" />}
+            kindIcon={<IconTema className={temaStatusIconClass(items)} />}
             backLabel={backLabel}
             onBack={onBack}
             crumbs={[
@@ -181,23 +186,12 @@ export function TemaView({
         <div className="prop-row tema-stage-row" role="group" aria-label="Stage">
           <div className="prop-key">stage</div>
           <div className="prop-val">
-            {stageOpts.map((s) => (
-              <label key={s.id} className="check">
-                <input
-                  type="radio"
-                  name={`tema-stage-${tema.id}`}
-                  checked={tema.stage === s.id}
-                  onChange={() => onChange({ stage: s.id })}
-                  onClick={(e) => {
-                    if (tema.stage === s.id) {
-                      e.preventDefault()
-                      onChange({ stage: null })
-                    }
-                  }}
-                />
-                {optionLabel(s, s.id)}
-              </label>
-            ))}
+            <CustomOptionRadios
+              name={`tema-stage-${tema.id}`}
+              value={tema.stage}
+              options={stageOpts}
+              onChange={(stage) => onChange({ stage })}
+            />
           </div>
         </div>
         {temaCfg.dimensions.type ? (
@@ -208,24 +202,13 @@ export function TemaView({
           >
             <div className="prop-key">type</div>
             <div className="prop-val">
-              {typeOpts.map((t) => (
-                <label key={t.id} className="check item-type-option">
-                  <input
-                    type="radio"
-                    name={`tema-type-${tema.id}`}
-                    checked={tema.tema_type === t.id}
-                    onChange={() => onChange({ tema_type: t.id })}
-                    onClick={(e) => {
-                      if (tema.tema_type === t.id) {
-                        e.preventDefault()
-                        onChange({ tema_type: null })
-                      }
-                    }}
-                  />
-                  <TemaTypeIcon type={t.id} />
-                  {optionLabel(t, t.id)}
-                </label>
-              ))}
+              <CustomOptionRadios
+                name={`tema-type-${tema.id}`}
+                value={tema.tema_type === 'mixed' ? null : tema.tema_type}
+                options={typeOpts}
+                onChange={(tema_type) => onChange({ tema_type })}
+                iconFor={(id) => <TemaTypeIcon type={id} />}
+              />
             </div>
           </div>
         ) : null}

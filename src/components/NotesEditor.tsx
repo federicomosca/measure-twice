@@ -1,6 +1,10 @@
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { useSpellcheck } from '../hooks/useSpellcheck'
-import { notesHtmlToMarkdown, notesMarkdownToHtml } from '../lib/notesFormat'
+import {
+  matchMarkdownListPrefix,
+  notesHtmlToMarkdown,
+  notesMarkdownToHtml,
+} from '../lib/notesFormat'
 
 type Props = {
   value: string
@@ -93,6 +97,25 @@ function insertCheckboxList(root: HTMLElement) {
   if (!sel || !sel.rangeCount) return
   const li = closestBlock(sel.anchorNode, root)
   if (li && li.tagName === 'LI') ensureCheckbox(li)
+}
+
+/** Turn a paragraph that starts with `- ` / `1. ` into a real list, then Enter continues it. */
+function convertMarkdownListOnEnter(
+  root: HTMLElement,
+): false | 'continue' | 'start' {
+  const sel = window.getSelection()
+  if (!sel || !sel.rangeCount || !sel.isCollapsed) return false
+  const block = closestBlock(sel.anchorNode, root)
+  if (!block || block.tagName === 'LI') return false
+  if (block.tagName !== 'P' && block.tagName !== 'DIV') return false
+  const matched = matchMarkdownListPrefix(block.innerText)
+  if (!matched) return false
+  block.textContent = matched.rest
+  placeCaretIn(block, true)
+  document.execCommand(
+    matched.ordered ? 'insertOrderedList' : 'insertUnorderedList',
+  )
+  return matched.rest ? 'continue' : 'start'
 }
 
 function placeCaretIn(el: HTMLElement, atEnd = false) {
@@ -226,6 +249,7 @@ function setHeadingLevel(root: HTMLElement, level: 1 | 2 | 3): boolean {
  * Note editor with real list formatting (bullets, nested levels).
  * Tab / Shift+Tab indent and outdent list items; stored as markdown.
  * Spellcheck follows Settings (default off).
+ * Enter after `- ` / `1. ` starts a list.
  * Alt+B checkbox, Alt+U unordered list, Alt+O ordered list,
  * Alt+Up / Alt+Down move the current line/block,
  * Alt+1 / Alt+2 / Alt+3 set H1 / H2 / H3 (toggle same level → paragraph).
@@ -382,6 +406,18 @@ export function NotesEditor({
         const el = ref.current
         if (!el) return
         if (moveBlock(el, key === 'arrowup' ? 'up' : 'down')) emit()
+        return
+      }
+    }
+
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const root = ref.current
+      const converted = root ? convertMarkdownListOnEnter(root) : false
+      if (converted) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (converted === 'continue') document.execCommand('insertParagraph')
+        emit()
         return
       }
     }

@@ -8,7 +8,8 @@ import {
   type SchematicGroup,
   type SchematicTemaSection,
 } from '../db/queries'
-import { IconPlus } from './KindIcons'
+import { IconPlus, IconTema } from './KindIcons'
+import { temaStatusRowClass } from '../lib/itemStatus'
 import { TemaTypeTag } from './ItemTypeTag'
 import { ListPriorityMark } from './PriorityMark'
 import { StatusMark } from './StatusMark'
@@ -261,9 +262,10 @@ function SchematicTemaBlock({
       {isTema ? (
         <button
           type="button"
-          className="schematic-tema-heading schematic-tema-link"
+          className={`schematic-tema-heading schematic-tema-link ${temaStatusRowClass(section.itemStatuses)}`.trim()}
           onClick={() => onOpenTema(section.temaId!)}
         >
+          <IconTema className="kind-icon" />
           <TemaTypeTag type={section.temaType} />
           <ListPriorityMark
             priority={section.temaPriority}

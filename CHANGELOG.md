@@ -1,10 +1,24 @@
 # Changelog
 
-All notable changes to Measure Twice are documented here. The in-app **What’s new** screen reads the structured copy in `src/lib/changelogData.ts` — keep both in sync when cutting a release.
+All notable changes to TWICE are documented here. The in-app **What’s new** screen reads the structured copy in `src/lib/changelogData.ts` — keep both in sync when cutting a release.
 
 Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
+
+## 1.2.3 — 2026-12-18
+
+Link names, markdown lists on Enter, Tema status colors, in-progress first, datetime due, product name TWICE, fixed Properties columns, shared Tema/Item time log.
+
+- **New** URLs and local paths accept a custom **Name**; Open still uses the URL/path.
+- **Improved** Properties Editor only edits labels for the fixed stage, type, status, and priority columns. Tema and Item can use a Custom free-text stage or type; new items inherit both from the Tema. Pipeline is Sviluppo / Collaudo / Produzione plus Custom. Artifacts are vault-wide tags with autocomplete.
+- **Improved** Typing `- ` or `1. ` then Enter in notes creates a real list.
+- **Improved** Tema icons use item status color: todo red, in progress blue, suspended orange, all done gray.
+- **Improved** Item lists order in progress above to do.
+- **Improved** Start and end are datetimes. Due is a date with an optional time (stored as datetime; midnight when time is off).
+- **Improved** Product name is **TWICE**.
+- **Improved** Time tracked on an Item is also on the parent Tema log, labeled with the Item title. Start on the Tema is unallocated Tema time.
+- **Improved** Properties Editor can add, rename, and remove artifact tags.
 
 ## 1.2.2 — 2026-12-18
 

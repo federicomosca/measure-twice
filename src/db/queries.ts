@@ -16,6 +16,7 @@ import {
 } from '../lib/itemSort'
 import {
   defaultItemTypeForTema,
+  defaultStageForTema,
   parseItemType,
   parseTemaType,
 } from '../lib/itemType'
@@ -24,11 +25,12 @@ import {
   isPickupSuspendedStatus,
   isTemaComplete,
 } from '../lib/itemStatus'
-import { formatLocalDay, formatNoteTitleNow } from '../lib/formatDate'
-import { clampDueToParent, normalizeCalendarDay } from '../lib/calendarDates'
+import { formatLocalStamp, formatNoteTitleNow } from '../lib/formatDate'
+import { clampDueToParent, normalizeCalendarDateTime } from '../lib/calendarDates'
 import {
   canonicalItemStatuses,
   canonicalItemTypes,
+  canonicalStages,
   defaultConfigForType,
   parseProjectConfig,
   pinLabeledOptions,
@@ -127,8 +129,8 @@ function mapProject(r: Record<string, SqlValue>): Project {
       rawAccount == null || rawAccount === '' ? null : String(rawAccount),
     name: String(r.name),
     summary: String(r.summary ?? ''),
-    start_date: r.start_date == null ? null : String(r.start_date),
-    end_date: r.end_date == null ? null : String(r.end_date),
+    start_date: mapDueDay(r.start_date),
+    end_date: mapDueDay(r.end_date),
     gitlab_url: r.gitlab_url == null ? null : String(r.gitlab_url),
     hot: bool(Number(r.hot ?? 0)),
     hot_sort_order: Number(r.hot_sort_order ?? 0),
@@ -207,6 +209,7 @@ export function updateWorkspaceEntityConfig(
       type: true,
       status: true,
     },
+    stages: pinLabeledOptions(patch.stages ?? current.stages, canonicalStages()),
     item_types: pinLabeledOptions(
       (patch.item_types ?? current.item_types).filter((t) => t.id !== 'mixed'),
       canonicalItemTypes(),
@@ -223,6 +226,80 @@ export function updateWorkspaceEntityConfig(
   return next
 }
 
+export function listArtifactTags(): string[] {
+  const fromConfig = getWorkspaceEntityConfig().artifact_tags
+  const seen = new Set(fromConfig.map((t) => t.toLowerCase()))
+  const out = [...fromConfig]
+  for (const row of allRows(
+    `SELECT DISTINCT crm_artifact AS t FROM items
+     WHERE crm_artifact IS NOT NULL AND TRIM(crm_artifact) != ''`,
+  )) {
+    const t = String(row.t ?? '').trim()
+    if (!t) continue
+    const key = t.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(t)
+  }
+  return out
+}
+
+export function rememberArtifactTag(tag: string): void {
+  const t = tag.trim()
+  if (!t) return
+  const current = getWorkspaceEntityConfig()
+  if (current.artifact_tags.some((x) => x.toLowerCase() === t.toLowerCase())) {
+    return
+  }
+  updateWorkspaceEntityConfig({
+    artifact_tags: [...current.artifact_tags, t],
+  })
+}
+
+export type ArtifactTagEdit = {
+  /** Original catalog value when loaded; null if newly added. */
+  origin: string | null
+  label: string
+}
+
+/** Save vault artifact tags; rename/remove matching item values. */
+export function applyArtifactTagCatalog(rows: ArtifactTagEdit[]): string[] {
+  const previous = listArtifactTags()
+  const next: string[] = []
+  const seen = new Set<string>()
+  const originToNew = new Map<string, string | null>()
+  for (const t of previous) {
+    originToNew.set(t.toLowerCase(), null)
+  }
+  for (const row of rows) {
+    const label = row.label.trim()
+    if (!label) continue
+    const key = label.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    next.push(label)
+    if (row.origin) originToNew.set(row.origin.toLowerCase(), label)
+  }
+  const db = getDatabase()
+  for (const [originKey, newLabel] of originToNew) {
+    if (newLabel && newLabel.toLowerCase() === originKey) continue
+    if (newLabel) {
+      db.run(
+        `UPDATE items SET crm_artifact = :n WHERE lower(trim(crm_artifact)) = :o`,
+        { ':n': newLabel, ':o': originKey },
+      )
+    } else {
+      db.run(
+        `UPDATE items SET crm_artifact = NULL WHERE lower(trim(crm_artifact)) = :o`,
+        { ':o': originKey },
+      )
+    }
+  }
+  persistDatabase()
+  updateWorkspaceEntityConfig({ artifact_tags: next })
+  return next
+}
+
 function mapEntityLink(r: Record<string, SqlValue>): EntityLink {
   const owner_kind = String(r.owner_kind) as EntityLinkOwnerKind
   const link_kind = String(r.link_kind) as EntityLinkKind
@@ -232,6 +309,7 @@ function mapEntityLink(r: Record<string, SqlValue>): EntityLink {
     owner_id: String(r.owner_id),
     link_kind,
     value: String(r.value ?? ''),
+    title: String(r.title ?? ''),
     sort_order: Number(r.sort_order ?? 0),
     created_at: String(r.created_at),
   }
@@ -300,7 +378,7 @@ function mapStage(v: SqlValue): TemaStage | null {
 
 function mapDueDay(v: SqlValue): string | null {
   if (v == null || v === '') return null
-  return normalizeCalendarDay(String(v))
+  return normalizeCalendarDateTime(String(v))
 }
 
 function mapTema(r: Record<string, SqlValue>): Tema {
@@ -331,6 +409,7 @@ function mapItem(r: Record<string, SqlValue>): Item {
     body: String(r.body ?? ''),
     status: String(r.status) as ItemStatus,
     item_type: parseItemType(r.item_type),
+    stage: mapStage(r.stage),
     crm_artifact: parseCrmArtifact(r.crm_artifact),
     priority: intToPriority(Number(r.priority)),
     source_item_id: r.source_item_id == null ? null : String(r.source_item_id),
@@ -595,7 +674,7 @@ export function createProject(input: {
       ':account_id': accountId,
       ':name': input.name.trim(),
       ':summary': input.summary?.trim() ?? '',
-      ':start_date': normalizeCalendarDay(input.start_date ?? null),
+      ':start_date': normalizeCalendarDateTime(input.start_date ?? null),
       ':gitlab_url': input.gitlab_url ?? null,
       ':project_type': String(project_type),
       ':config_json': config_json,
@@ -610,7 +689,7 @@ export function createTema(
   project_id: string,
   title: string,
   notes = '',
-  stage: TemaStage | null = 'think',
+  stage: TemaStage | null = 'sviluppo',
   due_at: string | null = null,
   tema_type: TemaType | null = null,
   priority: ItemPriority = 2,
@@ -630,8 +709,8 @@ export function createTema(
       ':stage': stage,
       ':tema_type': tema_type === 'mixed' ? null : tema_type,
       ':priority': priorityToInt(priority),
-      ':start_date': normalizeCalendarDay(start_date),
-      ':due_at': normalizeCalendarDay(due_at),
+      ':start_date': normalizeCalendarDateTime(start_date),
+      ':due_at': normalizeCalendarDateTime(due_at),
       ':created_at': created_at,
       ':updated_at': created_at,
     },
@@ -662,7 +741,7 @@ export function updateTema(
   // Start / end are auto (first track / all items Done) — ignore editor patches.
   next.start_date = current.start_date
   next.end_date = current.end_date
-  next.due_at = normalizeCalendarDay(next.due_at)
+  next.due_at = normalizeCalendarDateTime(next.due_at)
   const db = getDatabase()
   db.run(
     `UPDATE temi SET title = :title, notes = :notes, stage = :stage, tema_type = :tema_type, priority = :priority, start_date = :start_date, end_date = :end_date, due_at = :due_at, updated_at = :updated_at WHERE id = :id`,
@@ -685,7 +764,7 @@ export function updateTema(
 }
 
 function clampItemsDueToTema(temaId: string, temaDue: string | null): void {
-  const max = normalizeCalendarDay(temaDue)
+  const max = normalizeCalendarDateTime(temaDue)
   if (!max) return
   const db = getDatabase()
   const rows = allRows(`SELECT id, due_at FROM items WHERE tema_id = :id`, {
@@ -703,14 +782,14 @@ function clampItemsDueToTema(temaId: string, temaDue: string | null): void {
   }
 }
 
-function stampTemaEndIfComplete(temaId: string, day: string): void {
+function stampTemaEndIfComplete(temaId: string, stampAt: string): void {
   const tema = getTema(temaId)
   if (!tema || tema.end_date) return
   const items = allRows(`SELECT status FROM items WHERE tema_id = :id`, {
     ':id': temaId,
   }).map((r) => ({ status: String(r.status) }))
   if (!isTemaComplete(items)) return
-  const stamp = normalizeCalendarDay(day) ?? formatLocalDay()
+  const stamp = normalizeCalendarDateTime(stampAt) ?? formatLocalStamp()
   getDatabase().run(
     `UPDATE temi SET end_date = :day, updated_at = :updated WHERE id = :id`,
     {
@@ -750,6 +829,7 @@ export function createItem(input: {
   body?: string
   status?: ItemStatus
   item_type?: ItemType | null
+  stage?: TemaStage | null
   crm_artifact?: CrmArtifact | null
   priority?: ItemPriority
   source_item_id?: string | null
@@ -769,6 +849,14 @@ export function createItem(input: {
   } else {
     itemType = null
   }
+  let stage: TemaStage | null
+  if (input.stage !== undefined) {
+    stage = input.stage
+  } else if (tema) {
+    stage = defaultStageForTema(tema.stage)
+  } else {
+    stage = null
+  }
   let priority: ItemPriority = 2
   if (input.priority !== undefined) {
     priority = input.priority
@@ -778,10 +866,10 @@ export function createItem(input: {
   db.run(
     `INSERT INTO items (
       id, project_id, tema_id, title, body, status,
-      item_type, crm_artifact, priority, source_item_id, start_at, end_at, start_date, end_date, due_at, created_at, updated_at
+      item_type, stage, crm_artifact, priority, source_item_id, start_at, end_at, start_date, end_date, due_at, created_at, updated_at
     ) VALUES (
       :id, :project_id, :tema_id, :title, :body, :status,
-      :item_type, :crm_artifact, :priority, :source_item_id, :start_at, NULL, NULL, NULL, :due_at, :created_at, :updated_at
+      :item_type, :stage, :crm_artifact, :priority, :source_item_id, :start_at, NULL, NULL, NULL, :due_at, :created_at, :updated_at
     )`,
     {
       ':id': id,
@@ -791,6 +879,7 @@ export function createItem(input: {
       ':body': input.body ?? '',
       ':status': input.status ?? 'todo',
       ':item_type': itemType,
+      ':stage': stage,
       ':crm_artifact': input.crm_artifact ?? null,
       ':priority': priorityToInt(priority),
       ':source_item_id': input.source_item_id ?? null,
@@ -813,6 +902,7 @@ export function updateItem(
       | 'body'
       | 'status'
       | 'item_type'
+      | 'stage'
       | 'crm_artifact'
       | 'priority'
       | 'tema_id'
@@ -843,7 +933,7 @@ export function updateItem(
     next.end_at = nowIso()
   }
   if (patch.status === 'done' && !next.end_date) {
-    next.end_date = formatLocalDay()
+    next.end_date = formatLocalStamp()
   }
   if (patch.status === 'done' || patch.status === 'suspended') {
     // Done / suspended: priority does not apply — reset to lowest (3).
@@ -860,6 +950,7 @@ export function updateItem(
       body = :body,
       status = :status,
       item_type = :item_type,
+      stage = :stage,
       crm_artifact = :crm_artifact,
       priority = :priority,
       tema_id = :tema_id,
@@ -875,6 +966,7 @@ export function updateItem(
       ':body': next.body,
       ':status': next.status,
       ':item_type': next.item_type,
+      ':stage': next.stage,
       ':crm_artifact': next.crm_artifact,
       ':priority': priorityToInt(next.priority),
       ':tema_id': next.tema_id,
@@ -886,7 +978,7 @@ export function updateItem(
     },
   )
   if (patch.status === 'done' && next.tema_id) {
-    stampTemaEndIfComplete(next.tema_id, next.end_date ?? formatLocalDay())
+    stampTemaEndIfComplete(next.tema_id, next.end_date ?? formatLocalStamp())
   }
   persistDatabase()
   return getItem(id)!
@@ -926,6 +1018,12 @@ export function updateProject(
   const current = getProject(id)
   if (!current) throw new Error('Project not found')
   const next = { ...current, ...patch }
+  if (patch.start_date !== undefined) {
+    next.start_date = normalizeCalendarDateTime(patch.start_date)
+  }
+  if (patch.end_date !== undefined) {
+    next.end_date = normalizeCalendarDateTime(patch.end_date)
+  }
   // Changing type without an explicit config → apply that type's standard template.
   if (
     patch.project_type != null &&
@@ -1724,6 +1822,8 @@ export type SchematicTemaSection = {
   /** 1 = top; list badge only when 1. Quick Items use default 2. */
   temaPriority: ItemPriority
   openItems: Item[]
+  /** All child items — Tema list color. Empty for Quick Items. */
+  itemStatuses: Array<{ status: string }>
 }
 
 export type SchematicGroup = {
@@ -1750,6 +1850,7 @@ function schematicSectionsForProject(
       temaType: tema.tema_type,
       temaPriority: tema.priority,
       openItems,
+      itemStatuses: tema.items.map((i) => ({ status: i.status })),
     })
   }
   const looseOpen = sortItems(
@@ -1762,6 +1863,7 @@ function schematicSectionsForProject(
       temaType: null,
       temaPriority: 2,
       openItems: looseOpen,
+      itemStatuses: [],
     })
   }
   if (sections.length === 0) return sections
@@ -2720,7 +2822,7 @@ export function promoteItemToTema(item: Item): Tema {
     item.project_id,
     item.title,
     item.body,
-    'think',
+    item.stage ?? 'sviluppo',
     item.due_at,
     item.item_type,
     item.priority,
@@ -2873,8 +2975,8 @@ export function addEntityLink(
   const created_at = nowIso()
   const sort_order = nextLinkSortOrder(ownerKind, ownerId, linkKind)
   db.run(
-    `INSERT INTO entity_links (id, owner_kind, owner_id, link_kind, value, sort_order, created_at)
-     VALUES (:id, :ok, :oid, :lk, :value, :sort_order, :created_at)`,
+    `INSERT INTO entity_links (id, owner_kind, owner_id, link_kind, value, title, sort_order, created_at)
+     VALUES (:id, :ok, :oid, :lk, :value, '', :sort_order, :created_at)`,
     {
       ':id': id,
       ':ok': ownerKind,
@@ -2892,16 +2994,22 @@ export function addEntityLink(
   return listEntityLinks(ownerKind, ownerId).find((l) => l.id === id)!
 }
 
-export function updateEntityLink(id: string, value: string): EntityLink {
+export function updateEntityLink(
+  id: string,
+  patch: { value?: string; title?: string },
+): EntityLink {
   const current = oneRow(`SELECT * FROM entity_links WHERE id = :id`, {
     ':id': id,
   })
   if (!current) throw new Error('Link not found')
   const link = mapEntityLink(current)
+  const value = patch.value !== undefined ? patch.value : link.value
+  const title = patch.title !== undefined ? patch.title : link.title
   const db = getDatabase()
-  db.run(`UPDATE entity_links SET value = :value WHERE id = :id`, {
+  db.run(`UPDATE entity_links SET value = :value, title = :title WHERE id = :id`, {
     ':id': id,
     ':value': value,
+    ':title': title,
   })
   if (link.owner_kind === 'project' && link.link_kind === 'url') {
     syncProjectGitlabUrlFromLinks(link.owner_id)

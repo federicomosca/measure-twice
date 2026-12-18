@@ -28,6 +28,7 @@ import {
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
 } from '../lib/formatDate'
+import { getItem } from '../db/queries'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconPause, IconTracking, IconTrash } from './KindIcons'
 
@@ -377,6 +378,13 @@ export function TimeTracker({ subject, onTimeChanged }: Props) {
                 ) : (
                   <>
                     <div className="timer-history-main">
+                      {subject.kind === 'tema' ? (
+                        <span className="timer-history-source">
+                          {entry.item_id
+                            ? (getItem(entry.item_id)?.title ?? 'Item')
+                            : 'Tema'}
+                        </span>
+                      ) : null}
                       <span className="muted">
                         {formatDateTime(entry.started_at)}
                         {entry.ended_at

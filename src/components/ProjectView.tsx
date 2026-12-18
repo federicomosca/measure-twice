@@ -13,13 +13,18 @@ import {
 import type { ItemListSortPref } from '../lib/itemListSortPref'
 import type { ProjectConfig } from '../lib/projectConfig'
 import { getWorkspaceEntityConfig } from '../db/queries'
-import { isOpenItemStatus, isTemaListPriorityActive } from '../lib/itemStatus'
+import {
+  isOpenItemStatus,
+  isTemaListPriorityActive,
+  temaStatusRowClass,
+} from '../lib/itemStatus'
 import { compareTemiInProject, sortListedItems } from '../lib/itemSort'
 import {
   IconHotFlame,
   IconPlus,
   IconProject,
   IconQuickItems,
+  IconTema,
   IconTrash,
   IconTreeCollapsed,
   IconTreeExpanded,
@@ -247,7 +252,7 @@ export function ProjectView({
           <span>Start</span>
           <input
             type="date"
-            value={project.start_date ?? ''}
+            value={project.start_date ? project.start_date.slice(0, 10) : ''}
             onChange={(e) => onStartDateChange(e.target.value)}
           />
         </label>
@@ -350,7 +355,10 @@ export function ProjectView({
             const temaMs = sumTrackedMsForTema(tema.id)
             const itemsOpen = temaExpanded(tema.id)
             return (
-              <li key={tema.id} className="moc-tema">
+              <li
+                key={tema.id}
+                className={`moc-tema ${temaStatusRowClass(tema.items)}`.trim()}
+              >
                 <div className="moc-tema-row">
                   <button
                     type="button"
@@ -372,6 +380,7 @@ export function ProjectView({
                     onClick={() => onOpenTema(tema.id)}
                   >
                     <strong>
+                      <IconTema className="kind-icon" />
                       {showTypeTags ? (
                         <TemaTypeTag type={tema.tema_type} />
                       ) : null}

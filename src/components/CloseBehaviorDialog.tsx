@@ -38,7 +38,7 @@ export function CloseBehaviorDialog({
       >
         <h2 id="close-behavior-title">Keep running in the background?</h2>
         <p id="close-behavior-body" className="confirm-message">
-          Closing the window can hide Measure Twice to the system tray, or quit
+          Closing the window can hide TWICE to the system tray, or quit
           the app completely. Your choice is remembered — change it anytime in
           Settings.
         </p>

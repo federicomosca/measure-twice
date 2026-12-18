@@ -3,14 +3,18 @@ import { test } from 'node:test'
 import {
   calendarDaysOf,
   clampDueToParent,
+  combineDue,
   isOnCalendarDay,
   localCalendarDayOf,
+  normalizeCalendarDateTime,
   normalizeCalendarDay,
   prefillDueFromDay,
+  storedDueHasTime,
 } from './calendarDates.ts'
 import { formatLocalDay } from './formatDate.ts'
-import { defaultItemTypeForTema } from './itemType.ts'
-import { isTemaComplete } from './itemStatus.ts'
+import { defaultItemTypeForTema, defaultStageForTema } from './itemType.ts'
+import { isTemaComplete, temaListStatus } from './itemStatus.ts'
+import { matchMarkdownListPrefix } from './notesFormat.ts'
 
 test('normalizeCalendarDay keeps YYYY-MM-DD and strips time', () => {
   assert.equal(normalizeCalendarDay('2026-12-15'), '2026-12-15')
@@ -37,16 +41,70 @@ test('isOnCalendarDay matches either date', () => {
 
 test('prefillDueFromDay sets only due from the selected day', () => {
   assert.deepEqual(prefillDueFromDay('2026-12-15'), {
-    due_at: '2026-12-15',
+    due_at: '2026-12-15T00:00:00',
   })
 })
 
 test('clampDueToParent caps item due at Tema due', () => {
-  assert.equal(clampDueToParent('2026-12-20', '2026-12-15'), '2026-12-15')
-  assert.equal(clampDueToParent('2026-12-10', '2026-12-15'), '2026-12-10')
-  assert.equal(clampDueToParent('2026-12-15', '2026-12-15'), '2026-12-15')
-  assert.equal(clampDueToParent('2026-12-20', null), '2026-12-20')
+  assert.equal(
+    clampDueToParent('2026-12-20', '2026-12-15'),
+    '2026-12-15T23:59:59',
+  )
+  assert.equal(
+    clampDueToParent('2026-12-10', '2026-12-15'),
+    '2026-12-10T00:00:00',
+  )
+  assert.equal(
+    clampDueToParent('2026-12-15T18:00:00', '2026-12-15'),
+    '2026-12-15T18:00:00',
+  )
+  assert.equal(
+    clampDueToParent('2026-12-15T18:00:00', '2026-12-15T14:00:00'),
+    '2026-12-15T14:00:00',
+  )
+  assert.equal(clampDueToParent('2026-12-20', null), '2026-12-20T00:00:00')
   assert.equal(clampDueToParent(null, '2026-12-15'), null)
+})
+
+test('normalizeCalendarDateTime appends midnight for date-only values', () => {
+  assert.equal(normalizeCalendarDateTime('2026-12-15'), '2026-12-15T00:00:00')
+  assert.equal(
+    normalizeCalendarDateTime('2026-12-15T09:41'),
+    '2026-12-15T09:41:00',
+  )
+  assert.equal(storedDueHasTime('2026-12-15T00:00:00'), false)
+  assert.equal(storedDueHasTime('2026-12-15T09:41:00'), true)
+  assert.equal(
+    combineDue('2026-12-15', '14:30', true),
+    '2026-12-15T14:30:00',
+  )
+  assert.equal(combineDue('2026-12-15', '14:30', false), '2026-12-15T00:00:00')
+})
+
+test('temaListStatus prefers todo, then in progress, then suspended, then done', () => {
+  assert.equal(temaListStatus([]), null)
+  assert.equal(temaListStatus([{ status: 'in_progress' }]), 'in_progress')
+  assert.equal(
+    temaListStatus([{ status: 'todo' }, { status: 'in_progress' }]),
+    'todo',
+  )
+  assert.equal(
+    temaListStatus([{ status: 'suspended' }, { status: 'done' }]),
+    'suspended',
+  )
+  assert.equal(temaListStatus([{ status: 'done' }]), 'done')
+})
+
+test('matchMarkdownListPrefix detects - and 1. lines', () => {
+  assert.deepEqual(matchMarkdownListPrefix('- hello'), {
+    ordered: false,
+    rest: 'hello',
+  })
+  assert.deepEqual(matchMarkdownListPrefix('1. hello'), {
+    ordered: true,
+    rest: 'hello',
+  })
+  assert.equal(matchMarkdownListPrefix('hello'), null)
 })
 
 test('isTemaComplete is all items Done (and not empty)', () => {
@@ -74,6 +132,14 @@ test('localCalendarDayOf keeps date-only values and uses local day of instants',
 test('type inherit copies Tema type for new items only (helper)', () => {
   assert.equal(defaultItemTypeForTema('bug_fix'), 'bug_fix')
   assert.equal(defaultItemTypeForTema('evo'), 'evo')
+  assert.equal(defaultItemTypeForTema('My type'), 'My type')
   assert.equal(defaultItemTypeForTema(null), null)
   assert.equal(defaultItemTypeForTema('mixed'), null)
+})
+
+test('stage inherit copies Tema stage for new items only (helper)', () => {
+  assert.equal(defaultStageForTema('sviluppo'), 'sviluppo')
+  assert.equal(defaultStageForTema('Beta'), 'Beta')
+  assert.equal(defaultStageForTema(null), null)
+  assert.equal(defaultStageForTema(''), null)
 })

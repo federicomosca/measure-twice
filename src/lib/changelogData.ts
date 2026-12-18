@@ -23,6 +23,50 @@ export type ChangelogEntry = {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.2.3',
+    date: '2026-12-18',
+    summary:
+      'Link names, markdown lists on Enter, Tema status colors, in-progress first, datetime due, product name TWICE, fixed Properties columns, shared Tema/Item time log.',
+    items: [
+      {
+        kind: 'feature',
+        text: 'URLs and local paths accept a custom Name; Open still uses the URL/path.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Properties Editor only edits labels for the fixed stage, type, status, and priority columns. Tema and Item can use a Custom free-text stage or type; new items inherit both from the Tema. Pipeline is Sviluppo / Collaudo / Produzione plus Custom. Artifacts are vault-wide tags with autocomplete.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Typing - or 1. then Enter in notes creates a real list.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Tema icons use item status color: todo red, in progress blue, suspended orange, all done gray.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Item lists order in progress above to do.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Start and end are datetimes. Due is a date with an optional time (stored as datetime; midnight when time is off).',
+      },
+      {
+        kind: 'improvement',
+        text: 'Product name is TWICE.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Time tracked on an Item is also on the parent Tema log, labeled with the Item title. Start on the Tema is unallocated Tema time.',
+      },
+      {
+        kind: 'improvement',
+        text: 'Properties Editor can add, rename, and remove artifact tags.',
+      },
+    ],
+  },
+  {
     version: '1.2.2',
     date: '2026-12-18',
     summary:

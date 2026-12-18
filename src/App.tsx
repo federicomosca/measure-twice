@@ -1192,9 +1192,9 @@ const handleRenameWorkspace = useCallback(
       const host = getProject(projectId)
       const cfg = host ? getProjectConfig(host) : null
       const defaultStage =
-        (cfg?.stages.find((s) => s.id === 'think')?.id ??
+        (cfg?.stages.find((s) => s.id === 'sviluppo')?.id ??
           cfg?.stages[0]?.id ??
-          'think') as TemaStage
+          'sviluppo') as TemaStage
       const tema = createTema(
         projectId,
         value,
@@ -1237,7 +1237,7 @@ const handleRenameWorkspace = useCallback(
   if (error) {
     return (
       <div className="boot-error">
-        <h1>Measure Twice</h1>
+        <h1>TWICE</h1>
         <p>{error}</p>
       </div>
     )
@@ -1260,7 +1260,7 @@ const handleRenameWorkspace = useCallback(
   if (!ready) {
     return (
       <div className="boot">
-        <div className="boot-brand">Measure Twice</div>
+        <div className="boot-brand">TWICE</div>
         <p>Opening vault…</p>
       </div>
     )

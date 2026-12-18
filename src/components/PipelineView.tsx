@@ -1,8 +1,8 @@
-import type { Item, Tema, TemaStage, TreeAccount, TreeProject } from '../db/types'
+import type { Item, Tema, TreeAccount, TreeProject } from '../db/types'
 import { getWorkspaceEntityConfig } from '../db/queries'
 import { compareTemi, sortItems } from '../lib/itemSort'
 import { isOpenItemStatus, isTemaListPriorityActive } from '../lib/itemStatus'
-import { optionLabel } from '../lib/projectConfig'
+import { isBuiltinStage, optionLabel } from '../lib/projectConfig'
 import { IconTema } from './KindIcons'
 import { TemaTypeTag } from './ItemTypeTag'
 import { ListPriorityMark } from './PriorityMark'
@@ -14,10 +14,15 @@ type Props = {
   onBack: () => void
 }
 
-const COLUMNS: { stage: TemaStage; label: string }[] = [
-  { stage: 'think', label: 'Think' },
-  { stage: 'sviluppo', label: 'DEV' },
-  { stage: 'collaudo', label: 'UAT' },
+type PipelineCol =
+  | { kind: 'builtin'; stage: 'sviluppo' | 'collaudo' | 'produzione' }
+  | { kind: 'custom' }
+
+const COLUMNS: PipelineCol[] = [
+  { kind: 'builtin', stage: 'sviluppo' },
+  { kind: 'builtin', stage: 'collaudo' },
+  { kind: 'builtin', stage: 'produzione' },
+  { kind: 'custom' },
 ]
 
 type PipelineTema = Tema & {
@@ -32,13 +37,13 @@ function pushTemiForProject(
   out: PipelineTema[],
   project: TreeProject,
   accountName: string,
-  stage: TemaStage,
+  match: (tema: Tema) => boolean,
 ) {
   for (const tema of project.temi) {
-    if (tema.stage !== stage) continue
+    if (!match(tema)) continue
     const openItems = sortItems(
       tema.items.filter((item) => isOpenItemStatus(item.status)),
-      () => tema.stage,
+      (item) => item.stage ?? tema.stage,
     )
     out.push({
       ...tema,
@@ -50,22 +55,20 @@ function pushTemiForProject(
   }
 }
 
-/** Temi whose stage matches the column (think → Think, sviluppo → DEV, collaudo → UAT). */
-function temiForStage(
+function collectTemi(
   tree: TreeAccount[],
-  stage: TemaStage,
-  unassigned: TreeProject[] = [],
+  unassigned: TreeProject[],
+  match: (tema: Tema) => boolean,
 ): PipelineTema[] {
   const out: PipelineTema[] = []
   for (const account of tree) {
     for (const project of account.projects) {
-      pushTemiForProject(out, project, account.name, stage)
+      pushTemiForProject(out, project, account.name, match)
     }
   }
   for (const project of unassigned) {
-    pushTemiForProject(out, project, '', stage)
+    pushTemiForProject(out, project, '', match)
   }
-  // Same column ⇒ stage tied; order Temi by the same ranking as items.
   return out.sort(compareTemi)
 }
 
@@ -76,7 +79,7 @@ export function PipelineView({
   onBack,
 }: Props) {
   const stages = getWorkspaceEntityConfig().stages
-  const columnLabel = (stage: TemaStage, fallback: string) => {
+  const columnLabel = (stage: string, fallback: string) => {
     const opt = stages.find((s) => s.id === stage)
     return opt ? optionLabel(opt, stage) : fallback
   }
@@ -89,29 +92,46 @@ export function PipelineView({
           </button>
           <h1>Pipeline</h1>
           <p className="muted small">
-            Temi by stage · {columnLabel('think', 'Think')} →{' '}
-            {columnLabel('sviluppo', 'DEV')} → {columnLabel('collaudo', 'UAT')}{' '}
-            — change stage on the Tema page
+            Temi by stage · {columnLabel('sviluppo', 'Sviluppo')} →{' '}
+            {columnLabel('collaudo', 'Collaudo')} →{' '}
+            {columnLabel('produzione', 'Produzione')} → Custom — change stage on
+            the Tema page
           </p>
         </div>
       </header>
 
       <div className="pipeline-board">
         {COLUMNS.map((col) => {
-          const temi = temiForStage(tree, col.stage, unassignedProjects)
+          const key = col.kind === 'builtin' ? col.stage : 'custom'
+          const temi =
+            col.kind === 'builtin'
+              ? collectTemi(
+                  tree,
+                  unassignedProjects,
+                  (t) => t.stage === col.stage,
+                )
+              : collectTemi(
+                  tree,
+                  unassignedProjects,
+                  (t) => Boolean(t.stage) && !isBuiltinStage(t.stage),
+                )
+          const heading =
+            col.kind === 'builtin'
+              ? columnLabel(col.stage, col.stage)
+              : 'Custom'
           return (
             <section
-              key={col.stage}
+              key={key}
               className="pipeline-col"
-              data-stage={col.stage}
+              data-stage={key}
             >
               <header>
-                <h2>{columnLabel(col.stage, col.label)}</h2>
+                <h2>{heading}</h2>
                 <span className="muted small">{temi.length}</span>
               </header>
               <ul>
                 {temi.map((tema) => (
-                  <li key={`${col.stage}:${tema.id}`}>
+                  <li key={`${key}:${tema.id}`}>
                     <button type="button" onClick={() => onOpenTema(tema.id)}>
                       <IconTema className="kind-icon" />
                       <span className="pipeline-item-text">
@@ -123,6 +143,11 @@ export function PipelineView({
                             active={isTemaListPriorityActive(tema.items)}
                           />
                           {tema.title}
+                          {col.kind === 'custom' && tema.stage ? (
+                            <span className="pipeline-custom-stage">
+                              {tema.stage}
+                            </span>
+                          ) : null}
                         </strong>
                         <span className="muted small">
                           {tema.accountName} · {tema.projectName}

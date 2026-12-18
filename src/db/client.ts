@@ -140,8 +140,10 @@ function migrateSchema(database: Database): void {
   }
   ensureProjectAccountOptional(database)
   ensureEntityLinksAndDocuments(database)
+  ensureEntityLinkTitleColumn(database)
   ensureNoteDocuments(database)
   migrateGitlabUrlToEntityLinks(database)
+  migrateCalendarFieldsToDateTime(database)
   ensureProjectHotSortOrder(database)
   try {
     // Known non-CRM seed project
@@ -161,6 +163,11 @@ function migrateSchema(database: Database): void {
   }
   try {
     database.run('ALTER TABLE items ADD COLUMN crm_artifact TEXT')
+  } catch {
+    /* column already exists */
+  }
+  try {
+    database.run('ALTER TABLE items ADD COLUMN stage TEXT')
   } catch {
     /* column already exists */
   }
@@ -201,9 +208,15 @@ function migrateSchema(database: Database): void {
   }
   ensureDistinctAccountColors(database)
   ensureTimeEntriesTemaSupport(database)
+  backfillTimeEntryTemaIds(database)
   migrateOfficeArrivalToWallClock(database)
   migrateProjectTypesAndTemplates(database)
   relaxTemplateDimensionChecks(database)
+  try {
+    database.run('ALTER TABLE items ADD COLUMN stage TEXT')
+  } catch {
+    /* column already exists */
+  }
   ensureWorkspaceSettings(database)
   ensureWorkspaceEntityConfig(database)
   expandItemStatusInProgress(database)
@@ -845,6 +858,36 @@ function ensureTimeEntriesTemaSupport(database: Database): void {
   }
 }
 
+/** Stamp parent Tema on item time entries that only stored item_id. */
+function backfillTimeEntryTemaIds(database: Database): void {
+  const FLAG = 'time_entries_item_tema_stamp_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (!tableHasColumn(database, 'time_entries', 'tema_id')) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+    database.run(`
+      UPDATE time_entries
+      SET tema_id = (
+        SELECT items.tema_id FROM items WHERE items.id = time_entries.item_id
+      )
+      WHERE item_id IS NOT NULL
+        AND (tema_id IS NULL OR tema_id = '')
+        AND EXISTS (
+          SELECT 1 FROM items
+          WHERE items.id = time_entries.item_id
+            AND items.tema_id IS NOT NULL
+            AND items.tema_id != ''
+        )
+    `)
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Allow projects.account_id to be NULL (optional Account) and SET NULL on
  * account delete. Older dumps used NOT NULL + ON DELETE CASCADE.
@@ -931,6 +974,7 @@ function ensureEntityLinksAndDocuments(database: Database): void {
         owner_id TEXT NOT NULL,
         link_kind TEXT NOT NULL CHECK (link_kind IN ('url', 'path')),
         value TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL DEFAULT '',
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       )
@@ -986,6 +1030,45 @@ function ensureNoteDocuments(database: Database): void {
   }
 }
 
+function ensureEntityLinkTitleColumn(database: Database): void {
+  try {
+    if (!tableHasColumn(database, 'entity_links', 'title')) {
+      database.run(
+        `ALTER TABLE entity_links ADD COLUMN title TEXT NOT NULL DEFAULT ''`,
+      )
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Date-only start/end/due → local datetime with T00:00:00. */
+function migrateCalendarFieldsToDateTime(database: Database): void {
+  const FLAG = 'calendar_datetime_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    const specs: Array<{ table: string; cols: string[] }> = [
+      { table: 'projects', cols: ['start_date', 'end_date'] },
+      { table: 'temi', cols: ['start_date', 'end_date', 'due_at'] },
+      { table: 'items', cols: ['start_date', 'end_date', 'due_at'] },
+    ]
+    for (const { table, cols } of specs) {
+      for (const col of cols) {
+        if (!tableHasColumn(database, table, col)) continue
+        database.run(
+          `UPDATE ${table} SET ${col} = ${col} || 'T00:00:00'
+           WHERE ${col} IS NOT NULL AND TRIM(${col}) != ''
+             AND ${col} GLOB '????-??-??'`,
+        )
+      }
+    }
+    schemaFlagSet(database, FLAG, '1')
+  } catch {
+    /* ignore */
+  }
+}
+
 /** One-shot: copy projects.gitlab_url into entity_links as the first URL. */
 function migrateGitlabUrlToEntityLinks(database: Database): void {
   const FLAG = 'gitlab_url_to_entity_links_v1'
@@ -1030,8 +1113,8 @@ function migrateGitlabUrlToEntityLinks(database: Database): void {
       const id = `lnk-mig-${row.id}`
       database.run(
         `INSERT INTO entity_links
-          (id, owner_kind, owner_id, link_kind, value, sort_order, created_at)
-         VALUES (:id, 'project', :oid, 'url', :value, 0, :created_at)`,
+          (id, owner_kind, owner_id, link_kind, value, title, sort_order, created_at)
+         VALUES (:id, 'project', :oid, 'url', :value, '', 0, :created_at)`,
         {
           ':id': id,
           ':oid': row.id,

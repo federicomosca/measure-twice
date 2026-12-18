@@ -10,12 +10,12 @@ import type {
   TemaStage,
 } from '../db/types'
 
-/** Pipeline stage order for item lists: Think → DEV → UAT → Prod → unset. */
+/** Pipeline stage order: DEV → UAT → Prod → custom → unset. */
 export function stageSortKey(stage: TemaStage | null | undefined): number {
-  if (stage === 'think') return 0
-  if (stage === 'sviluppo') return 1
-  if (stage === 'collaudo') return 2
-  if (stage === 'produzione') return 3
+  if (stage === 'sviluppo') return 0
+  if (stage === 'collaudo') return 1
+  if (stage === 'produzione') return 2
+  if (stage) return 3
   return 4
 }
 
@@ -54,7 +54,7 @@ const TYPE_RANK: Record<string, number> = {
 }
 
 /**
- * Shared item order: status (todo → in progress → suspended → done)
+ * Shared item order: status (in progress → todo → suspended → done)
  * then priority (1→3) → stage → create/update time → name.
  */
 export function compareItems(
@@ -214,10 +214,10 @@ export function sortTemiInProject<
 
 /**
  * SQL ORDER BY fragment for item lists (no tema join — stage applied in JS when known).
- * Status (todo → in progress → suspended → done) → priority ASC → activity DESC → title.
+ * Status (in progress → todo → suspended → done) → priority ASC → activity DESC → title.
  */
 export const ITEM_LIST_ORDER_SQL = `
-  CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'suspended' THEN 2 WHEN 'done' THEN 3 ELSE 4 END,
+  CASE status WHEN 'in_progress' THEN 0 WHEN 'todo' THEN 1 WHEN 'suspended' THEN 2 WHEN 'done' THEN 3 ELSE 4 END,
   priority ASC,
   CASE WHEN updated_at > created_at THEN updated_at ELSE created_at END DESC,
   title COLLATE NOCASE ASC

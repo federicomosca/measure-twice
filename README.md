@@ -1,6 +1,6 @@
-# Measure Twice
+# TWICE
 
-Personal local-first work app (**Account → Project → Tema → Item**). Product UI name: **Measure Twice**. GitHub: [`federicomosca/measure-twice`](https://github.com/federicomosca/measure-twice).
+Personal local-first work app (**Account → Project → Tema → Item**). Product UI name: **TWICE**. GitHub: [`federicomosca/measure-twice`](https://github.com/federicomosca/measure-twice).
 
 ```bash
 git clone https://github.com/federicomosca/measure-twice.git

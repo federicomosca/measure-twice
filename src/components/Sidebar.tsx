@@ -48,7 +48,11 @@ import {
 import { TemaTypeTag } from './ItemTypeTag'
 import { ListPriorityMark } from './PriorityMark'
 import { useI18n } from '../hooks/useI18n'
-import { isActivePriorityStatus, isTemaListPriorityActive } from '../lib/itemStatus'
+import {
+  isActivePriorityStatus,
+  isTemaListPriorityActive,
+  temaStatusRowClass,
+} from '../lib/itemStatus'
 import { compareTemiInProject } from '../lib/itemSort'
 
 type FlatProject = TreeProject
@@ -300,7 +304,7 @@ function ProjectBranch({
                   </button>
                   <button
                     type="button"
-                    className={`tree-btn cluster ${isSel('tema', tema.id) ? 'active' : ''}`}
+                    className={`tree-btn cluster ${temaStatusRowClass(tema.items)} ${isSel('tema', tema.id) ? 'active' : ''}`.trim()}
                     draggable
                     onDragStart={(e) => {
                       setPayload(e, { kind: 'tema', id: tema.id })

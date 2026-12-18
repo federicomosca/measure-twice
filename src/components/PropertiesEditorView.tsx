@@ -5,83 +5,48 @@ import {
   type LabeledOption,
   type PriorityOption,
 } from '../lib/projectConfig'
+import {
+  applyArtifactTagCatalog,
+  listArtifactTags,
+  type ArtifactTagEdit,
+} from '../db/queries'
 import { parseWorkspaceEntityConfig } from '../lib/workspaceEntityConfig'
 import { useI18n } from '../hooks/useI18n'
-import { IconPlus, IconPropertiesEditor } from './KindIcons'
+import { IconPlus, IconPropertiesEditor, IconTrash } from './KindIcons'
 import { PaneBackNav } from './PaneBackNav'
 import { SettingsSectionCard, useSectionDraft } from './settingsSection'
 
 type EntityRow = {
   logicalName: string
   label: string
-  group?: string
-}
-
-function newOptionId(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`
 }
 
 /**
  * Vault settings table: logical name (read-only) + label (editable).
- * Add/remove only when the list is user-managed (stages, artifacts).
+ * Column ids are fixed — no add/remove.
  */
 function EntityOptionTable({
   title,
   rows,
   onChange,
   disabled,
-  allowAdd = false,
-  allowRemove = false,
-  idPrefix,
-  addLabel = 'Add',
-  categories,
 }: {
   title: string
   rows: EntityRow[]
   onChange: (next: EntityRow[]) => void
   disabled?: boolean
-  allowAdd?: boolean
-  allowRemove?: boolean
-  idPrefix?: string
-  addLabel?: string
-  categories?: LabeledOption[]
 }) {
   const { t } = useI18n()
-  const defaultGroup = categories?.[0]?.id
   return (
     <div className="project-config-list entity-config-table-wrap">
       <div className="project-config-list-head">
         <strong>{title}</strong>
-        {allowAdd ? (
-          <button
-            type="button"
-            className="ghost add-action"
-            disabled={disabled || (categories && categories.length === 0)}
-            onClick={() =>
-              onChange([
-                ...rows,
-                {
-                  logicalName: newOptionId(idPrefix || 'opt'),
-                  label: 'New',
-                  group: defaultGroup,
-                },
-              ])
-            }
-          >
-            <IconPlus className="kind-icon" />
-            {addLabel}
-          </button>
-        ) : null}
       </div>
       <table className="entity-config-table">
         <thead>
           <tr>
             <th>{t('workspaces.entity.logicalName')}</th>
             <th>{t('workspaces.entity.label')}</th>
-            {categories ? (
-              <th>{t('workspaces.entity.artifactCategories')}</th>
-            ) : null}
-            {allowRemove ? <th /> : null}
           </tr>
         </thead>
         <tbody>
@@ -105,47 +70,6 @@ function EntityOptionTable({
                   }}
                 />
               </td>
-              {categories ? (
-                <td>
-                  <select
-                    value={row.group ?? ''}
-                    disabled={disabled || categories.length === 0}
-                    aria-label={`${row.label} category`}
-                    onChange={(e) => {
-                      const group = e.target.value || undefined
-                      onChange(
-                        rows.map((r, i) =>
-                          i === index ? { ...r, group } : r,
-                        ),
-                      )
-                    }}
-                  >
-                    {categories.length === 0 ? (
-                      <option value="">—</option>
-                    ) : null}
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {optionLabel(c)}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-              ) : null}
-              {allowRemove ? (
-                <td>
-                  <button
-                    type="button"
-                    className="ghost danger"
-                    disabled={disabled}
-                    aria-label={`Remove ${row.label}`}
-                    onClick={() =>
-                      onChange(rows.filter((_, i) => i !== index))
-                    }
-                  >
-                    ×
-                  </button>
-                </td>
-              ) : null}
             </tr>
           ))}
         </tbody>
@@ -158,7 +82,6 @@ function labeledToRows(options: LabeledOption[]): EntityRow[] {
   return options.map((o) => ({
     logicalName: o.id,
     label: optionLabel(o, o.id),
-    group: o.group,
   }))
 }
 
@@ -172,9 +95,81 @@ function rowsToLabeled(
       id: row.logicalName,
       label_en: row.label,
       label_it: row.label,
-      group: row.group ?? prev?.group,
+      group: prev?.group,
     }
   })
+}
+
+function ArtifactTagTable({
+  title,
+  hint,
+  rows,
+  onChange,
+  disabled,
+}: {
+  title: string
+  hint: string
+  rows: ArtifactTagEdit[]
+  onChange: (next: ArtifactTagEdit[]) => void
+  disabled?: boolean
+}) {
+  const { t } = useI18n()
+  return (
+    <div className="project-config-list entity-config-table-wrap">
+      <div className="project-config-list-head">
+        <strong>{title}</strong>
+        <button
+          type="button"
+          className="ghost add-action"
+          disabled={disabled}
+          onClick={() => onChange([...rows, { origin: null, label: '' }])}
+        >
+          <IconPlus className="kind-icon" />
+          {t('workspaces.entity.addTag')}
+        </button>
+      </div>
+      <p className="muted small">{hint}</p>
+      {rows.length === 0 ? (
+        <p className="muted small">{t('workspaces.entity.noTags')}</p>
+      ) : (
+        <ul className="artifact-tag-grid">
+          {rows.map((row, index) => (
+            <li
+              key={`${row.origin ?? 'new'}-${index}`}
+              className="artifact-tag-cell"
+            >
+              <input
+                value={row.label}
+                disabled={disabled}
+                aria-label={`${title} ${index + 1}`}
+                placeholder={t('workspaces.entity.tagPlaceholder')}
+                onChange={(e) => {
+                  const label = e.target.value
+                  onChange(
+                    rows.map((r, i) =>
+                      i === index ? { ...r, label } : r,
+                    ),
+                  )
+                }}
+              />
+              <button
+                type="button"
+                className="ghost danger icon-action"
+                disabled={disabled}
+                title={t('common.delete')}
+                aria-label={t('common.delete')}
+                onClick={() =>
+                  onChange(rows.filter((_, i) => i !== index))
+                }
+              >
+                <IconTrash className="kind-icon" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 function prioritiesToRows(options: PriorityOption[]): EntityRow[] {
@@ -207,21 +202,27 @@ type PropsDraft = {
   item_types: LabeledOption[]
   statuses: LabeledOption[]
   priorities: PriorityOption[]
-  artifact_categories: LabeledOption[]
-  artifacts: LabeledOption[]
+  artifact_tags: ArtifactTagEdit[]
+}
+
+type EntityConfigPatch = {
+  stages: LabeledOption[]
+  item_types: LabeledOption[]
+  statuses: LabeledOption[]
+  priorities: PriorityOption[]
 }
 
 type Props = {
   settings: WorkspaceSettings
   busy?: boolean
-  onChangeEntityConfig: (patch: PropsDraft) => void
+  onChangeEntityConfig: (patch: EntityConfigPatch) => void
   onBack: () => void
   backLabel?: string
 }
 
 /**
  * Dedicated page for vault entity labels (stages, types, statuses,
- * priorities, artifacts). Opened from Vault settings.
+ * priorities). Opened from Vault settings.
  */
 export function PropertiesEditorView({
   settings,
@@ -241,24 +242,9 @@ export function PropertiesEditorView({
     item_types: entity.item_types,
     statuses: entity.statuses,
     priorities: entity.priorities,
-    artifact_categories: entity.artifact_categories,
-    artifacts: entity.artifacts,
+    artifact_tags: listArtifactTags().map((t) => ({ origin: t, label: t })),
   }
   const props = useSectionDraft(saved)
-
-  const onCategoriesChange = (next: LabeledOption[]) => {
-    const ids = new Set(next.map((c) => c.id))
-    const fallback = next[0]?.id
-    const artifacts = props.draft.artifacts.map((a) => {
-      if (a.group && ids.has(a.group)) return a
-      return { ...a, group: fallback }
-    })
-    props.setDraft({
-      ...props.draft,
-      artifact_categories: next,
-      artifacts,
-    })
-  }
 
   return (
     <div className="pane workspaces-pane workspace-settings-pane">
@@ -283,17 +269,23 @@ export function PropertiesEditorView({
         dirty={props.dirty}
         busy={busy}
         hideHeading
-        onSave={() => props.save((d) => onChangeEntityConfig(d))}
+        onSave={() =>
+          props.save((d) => {
+            applyArtifactTagCatalog(d.artifact_tags)
+            onChangeEntityConfig({
+              stages: d.stages,
+              item_types: d.item_types,
+              statuses: d.statuses,
+              priorities: d.priorities,
+            })
+          })
+        }
         onCancel={props.cancel}
       >
         <EntityOptionTable
           title={t('workspaces.entity.stages')}
-          idPrefix="stage"
           rows={labeledToRows(props.draft.stages)}
           disabled={busy}
-          allowAdd
-          allowRemove
-          addLabel="Add"
           onChange={(rows) =>
             props.setDraft({
               ...props.draft,
@@ -334,32 +326,13 @@ export function PropertiesEditorView({
             })
           }
         />
-        <EntityOptionTable
-          title={t('workspaces.entity.artifactCategories')}
-          idPrefix="artifact_cat"
-          rows={labeledToRows(props.draft.artifact_categories)}
+        <ArtifactTagTable
+          title={t('workspaces.entity.artifactTags')}
+          hint={t('workspaces.entity.artifactTagsHint')}
+          rows={props.draft.artifact_tags}
           disabled={busy}
-          allowAdd
-          allowRemove
-          onChange={(rows) =>
-            onCategoriesChange(
-              rowsToLabeled(rows, props.draft.artifact_categories),
-            )
-          }
-        />
-        <EntityOptionTable
-          title={t('workspaces.entity.artifacts')}
-          idPrefix="artifact"
-          rows={labeledToRows(props.draft.artifacts)}
-          categories={props.draft.artifact_categories}
-          disabled={busy}
-          allowAdd
-          allowRemove
-          onChange={(rows) =>
-            props.setDraft({
-              ...props.draft,
-              artifacts: rowsToLabeled(rows, props.draft.artifacts),
-            })
+          onChange={(artifact_tags) =>
+            props.setDraft({ ...props.draft, artifact_tags })
           }
         />
       </SettingsSectionCard>

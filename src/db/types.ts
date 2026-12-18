@@ -4,28 +4,23 @@ export type ItemStatus = 'todo' | 'in_progress' | 'done' | 'suspended'
 export type ItemPriority = 1 | 2 | 3
 
 /**
- * Built-in software-dev Pipeline stages (Think | DEV | UAT columns).
- * Projects may also use custom stage ids from their template config.
+ * Built-in Pipeline stages (DEV | UAT | Production).
+ * Any other string is a per-entity custom label.
  */
-export type BuiltinTemaStage =
-  | 'think'
-  | 'sviluppo'
-  | 'collaudo'
-  | 'produzione'
+export type BuiltinTemaStage = 'sviluppo' | 'collaudo' | 'produzione'
 
-/** Tema lifecycle stage id (builtin or template-defined). */
+/** Tema/Item lifecycle stage (builtin id or custom label). */
 export type TemaStage = BuiltinTemaStage | (string & {})
 
-/** Built-in software-dev work kinds. */
-export type BuiltinItemType = 'bug_fix' | 'evo' | 'cr' | 'analysis'
+/** Built-in work kinds. */
+export type BuiltinItemType = 'bug_fix' | 'evo' | 'cr'
 
-/** Work kind id (builtin or template-defined). */
+/** Work kind (builtin id or custom label). */
 export type ItemType = BuiltinItemType | (string & {})
 
 /**
  * Tema work kind — same set as Item.
- * Legacy dumps may still contain `mixed`; UI no longer offers it.
- * null = unset (optional).
+ * Legacy dumps may still contain `mixed`; treated as unset.
  */
 export type TemaType = ItemType | 'mixed'
 
@@ -62,7 +57,7 @@ export type Project = {
   account_id: string | null
   name: string
   summary: string
-  /** Local calendar day of first time track on a Tema or Item (set once). */
+  /** Local datetime of first time track on a Tema or Item (set once). */
   start_date: string | null
   end_date: string | null
   /**
@@ -104,6 +99,8 @@ export type EntityLink = {
   owner_id: string
   link_kind: EntityLinkKind
   value: string
+  /** Optional display name; Open still uses `value`. */
+  title: string
   sort_order: number
   created_at: string
 }
@@ -221,7 +218,7 @@ export type Tema = {
   project_id: string
   title: string
   notes: string
-  /** null = unset; drives Pipeline when stage is a builtin Think/DEV/UAT id. */
+  /** null = unset; builtin stages map to Pipeline columns; other text → Custom. */
   stage: TemaStage | null
   /**
    * null = unset; item type id.
@@ -230,11 +227,11 @@ export type Tema = {
   tema_type: TemaType | null
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority: ItemPriority
-  /** Local calendar day of first time track on this Tema or a child item (set once). */
+  /** Local datetime of first time track on this Tema or a child item (set once). */
   start_date: string | null
-  /** Local calendar day when every child item is Done (set once). */
+  /** Local datetime when every child item is Done (set once). */
   end_date: string | null
-  /** Local calendar day YYYY-MM-DD when set; shown on Calendar. Manual. */
+  /** Local datetime; date-only stored as T00:00:00. Manual. */
   due_at: string | null
   created_at: string
   updated_at: string
@@ -247,9 +244,11 @@ export type Item = {
   title: string
   body: string
   status: ItemStatus
-  /** null = unset; type id from the project template. */
+  /** Type id or custom label. */
   item_type: ItemType | null
-  /** null = unset; artifact kind (hidden when project config disables artifacts). */
+  /** Stage id or custom label (inherited from Tema on create). */
+  stage: TemaStage | null
+  /** Free-text artifact tag. */
   crm_artifact: CrmArtifact | null
   /** 1 = top, 2 = default, 3 = lowest — diamond icons in UI. */
   priority: ItemPriority
@@ -257,11 +256,11 @@ export type Item = {
   source_item_id: string | null
   start_at: string | null
   end_at: string | null
-  /** Local calendar day of first time track (set once; not user-editable). */
+  /** Local datetime of first time track (set once; not user-editable). */
   start_date: string | null
-  /** Local calendar day when marked Done (set once; not user-editable). */
+  /** Local datetime when marked Done (set once; not user-editable). */
   end_date: string | null
-  /** Manual due day; cannot be later than the parent Tema due. */
+  /** Manual due datetime; cannot be later than the parent Tema due. */
   due_at: string | null
   created_at: string
   updated_at: string

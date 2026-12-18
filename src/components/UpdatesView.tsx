@@ -30,7 +30,7 @@ export function UpdatesView({ onBack, backLabel = 'Home' }: Props) {
           <PaneBackNav kind="Updates" backLabel={backLabel} onBack={onBack} />
           <h1>Updates</h1>
           <p className="muted small">
-            Version history for Measure Twice — newest first.
+            Version history for TWICE — newest first.
           </p>
         </div>
       </header>

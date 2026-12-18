@@ -64,11 +64,11 @@ CREATE TABLE IF NOT EXISTS temi (
   tema_type TEXT,
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority INTEGER NOT NULL DEFAULT 2,
-  /** Local calendar day of first time track (set once). */
+  /** Local datetime of first time track (set once). */
   start_date TEXT,
-  /** Local calendar day when every child item is Done (set once). */
+  /** Local datetime when every child item is Done (set once). */
   end_date TEXT,
-  /** Local calendar day YYYY-MM-DD when set. Manual. */
+  /** Local datetime; date-only stored as T00:00:00. Manual. */
   due_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT ''
@@ -81,20 +81,22 @@ CREATE TABLE IF NOT EXISTS items (
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'done', 'suspended')),
-  /** Type id from project template (builtin or custom). */
+  /** Type id or custom label. */
   item_type TEXT,
-  /** Artifact id from project template (Dynamics set or custom). */
+  /** Stage id or custom label (inherited from Tema on create). */
+  stage TEXT,
+  /** Free-text artifact tag. */
   crm_artifact TEXT,
   /** 1 = top, 2 = default, 3 = lowest. Legacy top_priority true→1, false→2. */
   priority INTEGER NOT NULL DEFAULT 2,
   source_item_id TEXT,
   start_at TEXT,
   end_at TEXT,
-  /** Local calendar day of first time track (set once; not work-start timestamp). */
+  /** Local datetime of first time track (set once; not work-start timestamp). */
   start_date TEXT,
-  /** Local calendar day when marked Done (set once). */
+  /** Local datetime when marked Done (set once). */
   end_date TEXT,
-  /** Manual due day YYYY-MM-DD; not later than parent Tema due. */
+  /** Manual due datetime; date-only is T00:00:00; not later than parent Tema due. */
   due_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -205,6 +207,7 @@ CREATE TABLE IF NOT EXISTS entity_links (
   owner_id TEXT NOT NULL,
   link_kind TEXT NOT NULL CHECK (link_kind IN ('url', 'path')),
   value TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );

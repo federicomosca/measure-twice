@@ -665,7 +665,7 @@ fn open_vault_document(
 }
 
 #[cfg(windows)]
-const OPEN_AT_LOGIN_VALUE: &str = "Measure Twice";
+const OPEN_AT_LOGIN_VALUE: &str = "TWICE";
 #[cfg(windows)]
 const HKCU_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -690,7 +690,7 @@ fn reg_no_window(args: &[&str]) -> Result<std::process::Output, String> {
         .map_err(|e| format!("reg: {e}"))
 }
 
-/// Enable or disable HKCU Run so Measure Twice starts at Windows login.
+/// Enable or disable HKCU Run so TWICE starts at Windows login.
 #[cfg(windows)]
 fn set_hkcu_run(enable: bool) -> Result<(), String> {
     if enable {
@@ -722,7 +722,7 @@ fn set_hkcu_run(enable: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Open Measure Twice when this Windows user signs in (HKCU Run).
+/// Open TWICE when this Windows user signs in (HKCU Run).
 #[tauri::command]
 fn set_open_at_login(enable: bool) -> Result<(), String> {
     #[cfg(windows)]
@@ -904,14 +904,14 @@ pub fn run() {
                 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
                 let show_i =
-                    MenuItem::with_id(app, "show", "Open Measure Twice", true, None::<&str>)?;
+                    MenuItem::with_id(app, "show", "Open TWICE", true, None::<&str>)?;
                 let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
                 let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
 
                 if let Some(icon) = app.default_window_icon().cloned() {
                     TrayIconBuilder::with_id("main-tray")
                         .icon(icon)
-                        .tooltip("Measure Twice")
+                        .tooltip("TWICE")
                         .menu(&menu)
                         .show_menu_on_left_click(false)
                         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -946,7 +946,7 @@ pub fn run() {
                     &path,
                     "INFO",
                     &format!(
-                        "Measure Twice {} starting (log={})",
+                        "TWICE {} starting (log={})",
                         env!("CARGO_PKG_VERSION"),
                         path.display()
                     ),

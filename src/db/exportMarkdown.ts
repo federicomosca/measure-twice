@@ -52,7 +52,7 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
   const parts: string[] = []
 
   parts.push(
-    `<!-- Measure Twice export · project · ${new Date().toISOString()} -->`,
+    `<!-- TWICE export · project · ${new Date().toISOString()} -->`,
   )
   parts.push('')
   parts.push(`# _${project.name}`)
@@ -128,7 +128,7 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
 
   const safe = project.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-')
   return {
-    filename: `Measure-Twice-${safe || 'progetto'}.md`,
+    filename: `TWICE-${safe || 'progetto'}.md`,
     content: parts.join('\n'),
   }
 }

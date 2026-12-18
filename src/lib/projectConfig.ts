@@ -1,4 +1,3 @@
-import { CRM_ARTIFACT_GROUPS } from './crmArtifact'
 import type { ProjectTypeId } from './projectTypes'
 
 export type LabeledOption = {
@@ -45,22 +44,46 @@ export type ProjectConfig = {
 }
 
 const SOFTWARE_STAGES: LabeledOption[] = [
-  { id: 'think', label_en: 'Think', label_it: 'Think' },
   { id: 'sviluppo', label_en: 'Development', label_it: 'Sviluppo' },
   { id: 'collaudo', label_en: 'UAT', label_it: 'Collaudo' },
   { id: 'produzione', label_en: 'Production', label_it: 'Produzione' },
 ]
 
+export const CANONICAL_STAGE_IDS = [
+  'sviluppo',
+  'collaudo',
+  'produzione',
+] as const
+
+export type CanonicalStageId = (typeof CANONICAL_STAGE_IDS)[number]
+
+export function isBuiltinStage(
+  id: string | null | undefined,
+): id is CanonicalStageId {
+  return (
+    id === 'sviluppo' || id === 'collaudo' || id === 'produzione'
+  )
+}
+
 const SOFTWARE_ITEM_TYPES: LabeledOption[] = [
-  { id: 'analysis', label_en: 'Analysis', label_it: 'Analysis' },
   { id: 'bug_fix', label_en: 'Bug fix', label_it: 'Bug fix' },
   { id: 'cr', label_en: 'CR', label_it: 'CR' },
-  { id: 'evo', label_en: 'Evo', label_it: 'Evo' },
+  { id: 'evo', label_en: 'Evolutiva', label_it: 'Evolutiva' },
 ]
 
+export const CANONICAL_TYPE_IDS = ['bug_fix', 'cr', 'evo'] as const
+
+export type CanonicalTypeId = (typeof CANONICAL_TYPE_IDS)[number]
+
+export function isBuiltinItemType(
+  id: string | null | undefined,
+): id is CanonicalTypeId {
+  return id === 'bug_fix' || id === 'cr' || id === 'evo'
+}
+
 const DEFAULT_STATUSES: LabeledOption[] = [
-  { id: 'todo', label_en: 'To do', label_it: 'To do' },
   { id: 'in_progress', label_en: 'In progress', label_it: 'In progress' },
+  { id: 'todo', label_en: 'To do', label_it: 'To do' },
   { id: 'suspended', label_en: 'Suspended', label_it: 'Suspended' },
   { id: 'done', label_en: 'Done', label_it: 'Done' },
 ]
@@ -75,6 +98,11 @@ const DEFAULT_PRIORITIES: PriorityOption[] = [
   { value: 2, label_en: 'Normal', label_it: 'Normal' },
   { value: 1, label_en: 'High', label_it: 'High' },
 ]
+
+/** Canonical Tema stages — labels editable, ids fixed. */
+export function canonicalStages(): LabeledOption[] {
+  return SOFTWARE_STAGES.map((s) => ({ ...s }))
+}
 
 /** Canonical Tema/Item types — labels editable, ids fixed. */
 export function canonicalItemTypes(): LabeledOption[] {
@@ -123,17 +151,6 @@ export function pinPriorities(existing: PriorityOption[]): PriorityOption[] {
   })
 }
 
-function crmArtifacts(): LabeledOption[] {
-  return CRM_ARTIFACT_GROUPS.flatMap((g) =>
-    g.artifacts.map((a) => ({
-      id: a.value,
-      label_en: a.label,
-      label_it: a.label,
-      group: g.id,
-    })),
-  )
-}
-
 function dims(partial: Partial<ProjectDimensions> = {}): ProjectDimensions {
   return {
     status: partial.status ?? true,
@@ -171,7 +188,7 @@ export function softwareDevConfig(
     stages: extras.stages ?? SOFTWARE_STAGES,
     item_types: extras.item_types ?? SOFTWARE_ITEM_TYPES,
     statuses: extras.statuses ?? DEFAULT_STATUSES,
-    artifacts: extras.artifacts ?? crmArtifacts(),
+    artifacts: extras.artifacts ?? [],
     priorities: extras.priorities ?? DEFAULT_PRIORITIES,
   })
 }
@@ -181,7 +198,7 @@ export function crmDeliveryConfig(): ProjectConfig {
     dimensions: dims({ artifact: true }),
     sal_phases: true,
     show_repository: true,
-    artifacts: crmArtifacts(),
+    artifacts: [],
   })
 }
 

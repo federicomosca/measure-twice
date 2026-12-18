@@ -118,6 +118,14 @@ export function formatLocalDay(date = new Date()): string {
   return `${yyyy}-${mm}-${dd}`
 }
 
+/** Local wall clock `YYYY-MM-DDTHH:mm:ss` (calendar start/end/due storage). */
+export function formatLocalStamp(date = new Date()): string {
+  const hh = String(date.getHours()).padStart(2, '0')
+  const min = String(date.getMinutes()).padStart(2, '0')
+  const sec = String(date.getSeconds()).padStart(2, '0')
+  return `${formatLocalDay(date)}T${hh}:${min}:${sec}`
+}
+
 /** Default note title = creation timestamp (local UI format). */
 export function formatNoteTitleNow(date = new Date()): string {
   const day = formatLocalDate(date)

@@ -101,9 +101,17 @@ function LinkRows({
   }
 
   const onValueChange = (id: string, value: string) => {
-    updateEntityLink(id, value)
+    updateEntityLink(id, { value })
     setRows((prev) =>
       prev.map((r) => (r.id === id ? { ...r, value } : r)),
+    )
+    onChanged?.()
+  }
+
+  const onTitleChange = (id: string, title: string) => {
+    updateEntityLink(id, { title })
+    setRows((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, title } : r)),
     )
     onChanged?.()
   }
@@ -149,17 +157,25 @@ function LinkRows({
             return (
               <li key={row.id} className="entity-link-row">
                 <input
+                  type="text"
+                  className="entity-link-title"
+                  value={row.title}
+                  placeholder="Name"
+                  aria-label={`${label} name`}
+                  onChange={(e) => onTitleChange(row.id, e.target.value)}
+                />
+                <input
                   type={linkKind === 'url' ? 'url' : 'text'}
                   value={row.value}
                   placeholder={placeholder}
-                  aria-label={label}
+                  aria-label={row.title.trim() || label}
                   onChange={(e) => onValueChange(row.id, e.target.value)}
                 />
                 {linkKind === 'url' && href ? (
                   <button
                     type="button"
                     className="repo-open-link entity-link-open"
-                    title="Open URL"
+                    title={row.title.trim() || 'Open URL'}
                     onClick={() => {
                       void openExternalUrl(href).catch((err) => {
                         const detail =

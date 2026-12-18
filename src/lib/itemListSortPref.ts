@@ -29,7 +29,7 @@ export const ITEM_LIST_SORT_FIELDS: {
   { value: 'name', label: 'Name' },
 ]
 
-/** Match Pickup: status (todo → in progress → suspended → done) first. */
+/** Match Pickup: status (in progress → todo → suspended → done) first. */
 export function defaultItemListSortPref(): ItemListSortPref {
   return { field: 'status', dir: 'asc' }
 }

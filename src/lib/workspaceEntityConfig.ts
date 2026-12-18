@@ -1,6 +1,7 @@
 import {
   canonicalItemStatuses,
   canonicalItemTypes,
+  canonicalStages,
   defaultConfigForType,
   parseProjectConfig,
   pinLabeledOptions,
@@ -30,9 +31,11 @@ export type WorkspaceEntityConfig = {
   item_types: LabeledOption[]
   statuses: LabeledOption[]
   priorities: PriorityOption[]
-  /** Artifact category ids/labels (e.g. Backend, Frontend). */
+  /** Legacy picklist (unused in UI; kept for old JSON). */
   artifact_categories: LabeledOption[]
   artifacts: LabeledOption[]
+  /** Vault-wide artifact tags for autocomplete. */
+  artifact_tags: string[]
   /** Show Tema start + due date fields + Calendar markers. */
   tema_due_dates: boolean
   /** Show Tema priority; new items inherit it (still editable). */
@@ -55,8 +58,9 @@ export function defaultWorkspaceEntityConfig(): WorkspaceEntityConfig {
     item_types: base.item_types,
     statuses: base.statuses,
     priorities: base.priorities,
-    artifact_categories: defaultArtifactCategories(),
-    artifacts: base.artifacts,
+    artifact_categories: [],
+    artifacts: [],
+    artifact_tags: [],
     tema_due_dates: true,
     tema_priority: true,
     project_urls: true,
@@ -138,8 +142,26 @@ export function parseWorkspaceEntityConfig(
     if (derived.length) artifact_categories = derived
   }
 
+  const tagsRaw = obj.artifact_tags
+  const artifact_tags: string[] = []
+  const seenTags = new Set<string>()
+  const pushTag = (raw: string) => {
+    const t = raw.trim()
+    if (!t) return
+    const key = t.toLowerCase()
+    if (seenTags.has(key)) return
+    seenTags.add(key)
+    artifact_tags.push(t)
+  }
+  if (Array.isArray(tagsRaw)) {
+    for (const row of tagsRaw) pushTag(String(row ?? ''))
+  }
+  if (!artifact_tags.length) {
+    for (const a of asProject.artifacts) pushTag(a.id)
+  }
+
   return {
-    stages: asProject.stages,
+    stages: pinLabeledOptions(asProject.stages, canonicalStages()),
     item_types: pinLabeledOptions(
       asProject.item_types.filter((t) => t.id !== 'mixed'),
       canonicalItemTypes(),
@@ -147,7 +169,8 @@ export function parseWorkspaceEntityConfig(
     statuses: pinLabeledOptions(asProject.statuses, canonicalItemStatuses()),
     priorities: pinPriorities(asProject.priorities),
     artifact_categories,
-    artifacts: asProject.artifacts,
+    artifacts: [],
+    artifact_tags,
     tema_due_dates: asBool(obj.tema_due_dates, fallback.tema_due_dates),
     tema_priority: asBool(obj.tema_priority, fallback.tema_priority),
     project_urls: asBool(obj.project_urls, fallback.project_urls),
@@ -186,7 +209,7 @@ export function projectConfigFromEntity(
     stages: entity.stages,
     item_types: entity.item_types,
     statuses: entity.statuses,
-    artifacts: entity.artifacts,
+    artifacts: [],
     priorities: entity.priorities,
     project_urls: entity.project_urls,
     project_local_paths: entity.project_local_paths,
@@ -217,19 +240,16 @@ export function entityConfigFromLegacyProjectConfig(
     )
   }
   return {
-    stages: parsed.stages,
+    stages: pinLabeledOptions(parsed.stages, canonicalStages()),
     item_types: pinLabeledOptions(
       parsed.item_types.filter((t) => t.id !== 'mixed'),
       canonicalItemTypes(),
     ),
     statuses: pinLabeledOptions(parsed.statuses, canonicalItemStatuses()),
     priorities: pinPriorities(parsed.priorities),
-    artifact_categories: derived.length
-      ? derived
-      : fallback.artifact_categories,
-    artifacts: parsed.artifacts.length
-      ? parsed.artifacts
-      : fallback.artifacts,
+    artifact_categories: [],
+    artifacts: [],
+    artifact_tags: parsed.artifacts.map((a) => a.id).filter(Boolean),
     tema_due_dates: true,
     tema_priority: parsed.dimensions.priority,
     project_urls: true,
