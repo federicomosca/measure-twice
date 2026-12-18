@@ -51,11 +51,24 @@ export function isOnCalendarDay(
   return calendarDaysOf(startDate, dueAt).includes(key)
 }
 
-/** Prefill both calendar dates from a selected day. */
-export function prefillDatesFromDay(day: string): {
-  start_date: string | null
+/** Prefill due from a selected Calendar day. Start/end stay auto. */
+export function prefillDueFromDay(day: string): {
   due_at: string | null
 } {
-  const d = normalizeCalendarDay(day)
-  return { start_date: d, due_at: d }
+  return { due_at: normalizeCalendarDay(day) }
+}
+
+/**
+ * Item due cannot be later than the parent Tema due.
+ * Empty due stays empty; missing parent due does not constrain.
+ */
+export function clampDueToParent(
+  due: string | null | undefined,
+  parentDue: string | null | undefined,
+): string | null {
+  const d = normalizeCalendarDay(due)
+  if (!d) return null
+  const max = normalizeCalendarDay(parentDue)
+  if (max && d > max) return max
+  return d
 }

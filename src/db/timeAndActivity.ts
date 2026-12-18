@@ -147,22 +147,30 @@ export function entrySubject(entry: TimeEntry): TimeSubject | null {
 }
 
 /**
- * Set-once local calendar days: item start on first track; project start on
- * first track of any Tema or Item in that project. Does not persist.
+ * Set-once local calendar days: item/Tema start on first track; project start
+ * on first track of any Tema or Item in that project. Does not persist.
  */
 function stampFirstTrackDates(subject: TimeSubject, startedAt: string): void {
   const day = localCalendarDayOf(startedAt)
   const db = getDatabase()
   if (subject.kind === 'item') {
-    const item = allRows(`SELECT project_id, start_date FROM items WHERE id = :id`, {
-      ':id': subject.id,
-    })[0]
+    const item = allRows(
+      `SELECT project_id, tema_id, start_date FROM items WHERE id = :id`,
+      { ':id': subject.id },
+    )[0]
     if (!item) return
     if (item.start_date == null || item.start_date === '') {
       db.run(`UPDATE items SET start_date = :day WHERE id = :id`, {
         ':day': day,
         ':id': subject.id,
       })
+    }
+    if (item.tema_id != null && item.tema_id !== '') {
+      db.run(
+        `UPDATE temi SET start_date = :day
+         WHERE id = :tid AND (start_date IS NULL OR start_date = '')`,
+        { ':day': day, ':tid': item.tema_id },
+      )
     }
     db.run(
       `UPDATE projects SET start_date = :day
@@ -171,10 +179,16 @@ function stampFirstTrackDates(subject: TimeSubject, startedAt: string): void {
     )
     return
   }
-  const tema = allRows(`SELECT project_id FROM temi WHERE id = :id`, {
+  const tema = allRows(`SELECT project_id, start_date FROM temi WHERE id = :id`, {
     ':id': subject.id,
   })[0]
   if (!tema) return
+  if (tema.start_date == null || tema.start_date === '') {
+    db.run(`UPDATE temi SET start_date = :day WHERE id = :id`, {
+      ':day': day,
+      ':id': subject.id,
+    })
+  }
   db.run(
     `UPDATE projects SET start_date = :day
      WHERE id = :pid AND (start_date IS NULL OR start_date = '')`,

@@ -15,6 +15,7 @@ function itemFrontmatter(item: {
   start_at: string | null
   end_at: string | null
   start_date: string | null
+  end_date: string | null
   due_at: string | null
   projectName: string
 }): string {
@@ -30,6 +31,7 @@ function itemFrontmatter(item: {
     `start: ${item.start_at ?? ''}`,
     `end: ${item.end_at ?? ''}`,
     `start_date: ${item.start_date ?? ''}`,
+    `end_date: ${item.end_date ?? ''}`,
     `due: ${item.due_at ?? ''}`,
     '---',
     '',
@@ -86,6 +88,7 @@ export function exportProjectAsMarkdown(projectId: string): { filename: string; 
     parts.push(`stage: ${tema.stage ?? ''}`)
     if (tema.tema_type) parts.push(`tema_type: ${tema.tema_type}`)
     if (tema.start_date) parts.push(`start_date: ${tema.start_date}`)
+    if (tema.end_date) parts.push(`end_date: ${tema.end_date}`)
     if (tema.due_at) parts.push(`due: ${tema.due_at}`)
     parts.push(`created_at: ${tema.created_at}`)
     parts.push('---')

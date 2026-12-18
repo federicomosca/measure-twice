@@ -6,6 +6,13 @@ Source: https://github.com/federicomosca/measure-twice
 
 Format: newest first. Versions are semver without a leading `v`.
 
+## 1.2.2 — 2026-12-18
+
+Tema and item start/end auto, due manual, Tema Properties grid.
+
+- **Improved** Tema and item start are read-only (first time track, set once). End is read-only (item: marked Done; Tema: every child item Done). Due is a manual date; item due cannot be later than the parent Tema due.
+- **Improved** Tema Properties uses the same grid as Item Properties (stage, type, priority, start / end / due).
+
 ## 1.2.1 — 2026-12-15
 
 Project start from first time track, Tema two-date rollback, item start/end auto, type badges.

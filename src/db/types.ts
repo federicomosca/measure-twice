@@ -230,9 +230,11 @@ export type Tema = {
   tema_type: TemaType | null
   /** 1 = top, 2 = default, 3 = lowest — inherited by new items when enabled. */
   priority: ItemPriority
-  /** Local calendar day YYYY-MM-DD; editable pair with due_at (v1.1.2 UX). */
+  /** Local calendar day of first time track on this Tema or a child item (set once). */
   start_date: string | null
-  /** Local calendar day YYYY-MM-DD when set; shown on Calendar. */
+  /** Local calendar day when every child item is Done (set once). */
+  end_date: string | null
+  /** Local calendar day YYYY-MM-DD when set; shown on Calendar. Manual. */
   due_at: string | null
   created_at: string
   updated_at: string
@@ -257,7 +259,9 @@ export type Item = {
   end_at: string | null
   /** Local calendar day of first time track (set once; not user-editable). */
   start_date: string | null
-  /** Local calendar day when marked Done (set once if empty). */
+  /** Local calendar day when marked Done (set once; not user-editable). */
+  end_date: string | null
+  /** Manual due day; cannot be later than the parent Tema due. */
   due_at: string | null
   created_at: string
   updated_at: string

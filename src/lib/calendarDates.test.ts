@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   calendarDaysOf,
+  clampDueToParent,
   isOnCalendarDay,
   localCalendarDayOf,
   normalizeCalendarDay,
-  prefillDatesFromDay,
+  prefillDueFromDay,
 } from './calendarDates.ts'
 import { formatLocalDay } from './formatDate.ts'
 import { defaultItemTypeForTema } from './itemType.ts'
+import { isTemaComplete } from './itemStatus.ts'
 
 test('normalizeCalendarDay keeps YYYY-MM-DD and strips time', () => {
   assert.equal(normalizeCalendarDay('2026-12-15'), '2026-12-15')
@@ -33,11 +35,31 @@ test('isOnCalendarDay matches either date', () => {
   assert.equal(isOnCalendarDay('2026-12-01', '2026-12-15', '2026-12-08'), false)
 })
 
-test('prefillDatesFromDay sets both fields to the selected day', () => {
-  assert.deepEqual(prefillDatesFromDay('2026-12-15'), {
-    start_date: '2026-12-15',
+test('prefillDueFromDay sets only due from the selected day', () => {
+  assert.deepEqual(prefillDueFromDay('2026-12-15'), {
     due_at: '2026-12-15',
   })
+})
+
+test('clampDueToParent caps item due at Tema due', () => {
+  assert.equal(clampDueToParent('2026-12-20', '2026-12-15'), '2026-12-15')
+  assert.equal(clampDueToParent('2026-12-10', '2026-12-15'), '2026-12-10')
+  assert.equal(clampDueToParent('2026-12-15', '2026-12-15'), '2026-12-15')
+  assert.equal(clampDueToParent('2026-12-20', null), '2026-12-20')
+  assert.equal(clampDueToParent(null, '2026-12-15'), null)
+})
+
+test('isTemaComplete is all items Done (and not empty)', () => {
+  assert.equal(isTemaComplete([]), false)
+  assert.equal(isTemaComplete([{ status: 'done' }]), true)
+  assert.equal(
+    isTemaComplete([{ status: 'done' }, { status: 'todo' }]),
+    false,
+  )
+  assert.equal(
+    isTemaComplete([{ status: 'done' }, { status: 'suspended' }]),
+    false,
+  )
 })
 
 test('localCalendarDayOf keeps date-only values and uses local day of instants', () => {

@@ -45,3 +45,8 @@ export function isTemaListPriorityActive(
   if (items.length === 0) return true
   return items.some((item) => isActivePriorityStatus(item.status))
 }
+
+/** Tema end stamps when every child item is Done (at least one item). */
+export function isTemaComplete(items: Array<{ status: string }>): boolean {
+  return items.length > 0 && items.every((item) => item.status === 'done')
+}

@@ -210,6 +210,7 @@ function migrateSchema(database: Database): void {
   normalizeWorkspaceEntityLists(database)
   ensureSalThinkColumn(database)
   ensureCalendarStartDateColumns(database)
+  ensureEndDateColumns(database)
   // relaxTemplateDimensionChecks rebuilds temi without priority; restore it.
   ensureTemaPriorityColumn(database)
 }
@@ -554,8 +555,8 @@ function ensureTemaDueAtColumn(database: Database): void {
 }
 
 /**
- * Calendar start day (YYYY-MM-DD) on Tema (editable pair with due_at) and Item
- * (first time track). Item start_at / end_at stay work timestamps.
+ * Calendar start day (YYYY-MM-DD) on Tema and Item (first time track).
+ * Item start_at / end_at stay work timestamps.
  */
 function ensureCalendarStartDateColumns(database: Database): void {
   if (tableHasColumn(database, 'temi', 'id') && !tableHasColumn(database, 'temi', 'start_date')) {
@@ -578,6 +579,62 @@ function ensureCalendarStartDateColumns(database: Database): void {
     database.run(
       'CREATE INDEX IF NOT EXISTS idx_items_start_date ON items(start_date)',
     )
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Calendar end day (YYYY-MM-DD): item Done, or Tema when every child is Done.
+ * One-shot: 1.2.1 stored that stamp in item.due_at — move it to end_date so
+ * due can be a separate manual field again.
+ */
+function ensureEndDateColumns(database: Database): void {
+  if (tableHasColumn(database, 'temi', 'id') && !tableHasColumn(database, 'temi', 'end_date')) {
+    database.run('ALTER TABLE temi ADD COLUMN end_date TEXT')
+  }
+  if (tableHasColumn(database, 'items', 'id') && !tableHasColumn(database, 'items', 'end_date')) {
+    database.run('ALTER TABLE items ADD COLUMN end_date TEXT')
+  }
+  migrateItemEndDateFromDue(database)
+}
+
+function migrateItemEndDateFromDue(database: Database): void {
+  const FLAG = 'item_end_date_split_v1'
+  try {
+    ensureSchemaFlagsTable(database)
+    if (schemaFlagGet(database, FLAG) === '1') return
+    if (
+      !tableHasColumn(database, 'items', 'due_at') ||
+      !tableHasColumn(database, 'items', 'end_date')
+    ) {
+      schemaFlagSet(database, FLAG, '1')
+      return
+    }
+    database.run(`
+      UPDATE items
+      SET end_date = due_at, due_at = NULL
+      WHERE status = 'done'
+        AND (end_date IS NULL OR end_date = '')
+        AND due_at IS NOT NULL AND due_at != ''
+    `)
+    if (tableHasColumn(database, 'temi', 'end_date')) {
+      database.run(`
+        UPDATE temi
+        SET end_date = (
+          SELECT MAX(i.end_date) FROM items i
+          WHERE i.tema_id = temi.id
+            AND i.status = 'done'
+            AND i.end_date IS NOT NULL AND i.end_date != ''
+        )
+        WHERE (end_date IS NULL OR end_date = '')
+          AND EXISTS (SELECT 1 FROM items i WHERE i.tema_id = temi.id)
+          AND NOT EXISTS (
+            SELECT 1 FROM items i WHERE i.tema_id = temi.id AND i.status != 'done'
+          )
+      `)
+    }
+    schemaFlagSet(database, FLAG, '1')
   } catch {
     /* ignore */
   }
